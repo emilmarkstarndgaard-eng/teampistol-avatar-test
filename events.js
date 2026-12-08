@@ -17,7 +17,7 @@ async function loadIdentity(){person=await query(db.from('people').select('id').
  discCatalog=await query(db.from('disciplines').select('code,name').eq('active',true).order('name'));checkList('coachDisciplines',discCatalog.map(d=>[d.code,d.name]));}
 async function refresh(preferred){events=await query(db.from('events').select('id,group_id,title,event_type,visibility,starts_at,ends_at,registration_deadline,capacity,allow_waitlist').order('starts_at',{ascending:true}));
  optionList($('eventSelect'),events.map(e=>[e.id,`${e.title} · ${new Date(e.starts_at).toLocaleDateString('da-DK')} · ${e.visibility}`]));if(preferred&&events.some(e=>e.id===preferred))$('eventSelect').value=preferred;await selectEvent();}
-async function selectEvent(){current=events.find(e=>e.id===$('eventSelect').value)||null;$('participation').hidden=!current;$('configArea').hidden=!current||!coachGroups.has(current.group_id);
+async function selectEvent(){current=events.find(e=>e.id===$('eventSelect').value)||null;$('participation').hidden=!current;$('participants').hidden=!current;$('configArea').hidden=!current||!coachGroups.has(current.group_id);
  if(!current){$('eventInfo').textContent='Ingen synlige aktiviteter.';$('myStatus').textContent='';return;}
  $('eventInfo').textContent=`${current.title} · ${new Date(current.starts_at).toLocaleString('da-DK')} til ${new Date(current.ends_at).toLocaleString('da-DK')} · ${current.visibility}`;
  const [disc,days,mine]=await Promise.all([
@@ -30,8 +30,13 @@ async function selectEvent(){current=events.find(e=>e.id===$('eventSelect').valu
  const canEdit=current.visibility==='open'&&(!current.registration_deadline||Date.now()<=new Date(current.registration_deadline).getTime());
  $('register').hidden=!canEdit||!!mine;$('change').hidden=!canEdit||!['registered','waitlisted'].includes(mine?.status);
  $('cancel').hidden=!canEdit||!['registered','waitlisted'].includes(mine?.status);
- if(coachGroups.has(current.group_id)){checkList('coachDisciplines',discCatalog.map(d=>[d.code,d.name]),disc.map(d=>d.discipline_code));$('eventDays').value=days.map(d=>d.event_day).join('\n');}
+ await loadParticipants();if(coachGroups.has(current.group_id)){checkList('coachDisciplines',discCatalog.map(d=>[d.code,d.name]),disc.map(d=>d.discipline_code));$('eventDays').value=days.map(d=>d.event_day).join('\n');}
 }
+function addCell(row,text){const td=document.createElement('td');td.textContent=text??'';row.append(td);}
+async function loadParticipants(){if(!current)return;const list=await rpc('event_participant_list',{p_event_id:current.id});const tbody=$('participantRows');tbody.replaceChildren();for(const r of list||[]){const tr=document.createElement('tr');[r.display_name,r.registration_status,(r.selected_disciplines||[]).join('; '),(r.selected_days||[]).join('; ')].forEach(v=>addCell(tr,v));tbody.append(tr);}$('exportParticipants').hidden=!coachGroups.has(current.group_id);}
+$('reloadParticipants').addEventListener('click',()=>action($('reloadParticipants'),async()=>{await loadParticipants();return 'Opdateret.';}));
+function csv(v){return '"'+String(v??'').replaceAll('"','""')+'"';}
+$('exportParticipants').addEventListener('click',()=>action($('exportParticipants'),async()=>{if(!current||!coachGroups.has(current.group_id))throw Error('Kun trænere.');const rows=await rpc('coach_event_export',{p_event_id:current.id});const lines=[['Navn','Status','Tilmeldt','Discipliner','Dage'],...(rows||[]).map(r=>[r.full_name,r.registration_status,r.registered_at,(r.disciplines||[]).join('; '),(r.days||[]).join('; ')])];const blob=new Blob(['\uFEFF'+lines.map(line=>line.map(csv).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='deltagerliste-test.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return 'CSV eksporteret.';}));
 async function action(button,fn){button.disabled=true;msg('');try{const result=await fn();msg(result||'Gennemført i testprojektet.');}catch(e){msg('Fejl: '+e.message);}finally{button.disabled=false;}}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();await action(e.submitter,async()=>{const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;$('password').value='';await display(data.user);return 'Logget ind.';});});
 $('logout').addEventListener('click',async()=>{await sb.auth.signOut();await display(null);});
