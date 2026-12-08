@@ -1,31 +1,15 @@
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import {SUPABASE_URL,SUPABASE_ANON_KEY} from './config.js';
-const $=id=>document.getElementById(id);
-const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-const db=sb.schema('tp_next');
-let roster=[],photoUrl=null;
-const message=text=>$('message').textContent=text;
-function td(row,text){const cell=document.createElement('td');cell.textContent=text??'–';row.append(cell);}
-function render(){const filter=$('statusFilter').value,group=$('groupFilter').value,q=$('search').value.trim().toLocaleLowerCase('da-DK');
- const filtered=roster.filter(a=>(filter==='all'||(filter==='junior'?a.is_junior===true:a.is_junior===false))&&(group==='all'||a.group_id===group)&&(!q||`${a.full_name} ${a.group_name}`.toLocaleLowerCase('da-DK').includes(q)));
- $('rows').replaceChildren();for(const a of filtered){const tr=document.createElement('tr');const nameCell=document.createElement('td');const link=document.createElement('button');link.type='button';link.textContent=a.full_name;link.className='nameLink';link.addEventListener('click',()=>openDetail(a.athlete_id));nameCell.append(link);tr.append(nameCell);for(const v of [a.group_name,a.is_junior==null?'Ukendt':a.is_junior?'Junior':'Senior',a.first_senior_year,a.years_until_senior,a.contact_email,a.contact_phone])td(tr,v);$('rows').append(tr);}
- $('count').textContent=`Viser ${filtered.length} af ${roster.length} gruppetilknytninger.`;
-}
-function addDetail(label,value){const line=document.createElement('p');const strong=document.createElement('strong');strong.textContent=label+': ';line.append(strong,document.createTextNode(value??'Ikke registreret'));$('detailFields').append(line);}
-async function openDetail(id){message('');$('detail').hidden=true;
- try{const {data,error}=await db.rpc('coach_athlete_detail',{p_athlete_id:id});if(error)throw error;if(!data)throw Error('Ingen atletdata.');
- $('detailName').textContent=data.full_name;$('detailStatus').textContent=data.is_junior==null?'Ukendt klasse':data.is_junior?`Junior · første seniorår ${data.first_senior_year}`:'Senior';$('detailFields').replaceChildren();
- for(const [label,value] of [['Fødselsdato',data.date_of_birth],['E-mail',data.email],['Telefon',data.phone],['Adresse',[data.address_line1,data.address_line2,data.postal_code,data.city,data.country_code].filter(Boolean).join(', ')],['Klubber',(data.clubs||[]).map(c=>c.name+(c.primary?' (primær)':'')).join(', ')],['Discipliner',(data.disciplines||[]).join(', ')]])addDetail(label,value||'Ikke registreret');
- if(photoUrl){URL.revokeObjectURL(photoUrl);photoUrl=null;}$('detailAvatar').hidden=true;
- if(data.avatar_auth_user_id){const {data:blob,error:photoError}=await sb.storage.from('tp-avatars-dev').download(`${data.avatar_auth_user_id}/avatar.jpg`);if(!photoError&&blob){photoUrl=URL.createObjectURL(blob);$('detailAvatar').src=photoUrl;$('detailAvatar').hidden=false;}}
- $('dashboard').hidden=true;$('detail').hidden=false;
- }catch(e){message('Kunne ikke åbne atletprofil: '+e.message);}}
-$('closeDetail').addEventListener('click',()=>{$('detail').hidden=true;$('dashboard').hidden=false;});
-async function refresh(){message('');const {data,error}=await db.rpc('my_coach_roster');if(error)throw error;roster=data||[];
- const groups=[...new Map(roster.map(a=>[a.group_id,a.group_name])).entries()];const previous=$('groupFilter').value;$('groupFilter').replaceChildren(new Option('Alle mine grupper','all'));for(const [id,name] of groups)$('groupFilter').add(new Option(name,id));$('groupFilter').value=groups.some(([id])=>id===previous)?previous:'all';render();}
-async function display(){const {data:{user}}=await sb.auth.getUser();$('login').hidden=!!user;$('dashboard').hidden=!user;$('detail').hidden=true;if(user)await refresh();}
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;$('password').value='';await display();}catch(err){message('Login fejlede: '+err.message);}finally{button.disabled=false;}});
-$('logout').addEventListener('click',async()=>{await sb.auth.signOut();roster=[];await display();});
-for(const id of ['statusFilter','groupFilter','search'])$(id).addEventListener(id==='search'?'input':'change',render);
-$('refresh').addEventListener('click',()=>refresh().catch(e=>message('Kunne ikke hente oversigt: '+e.message)));
-display().catch(e=>message('Kunne ikke hente oversigt: '+e.message));
+import {$,sb,db,q,init,setupAccount,elem,say} from './shared.js';
+init('Atletoversigt','coach.html');
+let roster=[],selected=new Set(),visible=[];
+const key=a=>a.person_id||a.athlete_id||a.id;
+function filtered(){const status=$('statusFilter').value,group=$('groupFilter').value,search=$('search').value.toLocaleLowerCase('da-DK').trim();return roster.filter(a=>(status==='all'||(status==='junior'?a.is_junior===true:a.is_junior===false))&&(group==='all'||a.group_id===group)&&(!search||`${a.full_name} ${a.group_name}`.toLocaleLowerCase('da-DK').includes(search)));}
+function render(){visible=filtered();const tbody=$('rows');tbody.replaceChildren();for(const a of visible){const tr=elem('tr');const td=elem('td');const cb=elem('input');cb.type='checkbox';cb.checked=selected.has(key(a));cb.setAttribute('aria-label','Vælg '+a.full_name);cb.addEventListener('change',()=>{if(cb.checked)selected.add(key(a));else selected.delete(key(a));render();});td.append(cb);tr.append(td);for(const v of [a.full_name,a.group_name,a.is_junior==null?'Ukendt':a.is_junior?'Junior':'Senior',a.first_senior_year,a.years_until_senior,a.contact_email,a.contact_phone])tr.append(elem('td',v??'–'));const idCell=elem('td');const id=key(a);idCell.append(elem('small',id||'–'));if(id){const copy=elem('button','Kopiér ID');copy.type='button';copy.addEventListener('click',async()=>{await navigator.clipboard.writeText(id);say('Person-ID kopieret.');});idCell.append(copy);}tr.append(idCell);tbody.append(tr);}
+$('count').textContent=`Viser ${visible.length} af ${roster.length} gruppetilknytninger.`;$('selectedCount').textContent=`${selected.size} atleter valgt`;$('allVisible').checked=visible.length>0&&visible.every(a=>selected.has(key(a)));$('allVisible').indeterminate=visible.some(a=>selected.has(key(a)))&&!$('allVisible').checked;}
+function exportRows(){return selected.size?roster.filter(a=>selected.has(key(a))):visible;}
+async function refresh(){roster=await q(db.rpc('my_coach_roster'));roster=roster||[];const ids=new Set(roster.map(key));selected=new Set([...selected].filter(id=>ids.has(id)));const old=$('groupFilter').value;$('groupFilter').replaceChildren(new Option('Alle grupper','all'));for(const [id,name] of new Map(roster.map(a=>[a.group_id,a.group_name])))$('groupFilter').add(new Option(name,id));$('groupFilter').value=[...$('groupFilter').options].some(o=>o.value===old)?old:'all';render();}
+function uniquePeople(){return [...new Map(exportRows().map(a=>[key(a),a])).values()];}
+$('copy').addEventListener('click',async()=>{try{const emails=[...new Set(uniquePeople().map(a=>String(a.contact_email||'').trim()).filter(Boolean))];if(!emails.length)throw Error('Ingen e-mailadresser at kopiere.');await navigator.clipboard.writeText(emails.join('; '));say(`${emails.length} e-mailadresser kopieret.`);}catch(e){say(e.message);}});
+$('csv').addEventListener('click',()=>{const rows=exportRows();if(!rows.length){say('Ingen atleter at eksportere.');return;}const esc=v=>'"'+String(v??'').replaceAll('"','""')+'"';const fields=['full_name','group_name','is_junior','first_senior_year','years_until_senior','contact_email','contact_phone'];const lines=[['Navn','Gruppe','Junior','Første seniorår','År til senior','E-mail','Telefon'].map(esc).join(','),...rows.map(a=>fields.map(f=>esc(a[f])).join(','))];const url=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=elem('a');a.href=url;a.download='atletoversigt.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+$('allVisible').addEventListener('change',()=>{for(const a of visible){if($('allVisible').checked)selected.add(key(a));else selected.delete(key(a));}render();});$('clear').addEventListener('click',()=>{selected.clear();render();});for(const id of ['statusFilter','groupFilter','search'])$(id).addEventListener(id==='search'?'input':'change',render);$('refresh').addEventListener('click',()=>refresh().catch(e=>say(e.message)));
+async function start(){const {data:{user}}=await sb.auth.getUser();$('login').hidden=!!user;$('dashboard').hidden=!user;if(user){setupAccount(user);await refresh();}}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();try{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await start();}catch(e){say(e.message);}});start().catch(e=>say(e.message));
