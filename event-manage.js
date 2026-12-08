@@ -6,3 +6,6 @@ for(const [id,open] of [['save',false],['open',true]])$(id).addEventListener('cl
 $('select').addEventListener('click',async()=>{try{await rpc('coach_select_athlete',{p_event_id:e.id,p_athlete_id:$('athlete').value.trim()});say('Udtaget, endnu ikke offentliggjort.');}catch(e){say(e.message);}});
 $('publish').addEventListener('click',async()=>{if(!confirm('Offentliggør udtagelsen?'))return;try{await rpc('publish_event_selection',{p_event_id:e.id});say('Udtagelsen offentliggjort.');}catch(e){say(e.message);}});
 start().catch(e=>say(e.message));
+
+import {setupAccount} from './shared.js';
+setupAccount();

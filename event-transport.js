@@ -14,3 +14,6 @@ $('editForm').addEventListener('submit',async ev=>{ev.preventDefault();try{await
 $('addPassenger').addEventListener('click',async()=>{try{await rpc('reserve_event_ride',{p_offer_id:ride.offer_id,p_person_id:$('passengerId').value.trim()});$('passengerId').value='';await loadPassengers();await loadRides();say('Passager tilføjet.');}catch(err){say(err.message);}});
 $('deleteRide').addEventListener('click',async()=>{if(!confirm('Aflys kørslen og alle reservationer? Passagererne får besked i notifikationscenteret.'))return;try{await rpc('delete_my_ride',{p_offer_id:ride.offer_id});$('driverPanel').hidden=true;await loadRides();say('Kørsel aflyst.');}catch(err){say(err.message);}});
 load().catch(e=>say(e.message));
+
+import {setupAccount} from './shared.js';
+setupAccount();

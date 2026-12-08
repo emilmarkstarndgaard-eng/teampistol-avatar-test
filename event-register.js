@@ -4,3 +4,6 @@ async function load(){e=await eventDetail();const [disc,days,mine]=await Promise
 async function save(fn){const d=chosen($('disciplines')),days=chosen($('days'));if(!d.length||!days.length)throw Error('Vælg mindst én disciplin og dag.');await rpc(fn,{p_event_id:e.id,p_disciplines:d,p_days:days});await load();say('Tilmelding opdateret.');}
 $('register').addEventListener('click',()=>save('register_for_group_event').catch(e=>say(e.message)));$('change').addEventListener('click',()=>save('change_my_event_registration').catch(e=>say(e.message)));
 $('cancel').addEventListener('click',async()=>{if(!confirm('Afmeld dig?'))return;try{await rpc('cancel_my_event_registration',{p_event_id:e.id});await load();say('Afmeldt.');}catch(e){say(e.message);}});load().catch(e=>say(e.message));
+
+import {setupAccount} from './shared.js';
+setupAccount();
