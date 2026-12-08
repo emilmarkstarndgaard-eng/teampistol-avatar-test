@@ -37,7 +37,7 @@ function renderDays(sessions){const root=$('days');root.replaceChildren();const 
       await reload();say('Ændringen er gemt, og berørte deltagere er registreret til besked.');
     }catch(e){say('Kunne ikke ændre: '+e.message);}finally{save.disabled=false;}});
     remove.addEventListener('click',async()=>{if(!confirm(`Slet ${title}? ${item.registered||0} tilmeldte mister reservationen. Handlingen kan ikke fortrydes.`))return;remove.disabled=true;try{await rpc('manage_activity_session',{p_session_id:item.session_id,p_action:'cancelled'});await reload();say('Skydetiden eller samlingen er slettet og registreret i historikken.');}catch(e){say('Kunne ikke slette: '+e.message);remove.disabled=false;}});
-    entry.append(edit,remove,form);card.append(entry);
+    const actions=elem('div',null,'session-actions');actions.append(edit,remove);entry.append(actions,form);card.append(entry);
   }}
   else card.append(elem('p','Ingen skydetider eller samlinger oprettet endnu.','muted'));
   const toggle=elem('button',isCompetition?'+ Tilføj skydetid':'+ Tilføj samling');toggle.type='button';toggle.setAttribute('aria-expanded','false');
@@ -58,30 +58,25 @@ function renderDays(sessions){const root=$('days');root.replaceChildren();const 
 }
 async function reload(){const sessions=await rpc('list_activity_sessions',{p_event_id:activity.id});renderDays(sessions||[]);}
 
-function localDatetime(value){if(!value)return '';const d=new Date(value);const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Copenhagen',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(d);return parts.replace(' ','T');}
-function proposedDates(){const start=$('basicStart').value,end=$('basicEnd').value;if(!start||!end||end<=start)throw Error('Slutdato skal være efter startdato.');return [new Date(start).toISOString(),new Date(end).toISOString()];}
-$('basics').addEventListener('submit',async ev=>{ev.preventDefault();const button=ev.submitter;button.disabled=true;try{
- const [startISO,endISO]=proposedDates();if(startISO!==new Date(activity.starts_at).toISOString()||endISO!==new Date(activity.ends_at).toISOString())throw Error('Gem datoændringer separat med knappen Gennemgå og gem datoændringer.');
- const deadline=$('basicDeadline').value?new Date($('basicDeadline').value).toISOString():null;
+function localDatetime(value){if(!value)return '';const d=new Date(value);const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Copenhagen',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false,hourCycle:'h23'}).format(d);const [day,time]=parts.split(' ');const [y,m,dd]=day.split('-');return `${dd}-${m}-${y} ${time}`;}
+function parseDanishDateTime(text){if(!text)return null;const match=/^(\d{2})-(\d{2})-(\d{4}) (\d{2}):(\d{2})$/.exec(text.trim());if(!match)throw Error('Brug DD-MM-ÅÅÅÅ TT:MM (24-timersformat).');const [,dd,mm,yyyy,hh,min]=match;const y=+yyyy,m=+mm,d=+dd,h=+hh,mi=+min;const check=new Date(Date.UTC(y,m-1,d));if(check.getUTCFullYear()!==y||check.getUTCMonth()!==m-1||check.getUTCDate()!==d||h>23||mi>59)throw Error('Ugyldig dato eller tid.');
+ // Resolve Denmark local time to UTC and reject nonexistent/ambiguous DST times.
+ const local=`${yyyy}-${mm}-${dd} ${hh}:${min}`;const matches=[];
+ for(let offset=-60;offset<=180;offset+=60){const candidate=new Date(Date.UTC(y,m-1,d,h,mi)-offset*60000);const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Copenhagen',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',hour12:false}).format(candidate);if(parts===local)matches.push(candidate.toISOString());}
+ if(matches.length!==1)throw Error('Tidspunktet er ugyldigt eller tvetydigt ved sommertidsskift. Vælg et andet klokkeslæt.');return matches[0];}
+function proposedDates(){const start=parseDanishDateTime($('basicStart').value),end=parseDanishDateTime($('basicEnd').value);if(!start||!end||end<=start)throw Error('Slutdato skal være efter startdato.');return [start,end];}
+$('basics').addEventListener('submit',async ev=>{ev.preventDefault();const button=ev.submitter||$('basics').querySelector('button[type="submit"]');button.disabled=true;try{
+ const [startISO,endISO]=proposedDates(),deadline=parseDanishDateTime($('basicDeadline').value);
  if(deadline&&deadline>startISO)throw Error('Tilmeldingsfristen skal være før aktivitetens start.');
+ const changed=startISO!==new Date(activity.starts_at).toISOString()||endISO!==new Date(activity.ends_at).toISOString();
+ let mapping={};if(changed){const affected=await rpc('preview_event_date_change',{p_event_id:activity.id,p_starts_at:startISO,p_ends_at:endISO});const first=dayKey(new Date(startISO)),last=dayKey(new Date(endISO));
+ for(const row of affected||[]){if(!row.outside_new_period)continue;const proposed=prompt(`Ny dato for ${row.discipline_name||row.distance_m+' m samling'} (nuværende ${row.session_day}; ${row.signed_up} tilmeldte). Format ÅÅÅÅ-MM-DD.`,first);if(proposed===null)throw Error('Gemning annulleret.');if(!/^\d{4}-\d{2}-\d{2}$/.test(proposed)||proposed<first||proposed>last)throw Error('Datoen skal ligge i aktivitetsperioden.');mapping[row.session_id]=proposed;}
+ if(!confirm(`Gem alle oplysninger og flyt ${Object.keys(mapping).length} skydetider eller samlinger?`))return;
+ // Date update and basics update are separate existing RPC calls, not atomic.
+ await rpc('update_event_dates_with_sessions',{p_event_id:activity.id,p_starts_at:startISO,p_ends_at:endISO,p_session_dates:mapping});}
  await rpc('update_event_basics',{p_event_id:activity.id,p_title:$('basicTitle').value.trim(),p_description:$('basicDescription').value.trim()||null,p_starts_at:startISO,p_ends_at:endISO,p_deadline:deadline});
- activity=await eventDetail();say('Grundlæggende oplysninger er gemt.');
- }catch(e){say('Kunne ikke gemme: '+e.message);}finally{button.disabled=false;}});
-$('saveDates').addEventListener('click',async()=>{const button=$('saveDates');button.disabled=true;try{
- const [startISO,endISO]=proposedDates();if(startISO===new Date(activity.starts_at).toISOString()&&endISO===new Date(activity.ends_at).toISOString())throw Error('Datoerne er uændrede.');
- if(activity.registration_deadline&&new Date(activity.registration_deadline)>new Date(startISO))throw Error('Den eksisterende tilmeldingsfrist ligger efter den nye startdato. Ret fristen først.');
- const affected=await rpc('preview_event_date_change',{p_event_id:activity.id,p_starts_at:startISO,p_ends_at:endISO});
- const mapping={},first=dayKey(new Date(startISO)),last=dayKey(new Date(endISO));
- for(const row of affected||[]){if(!row.outside_new_period)continue;
-  const proposed=prompt(`Ny dato for ${row.discipline_name||row.distance_m+' m samling'} (nuværende ${row.session_day}; ${row.signed_up} tilmeldte, ${row.waitlisted} på venteliste). Format ÅÅÅÅ-MM-DD.`,first);
-  if(proposed===null)throw Error('Datoændringen blev annulleret.');
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(proposed)||proposed<first||proposed>last)throw Error('Datoen skal ligge i den nye aktivitetsperiode.');
-  mapping[row.session_id]=proposed;
- }
- if(!confirm(`Gem nye datoer og flyt ${Object.keys(mapping).length} skydetider eller samlinger? Berørte deltagere registreres til besked.`))return;
- await rpc('update_event_dates_with_sessions',{p_event_id:activity.id,p_starts_at:startISO,p_ends_at:endISO,p_session_dates:mapping});
- activity=await eventDetail();await reload();say('Aktivitetsdatoerne er gemt.');
- }catch(e){say('Kunne ikke ændre datoer: '+e.message);}finally{button.disabled=false;}});
+ activity=await eventDetail();await reload();say('Alle grundlæggende oplysninger er gemt.');
+ }catch(e){say('Kunne ikke gemme alle oplysninger: '+e.message+' Kontrollér de aktuelle værdier før du prøver igen.');}finally{button.disabled=false;}});
 
 function updateRegistrationState(){const open=activity.registration_status==='open';$('registrationState').textContent=open?'Status: Åben for tilmelding':'Status: Lukket for tilmelding';$('openRegistration').disabled=open;$('closeRegistration').disabled=!open;}
 async function setRegistration(status){if(!activity)return;if(!confirm(status==='closed'?'Luk tilmeldingen? Eksisterende tilmeldinger bevares.':'Åbn tilmeldingen for nye tilmeldinger?'))return;const btn=$(status==='closed'?'closeRegistration':'openRegistration');btn.disabled=true;try{await rpc('set_event_registration_status',{p_event_id:activity.id,p_status:status});activity=await eventDetail();updateRegistrationState();say(status==='closed'?'Tilmeldingen er lukket.':'Tilmeldingen er åbnet.');}catch(err){say('Kunne ikke ændre tilmelding: '+err.message);}finally{updateRegistrationState();}}
