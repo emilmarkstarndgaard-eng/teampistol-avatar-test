@@ -19,7 +19,18 @@ async function load(){
   else article.append(elem('p','Ingen skydetider eller træninger registreret.'));
   root.append(article);
  }
- if(coach){const button=elem('button','Eksportér CSV');button.type='button';button.addEventListener('click',()=>{
+ if(coach){
+ const waiting=await rpc('coach_shooting_waitlist',{p_event_id:e.id});
+ if(waiting?.length){
+  const section=elem('section',null,'card');
+  section.append(elem('h2',e.event_type==='competition'?'Venteliste til skydetider':'Venteliste til samlinger'));
+  for(const w of waiting){
+   const title=e.event_type==='competition'?(w.discipline_name||'Skydetid'):`${w.distance_m} m samling`;
+   section.append(elem('p',`${w.queue_position}. ${w.athlete_name} · ${title} · ${day(w.session_date)}${w.starts_at?' kl. '+clock(w.starts_at):''}`));
+  }
+  root.append(section);
+ }
+ const button=elem('button','Eksportér CSV');button.type='button';button.addEventListener('click',()=>{
   const quote=x=>'"'+String(x??'').replaceAll('"','""')+'"';
   const rows=[['Atlet','Status','Skydetider eller samlinger'],...records.map(r=>[r.display_name,statusName(r.registration_status),(r.shooting_times||[]).map(s=>describe(s,e.event_type)).join('; ')])];
   const csv='\uFEFF'+rows.map(row=>row.map(quote).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
