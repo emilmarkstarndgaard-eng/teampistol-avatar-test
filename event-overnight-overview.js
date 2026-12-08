@@ -1,6 +1,6 @@
 import {$,rpc,eventDetail,coachGroups,elem,button} from './shared.js';
 const eid=new URLSearchParams(location.search).get('id');
-const root=$('coachOvernightOverview'),body=$('coachOvernightNights'),status=$('coachOvernightStatus');
+$('back').href='event.html?id='+encodeURIComponent(eid);const root=$('coachOvernightOverview'),body=$('coachOvernightNights'),status=$('coachOvernightStatus');
 const date=d=>new Date(d+'T12:00:00Z').toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 async function load(){const event=await eventDetail();if(!(await coachGroups()).has(event.group_id))return;root.hidden=false;
  const [totals,details]=await Promise.all([rpc('coach_overnight_booking_overview',{p_event_id:eid}),rpc('coach_overnight_booking_details',{p_event_id:eid})]);body.replaceChildren();status.textContent='';
