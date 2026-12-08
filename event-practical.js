@@ -24,14 +24,33 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();const submit=e.
  await rpc('save_structured_practical_info',{p_event_id:event.id,p_category:category,p_details:details,p_description:val('description')||null,p_visibility:val('visibility')});$('form').reset();switchCategory();await list();say('Informationen er gemt.');}catch(err){say('Kunne ikke gemme: '+err.message);}finally{submit.disabled=false;}});
 async function loadRooms(){const root=$('roomList');root.replaceChildren();
  if(coach){const rooms=await rpc('coach_event_rooms',{p_event_id:event.id});if(!rooms?.length)root.append(elem('p','Ingen værelser oprettet.'));
- for(const r of rooms||[]){const card=elem('article',null,'info-card');card.append(elem('h3',`Værelse ${r.room_number||'(uden nummer)'}`),elem('p',`${r.occupied}/${r.capacity} personer`));
+ for(const r of rooms||[]){const card=elem('details',null,'info-card');card.classList.add('room-card');
+ const summary=elem('summary');summary.append(elem('strong',`Værelse ${r.room_number||'(uden nummer)'}`),elem('span',`${r.occupied}/${r.capacity} personer`));card.append(summary);
+ const content=elem('div',null,'room-content');
  const assigned=new Set((rooms||[]).flatMap(room=>(room.athletes||[]).map(a=>a.person_id)));
- for(const a of r.athletes||[]){const line=elem('div');line.append(elem('span',a.name+' '),button('Fjern',async()=>{await rpc('remove_event_room_athlete',{p_event_id:event.id,p_person_id:a.person_id});await loadRooms();}));card.append(line);}
+ for(const a of r.athletes||[]){const line=elem('div',null,'room-athlete');line.append(elem('span',a.name),button('Fjern',async()=>{await rpc('remove_event_room_athlete',{p_event_id:event.id,p_person_id:a.person_id});await loadRooms();}));content.append(line);}
  const choices=elem('select');choices.append(option('','Vælg tilmeldt atlet'));for(const a of eligible.filter(a=>!assigned.has(a.person_id)))choices.append(option(a.person_id,a.full_name));
- const assign=button('Tilknyt atlet',async()=>{if(!choices.value)throw Error('Vælg en atlet.');await rpc('assign_event_room_athlete',{p_room_id:r.room_id,p_person_id:choices.value});await loadRooms();});card.append(choices,assign);
- const moveChoices=elem('select');moveChoices.append(option('','Flyt en allerede tildelt atlet hertil'));for(const room of rooms||[])if(room.room_id!==r.room_id)for(const athlete of room.athletes||[])moveChoices.append(option(athlete.person_id,athlete.name));const move=button('Flyt atlet',async()=>{if(!moveChoices.value)throw Error('Vælg en atlet.');await rpc('move_event_room_athlete',{p_person_id:moveChoices.value,p_target_room_id:r.room_id});await loadRooms();});card.append(moveChoices,move);
- const edit=button('Rediger værelse',async()=>{const num=prompt('Værelsesnummer (tomt er tilladt)',r.room_number||'');if(num===null)return;const cap=prompt('Antal personer (1–5)',String(r.capacity));if(cap===null)return;const code=prompt('Ny værelseskode. Tomt felt fjerner koden. Den nuværende kode vises ikke.','');if(code===null)return;await rpc('update_event_room',{p_room_id:r.room_id,p_capacity:Number(cap),p_room_number:num,p_access_code:code});await loadRooms();});
- const del=button('Slet værelse',async()=>{if(!confirm(`Slet værelse ${r.room_number||''} og fjern alle tilknytninger?`))return;await rpc('delete_event_room',{p_room_id:r.room_id});await loadRooms();});card.append(edit,del);root.append(card);}
+ const assign=button('Tilknyt atlet',async()=>{if(!choices.value)throw Error('Vælg en atlet.');await rpc('assign_event_room_athlete',{p_room_id:r.room_id,p_person_id:choices.value});await loadRooms();});content.append(choices,assign);
+ const moveChoices=elem('select');moveChoices.append(option('','Flyt en allerede tildelt atlet hertil'));for(const room of rooms||[])if(room.room_id!==r.room_id)for(const athlete of room.athletes||[])moveChoices.append(option(athlete.person_id,athlete.name));const move=button('Flyt atlet',async()=>{if(!moveChoices.value)throw Error('Vælg en atlet.');await rpc('move_event_room_athlete',{p_person_id:moveChoices.value,p_target_room_id:r.room_id});await loadRooms();});content.append(moveChoices,move);
+ const edit=button('Rediger værelse',()=>{editForm.hidden=!editForm.hidden;edit.textContent=editForm.hidden?'Rediger værelse':'Luk redigering';});
+ const editForm=elem('form');editForm.hidden=true;editForm.className='room-edit';
+ const number=elem('input');number.value=r.room_number||'';number.maxLength=40;
+ const capacity=elem('select');for(let n=1;n<=5;n++)capacity.append(option(String(n),`${n} ${n===1?'person':'personer'}`));capacity.value=String(r.capacity);
+ const code=elem('input');code.type='password';code.autocomplete='new-password';code.maxLength=100;code.placeholder='Indtast kun ved ændring';
+ const codeMode=elem('select');codeMode.append(option('keep','Behold nuværende kode'),option('replace','Erstat kode'),option('clear','Fjern kode'));
+ const codeWrap=elem('label');codeWrap.append(elem('span','Ny værelseskode'),code);codeWrap.hidden=true;
+ codeMode.addEventListener('change',()=>{codeWrap.hidden=codeMode.value!=='replace';});
+ const label=(name,input)=>{const l=elem('label');l.append(elem('span',name),input);return l;};
+ editForm.append(label('Værelsesnummer',number),label('Værelsestype',capacity),label('Værelseskode',codeMode),codeWrap);
+ const save=elem('button','Gem ændringer');save.type='submit';editForm.append(save);
+ editForm.addEventListener('submit',async e=>{e.preventDefault();save.disabled=true;try{
+  if(codeMode.value==='replace'&&!code.value.trim())throw Error('Angiv en ny værelseskode.');
+  await rpc('update_event_room_preserving_code',{p_room_id:r.room_id,p_capacity:Number(capacity.value),p_room_number:number.value.trim()||null,p_code_action:codeMode.value,p_new_code:codeMode.value==='replace'?code.value:null});
+  await loadRooms();say('Værelset er opdateret.');
+ }catch(err){say('Kunne ikke gemme: '+err.message);}finally{save.disabled=false;}});
+ const del=button('Slet værelse',async()=>{if(!confirm(`Slet værelse ${r.room_number||''} og fjern alle tilknytninger?`))return;await rpc('delete_event_room',{p_room_id:r.room_id});await loadRooms();});
+ const actions=elem('div',null,'room-actions');actions.append(edit,del);
+ content.append(actions,editForm);card.append(content);root.append(card);}
  }else{const rooms=await rpc('my_event_room',{p_event_id:event.id});if(!rooms?.length){root.append(elem('p','Du har endnu ikke fået tildelt et værelse.'));return;}for(const r of rooms){const card=elem('article',null,'info-card');card.append(elem('h3',`Dit værelse ${r.room_number||''}`),elem('p',`${r.capacity}-personersværelse`));if(r.access_code){const code=elem('span','••••••');const toggle=button('Vis kode',()=>{const hidden=code.textContent==='••••••';code.textContent=hidden?r.access_code:'••••••';toggle.textContent=hidden?'Skjul kode':'Vis kode';});card.append(elem('p','Værelseskode: '),code,toggle);}root.append(card);}}
 }
 function option(value,text){const o=elem('option',text);o.value=value;return o;}
