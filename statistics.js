@@ -22,7 +22,38 @@ function isFifteen(code){return ['FREE15','CENTER15','STD15'].includes(code);}
 function displayScore(score){return Number(score)*(isFifteen(selectedDiscipline)?2:1);}
 function scoreForDisplay(score){return displayScore(score);}
 function resultTotal(r){return r.series.reduce((s,x)=>s+displayScore(x.score),0);}
-function activeRows(){const from=$id('fromDate').value,to=$id('toDate').value;return results.filter(r=>(!from||r.shot_date>=from)&&(!to||r.shot_date<=to));}
+function activeRows(){
+  const from=$id('fromDate').value,to=$id('toDate').value;
+  const home=$id('homeFilter').value,kind=$id('kindFilter').value;
+  const duration=$id('durationFilter').value,time=$id('timeFilter').value;
+  const customMinutes=Number($id('durationMinutesFilter').value);
+  const operator=$id('durationOperator').value;
+  return results.filter(r=>{
+    if(from&&r.shot_date<from)return false;
+    if(to&&r.shot_date>to)return false;
+    if(home==='home'&&!r.at_home)return false;
+    if(home==='away'&&r.at_home)return false;
+    if(kind!=='all'&&r.kind!==kind)return false;
+    if(duration==='under50'&&!(r.duration_minutes!=null&&r.duration_minutes<50))return false;
+    if(duration==='50to60'&&!(r.duration_minutes!=null&&r.duration_minutes>=50&&r.duration_minutes<=60))return false;
+    if(duration==='over60'&&!(r.duration_minutes!=null&&r.duration_minutes>60))return false;
+    if(duration==='custom'){
+      if(!$id('durationMinutesFilter').value.trim()||!Number.isFinite(customMinutes))return false;
+      if(r.duration_minutes==null)return false;
+      if(operator==='under'&&!(r.duration_minutes<customMinutes))return false;
+      if(operator==='over'&&!(r.duration_minutes>customMinutes))return false;
+    }
+    if(time!=='all'){
+      if(!r.shot_time)return false;
+      const hhmm=r.shot_time.slice(0,5);
+      const minutes=Number(hhmm.slice(0,2))*60+Number(hhmm.slice(3,5));
+      if(time==='morning'&&!(minutes>=300&&minutes<720))return false;
+      if(time==='afternoon'&&!(minutes>=720&&minutes<1020))return false;
+      if(time==='evening'&&!(minutes>=1020||minutes<300))return false;
+    }
+    return true;
+  });
+}
 function dateToday(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 function normalizeTime(value){
   const v=(value||'').trim();
@@ -74,8 +105,8 @@ async function loadSelected(){
   render();
 }
 function render(){
-  const selected=activeRows(),totals=selected.map(resultTotal),allTotals=results.map(resultTotal);
-  $id('latest').textContent=fmt(allTotals.at(-1));$id('average').textContent=fmt(avg(totals));$id('recent').textContent=fmt(avg(allTotals.slice(-10)));$id('best').textContent=fmt(allTotals.length?Math.max(...allTotals):null);
+  const selected=activeRows(),totals=selected.map(resultTotal);
+  $id('latest').textContent=fmt(totals.at(-1));$id('average').textContent=fmt(avg(totals));$id('recent').textContent=fmt(avg(totals.slice(-10)));$id('best').textContent=fmt(totals.length?Math.max(...totals):null);
   const discipline=disciplines.find(d=>d.code===selectedDiscipline);
   $id('classInfo').textContent=`${discipline?.name||selectedDiscipline||''} · ${shooterClass?(classLabels[shooterClass]||shooterClass):'Skydeklasse ikke registreret'}. ${isFifteen(selectedDiscipline)?'Femskudsserier vises omregnet til 10-skudsserier.':''}`;
   $id('chartCount').textContent=`Viser ${selected.length} af ${results.length} resultater i valgt periode.`;
@@ -85,7 +116,7 @@ function render(){
     pair(seriesRoot,`${seg.name} · Serie ${i}`,fmt(avg(vals)));
   }}
   const period=$id('periodStats');period.replaceChildren();pair(period,'Antal resultater',String(selected.length));pair(period,'Gennemsnit',fmt(avg(totals)));pair(period,'Højeste resultat',fmt(totals.length?Math.max(...totals):null));
-  const recent=$id('recentStats');recent.replaceChildren();for(const n of [5,10,20])pair(recent,'Seneste '+n,fmt(avg(allTotals.slice(-n))));
+  const recent=$id('recentStats');recent.replaceChildren();for(const n of [5,10,20])pair(recent,'Seneste '+n,fmt(avg(totals.slice(-n))));
   const history=$id('history');history.replaceChildren();
   for(const r of [...selected].reverse()){
     const tr=elem('tr');
@@ -202,7 +233,18 @@ $id('athletePicker').addEventListener('change',async e=>{selectedPersonId=e.targ
 $id('disciplinePicker').addEventListener('change',async e=>{selectedDiscipline=e.target.value;try{await loadSelected();}catch(err){say('Statistik kunne ikke hentes: '+err.message);}});
 $id('refresh').addEventListener('click',()=>loadSelected().then(()=>setStatus('Statistikken er opdateret.')).catch(e=>say('Statistik kunne ikke opdateres: '+e.message)));
 $id('resetDates').addEventListener('click',()=>{$id('fromDate').value='';$id('toDate').value='';$id('periodMenu').open=false;render();});
-for(const id of ['fromDate','toDate'])$id(id).addEventListener('change',render);
+for(const id of ['fromDate','toDate','homeFilter','kindFilter','durationFilter','durationOperator','durationMinutesFilter','timeFilter'])$id(id).addEventListener('change',render);
+$id('durationFilter').addEventListener('change',()=>{
+  $id('customDurationWrap').hidden=$id('durationFilter').value!=='custom';
+  render();
+});
+$id('clearFilters').addEventListener('click',()=>{
+  for(const id of ['fromDate','toDate'])$id(id).value='';
+  for(const id of ['homeFilter','kindFilter','durationFilter','timeFilter'])$id(id).value='all';
+  $id('durationOperator').value='under';$id('durationMinutesFilter').value='';
+  $id('customDurationWrap').hidden=true;$id('periodMenu').open=false;
+  render();
+});
 for(const id of ['showEM','showVM','showTrend'])$id(id).addEventListener('change',()=>drawChart(activeRows().map(resultTotal)));
 $id('newResult').addEventListener('click',openNew);
 $id('back').addEventListener('click',closeEditor);$id('cancel').addEventListener('click',closeEditor);

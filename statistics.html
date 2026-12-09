@@ -37,6 +37,54 @@
         <button id="refresh" type="button">Opdater</button>
         <button id="newResult" type="button">+ Indberet resultat</button>
       </div>
+      <details class="advanced-filters" id="advancedFilters">
+        <summary>Flere filtre</summary>
+        <div class="filter-grid">
+          <label>Hjemme
+            <select id="homeFilter">
+              <option value="all">Alle</option>
+              <option value="home">Hjemme</option>
+              <option value="away">Ude</option>
+            </select>
+          </label>
+          <label>Type
+            <select id="kindFilter">
+              <option value="all">Alle</option>
+              <option value="training">Træning</option>
+              <option value="competition">Konkurrence</option>
+            </select>
+          </label>
+          <label>Varighed
+            <select id="durationFilter">
+              <option value="all">Alle varigheder</option>
+              <option value="under50">Under 50 min</option>
+              <option value="50to60">50–60 min</option>
+              <option value="over60">Over 60 min</option>
+              <option value="custom">Valgfrit minut-tal</option>
+            </select>
+          </label>
+          <div class="custom-duration" id="customDurationWrap" hidden>
+            <label>Varighed
+              <select id="durationOperator">
+                <option value="under">Under</option>
+                <option value="over">Over</option>
+              </select>
+            </label>
+            <label>Minutter
+              <input id="durationMinutesFilter" type="number" min="0" max="600" step="1" placeholder="Fx 55">
+            </label>
+          </div>
+          <label>Tidspunkt
+            <select id="timeFilter">
+              <option value="all">Hele døgnet</option>
+              <option value="morning">Morgen · 05:00–11:59</option>
+              <option value="afternoon">Eftermiddag · 12:00–16:59</option>
+              <option value="evening">Aften · 17:00–04:59</option>
+            </select>
+          </label>
+          <button id="clearFilters" type="button" class="secondary">Nulstil alle filtre</button>
+        </div>
+      </details>
       <p id="classInfo" class="hint"></p>
     </section>
 

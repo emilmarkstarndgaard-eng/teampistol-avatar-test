@@ -67,3 +67,15 @@ button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:430px){
   .series-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Ekstra historikfiltre */
+.advanced-filters{margin-top:4px;border-top:1px solid #e6edf2;padding-top:10px}
+.advanced-filters>summary{cursor:pointer;color:#176f7a;font-weight:600;list-style:none;display:inline-flex;gap:8px;align-items:center}
+.advanced-filters>summary::-webkit-details-marker{display:none}
+.advanced-filters>summary::after{content:"▾"}
+.advanced-filters[open]>summary::after{content:"▴"}
+.filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;padding-top:12px}
+.filter-grid label{margin:0;min-width:0}
+.filter-grid button{margin:0}
+.custom-duration{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.custom-duration label{min-width:0}
