@@ -61,7 +61,7 @@
     </section>
 
     <section class="twocol">
-      <section class="card"><h2>Gennemsnit pr. serie</h2><div id="seriesStats"></div></section>
+      <section class="card"><h2>Gennemsnit pr. serie</h2><p class="hint">Beregnet for den valgte periode.</p><div id="seriesStats"></div></section>
       <section class="card"><h2>Valgt periode</h2><div id="periodStats"></div><h3>Seneste skydninger</h3><div id="recentStats"></div></section>
     </section>
 
@@ -83,7 +83,7 @@
     <form id="resultForm">
       <div class="twocol">
         <label>Dato<input type="date" id="shot_date" required></label>
-        <label>Tidspunkt<input type="time" id="shot_time"></label>
+        <label>Tidspunkt<input type="text" id="shot_time" inputmode="numeric" placeholder="HH:MM" maxlength="5" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" autocomplete="off"></label>
       </div>
       <label>Resultattype
         <select id="kind"><option value="training">Træning</option><option value="competition">Konkurrence</option></select>

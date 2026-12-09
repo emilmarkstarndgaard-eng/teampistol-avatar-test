@@ -24,6 +24,12 @@ function scoreForDisplay(score){return displayScore(score);}
 function resultTotal(r){return r.series.reduce((s,x)=>s+displayScore(x.score),0);}
 function activeRows(){const from=$id('fromDate').value,to=$id('toDate').value;return results.filter(r=>(!from||r.shot_date>=from)&&(!to||r.shot_date<=to));}
 function dateToday(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function normalizeTime(value){
+  const v=(value||'').trim();
+  if(!v)return null;
+  if(!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v))throw Error('Tidspunkt skal skrives som HH:MM i 24-timersformat, fx 17:30.');
+  return v+':00';
+}
 
 async function loadRoster(){
   let coachRows=[];
@@ -86,7 +92,7 @@ function render(){
     const cells=[r.shot_date,r.shot_time?.slice(0,5)||''];
     for(const v of cells)tr.append(elem('td',v));
     const seriesCell=elem('td',null,'series-summary');
-    for(const seg of segments){const part=r.series.filter(s=>s.segment_id===seg.id);const label=elem('div');label.textContent=`${seg.name}: ${part.map(s=>fmt(displayScore(s.score))).join(' · ')}`;seriesCell.append(label);}
+    for(const seg of segments){const part=r.series.filter(s=>s.segment_id===seg.id);const label=elem('div');label.textContent=`${part.map(s=>fmt(displayScore(s.score))).join(' · ')}`;seriesCell.append(label);}
     tr.append(seriesCell,elem('td',fmt(resultTotal(r))),elem('td',r.at_home?'Ja':'Nej'),elem('td',r.kind==='training'?'Træning':'Konkurrence'),elem('td',r.duration_minutes??'–'),elem('td',r.note||'–'));
     const actions=elem('td',null,'row-actions');
     const edit=elem('button','Ret serier');edit.type='button';edit.addEventListener('click',()=>openCorrection(r));
@@ -126,7 +132,7 @@ function buildSeriesInputs(existing=[]){
     const group=elem('section',null,'segment-group');group.append(elem('h3',`${seg.name} · ${seg.series_count} serier á ${seg.shots_per_series} skud`));
     const grid=elem('div',null,'series-grid');
     for(let i=1;i<=seg.series_count;i++){
-      const label=elem('label',`Serie ${i} (0–${seg.shots_per_series*10})`);
+      const label=elem('label',`Serie ${i}`);
       const input=elem('input');input.type='number';input.min='0';input.max=String(seg.shots_per_series*10);input.step='0.1';input.required=true;
       input.dataset.segmentId=String(seg.id);input.dataset.seriesNumber=String(i);
       const old=existing.find(s=>s.segment_id===seg.id&&s.series_number===i);if(old)input.value=old.score;
@@ -151,30 +157,38 @@ function openCorrection(result){
   $id('statistics').hidden=true;$id('editor').hidden=false;window.scrollTo(0,0);
 }
 async function saveNewResult(){
-  const payload={athlete_person_id:selectedPersonId,discipline_code:selectedDiscipline,shot_date:$id('shot_date').value,shot_time:$id('shot_time').value||null,kind:$id('kind').value,at_home:$id('home').checked,duration_minutes:$id('duration_minutes').value?Number($id('duration_minutes').value):null,note:$id('note').value.trim()||null,status:'draft'};
+  const payload={athlete_person_id:selectedPersonId,discipline_code:selectedDiscipline,shot_date:$id('shot_date').value,shot_time:normalizeTime($id('shot_time').value),kind:$id('kind').value,at_home:$id('home').checked,duration_minutes:$id('duration_minutes').value?Number($id('duration_minutes').value):null,note:$id('note').value.trim()||null,status:'draft'};
   const created=await q(db.from('results').insert(payload).select('id').single());
   const id=created.id;
-  const values=[...$id('seriesInputs').querySelectorAll('input[data-segment-id]')].map(input=>({result_id:id,segment_id:Number(input.dataset.segmentId),series_number:Number(input.dataset.seriesNumber),score:Number(input.value)}));
+  const values=[...$id('seriesInputs').querySelectorAll('input[data-segment-id]')].map(input=>{
+    const segment=segments.find(s=>s.id===Number(input.dataset.segmentId));
+    const score=Number(input.value);
+    if(!input.value.trim()||!Number.isFinite(score)||score<0||score>segment.shots_per_series*10)throw Error(`Kontrollér serie ${input.dataset.seriesNumber}.`);
+    return {result_id:id,segment_id:Number(input.dataset.segmentId),series_number:Number(input.dataset.seriesNumber),score};
+  });
   await q(db.from('result_series').insert(values));
   await q(db.from('results').update({status:'final'}).eq('id',id));
 }
 async function saveCorrections(){
   const reason=$id('correctionReason').value.trim();
   if(reason.length<5)throw Error('Begrundelsen skal være mindst 5 tegn.');
-  let latestId=editingResult.id;
-  const inputs=[...$id('seriesInputs').querySelectorAll('input[data-segment-id]')];
-  const changed=inputs.filter(input=>{
-    const old=editingResult.series.find(s=>s.segment_id===Number(input.dataset.segmentId)&&s.series_number===Number(input.dataset.seriesNumber));
-    return old&&Number(input.value)!==Number(old.score);
-  });
-  if(!changed.length)throw Error('Du har ikke ændret nogen serier.');
-  for(const input of changed){
-    const replacement=await q(db.rpc('correct_final_series',{
-      p_result_id:latestId,p_segment_id:Number(input.dataset.segmentId),p_series_number:Number(input.dataset.seriesNumber),
-      p_new_score:Number(input.value),p_reason:reason
-    }));
-    latestId=replacement;
-  }
+  const series=[...$id('seriesInputs').querySelectorAll('input[data-segment-id]')].map(input=>({
+    segment_id:Number(input.dataset.segmentId),
+    series_number:Number(input.dataset.seriesNumber),
+    score:Number(input.value)
+  }));
+  const time=normalizeTime($id('shot_time').value);
+  await q(db.rpc('correct_final_result',{
+    p_result_id:editingResult.id,
+    p_shot_date:$id('shot_date').value,
+    p_shot_time:time,
+    p_kind:$id('kind').value,
+    p_at_home:$id('home').checked,
+    p_duration_minutes:$id('duration_minutes').value?Number($id('duration_minutes').value):null,
+    p_note:$id('note').value.trim()||null,
+    p_series:series,
+    p_reason:reason
+  }));
 }
 function closeEditor(){ $id('editor').hidden=true;$id('statistics').hidden=false;$id('resultForm').reset(); }
 async function start(){
