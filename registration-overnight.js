@@ -77,6 +77,7 @@ saveButton.addEventListener('click', async () => {
 
 // Existing registration.js owns the session registration. Refresh the overnight
 // section after its registration/update request has had time to complete.
+document.addEventListener('teampistol:registration-updated', () => refresh().catch(error => {message.textContent = error.message;}));
 $('confirm')?.addEventListener('click', () => {
   setTimeout(() => refresh().catch(error => {message.textContent = error.message;}), 1200);
   setTimeout(() => refresh().catch(() => {}), 3000);

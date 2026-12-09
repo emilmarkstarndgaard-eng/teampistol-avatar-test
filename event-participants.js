@@ -1,40 +1,24 @@
 import {$,rpc,init,elem,say,coachGroups,eventDetail,setupAccount} from './shared.js';
-init('Deltagere','events.html');
-setupAccount();
-const statuses={registered:'Tilmeldt',selected:'Udtaget',waitlisted:'Venteliste',cancelled:'Afmeldt'};
-const statusName=s=>statuses[s]||s||'Ukendt';
-const day=d=>new Intl.DateTimeFormat('da-DK',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Copenhagen'}).format(new Date(d+'T12:00:00Z'));
-const clock=t=>t?String(t).slice(0,5).replace(':','.'):'Tid ikke fastlagt';
-function describe(s,type){const name=type==='competition'?(s.discipline_name||'Skydetid'):`${s.distance_m} m samling`;const when=s.starts_at?` · kl. ${clock(s.starts_at)}${s.ends_at?'–'+clock(s.ends_at):''}`:'';return `${name} · ${day(s.session_date)}${when}`;}
-async function load(){
- const e=await eventDetail();$('back').href='event.html?id='+encodeURIComponent(e.id);
- const coach=(await coachGroups()).has(e.group_id);
- const records=await rpc('visible_participant_shooting_times',{p_event_id:e.id});
- const root=$('list');root.replaceChildren();
- if(!records?.length){root.append(elem('p','Ingen deltagere endnu.'));return;}
- for(const r of records){
-  const article=elem('article',null,'item');article.append(elem('h3',r.display_name),elem('p','Status: '+statusName(r.registration_status)));
-  const times=(r.shooting_times||[]).map(s=>describe(s,e.event_type));
-  if(times.length){const ul=elem('ul');for(const line of times)ul.append(elem('li',line));article.append(ul);}
-  else article.append(elem('p','Ingen skydetider eller træninger registreret.'));
-  root.append(article);
- }
- if(coach){
- const waiting=await rpc('coach_shooting_waitlist',{p_event_id:e.id});
- if(waiting?.length){
-  const section=elem('section',null,'card');
-  section.append(elem('h2',e.event_type==='competition'?'Venteliste til skydetider':'Venteliste til samlinger'));
-  for(const w of waiting){
-   const title=e.event_type==='competition'?(w.discipline_name||'Skydetid'):`${w.distance_m} m samling`;
-   section.append(elem('p',`${w.queue_position}. ${w.athlete_name} · ${title} · ${day(w.session_date)}${w.starts_at?' kl. '+clock(w.starts_at):''}`));
-  }
-  root.append(section);
- }
- const button=elem('button','Eksportér CSV');button.type='button';button.addEventListener('click',()=>{
-  const quote=x=>'"'+String(x??'').replaceAll('"','""')+'"';
-  const rows=[['Atlet','Status','Skydetider eller samlinger'],...records.map(r=>[r.display_name,statusName(r.registration_status),(r.shooting_times||[]).map(s=>describe(s,e.event_type)).join('; ')])];
-  const csv='\uFEFF'+rows.map(row=>row.map(quote).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-  const a=elem('a');a.href=url;a.download='aktivitetsdeltagere.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
- });root.prepend(button);}
+init('Deltagere','events.html');setupAccount();
+const statusName=s=>({registered:'Tilmeldt',selected:'Udtaget',waitlisted:'Venteliste',cancelled:'Afmeldt'}[s]||s||'Ukendt');
+const day=d=>new Date(d+'T12:00:00Z').toLocaleDateString('da-DK',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+const clock=t=>t?String(t).slice(0,5):'Tid ikke fastlagt';
+function describe(s,type){const name=type==='competition'?(s.discipline_name||'Skydetid'):`${s.distance_m} m samling`;return `${name} · ${day(s.session_date)}${s.starts_at?' · '+clock(s.starts_at):''}`;}
+let items=[];
+function render(){const root=$('list');root.replaceChildren();const filter=$('participantFilter')?.value||'all';const visible=items.filter(x=>filter==='all'||(filter==='coach'&&x.coach)||(filter==='shooter'&&x.shooter)||(filter==='waitlisted'&&x.status==='waitlisted'));
+ $('participantCount').textContent=`${visible.length} af ${items.length} personer`;
+ if(!visible.length){root.append(elem('p','Ingen deltagere i dette filter.'));return;}
+ for(const r of visible){const card=elem('article',null,'item');const roles=[r.coach?'Træner':null,r.shooter?'Skytte':null].filter(Boolean).join(' + ');
+ card.append(elem('h3',r.name),elem('p','Deltager som: '+roles));if(r.status)card.append(elem('p','Skyttestatus: '+statusName(r.status)));
+ const dates=[...new Set([...(r.shooterDays||[]),...(r.coachDays||[])])].sort();if(dates.length)card.append(elem('p','Dage: '+dates.map(day).join(', ')));
+ if(r.times?.length){const list=elem('ul');for(const s of r.times)list.append(elem('li',describe(s,r.eventType)));card.append(list);}root.append(card);}
 }
+function csv(){const quote=v=>'"'+String(v??'').replaceAll('"','""')+'"';const rows=[['Navn','Træner','Skytte','Status','Dage','Skydetider'],...items.map(x=>[x.name,x.coach?'Ja':'Nej',x.shooter?'Ja':'Nej',statusName(x.status),[...new Set([...x.coachDays,...x.shooterDays])].sort().join('; '),x.times.map(t=>describe(t,x.eventType)).join('; ')])];const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(quote).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=elem('a');a.href=url;a.download='aktivitetsdeltagere.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+async function load(){const e=await eventDetail();$('back').href='event.html?id='+encodeURIComponent(e.id);const coach=(await coachGroups()).has(e.group_id);const records=await rpc('visible_participant_shooting_times',{p_event_id:e.id});const byId=new Map((records||[]).map(r=>[r.person_id,r]));
+ if(coach){const all=await rpc('coach_event_all_participants',{p_event_id:e.id});items=(all||[]).map(r=>({name:r.display_name,coach:r.participates_as_coach,shooter:r.participates_as_shooter,status:r.shooter_registration_status,coachDays:r.coach_days||[],shooterDays:r.shooter_days||[],times:byId.get(r.person_id)?.shooting_times||[],eventType:e.event_type}));
+ const waiting=await rpc('coach_shooting_waitlist',{p_event_id:e.id});if(waiting?.length){const box=elem('details');box.className='card';box.append(elem('summary','Venteliste til skydetider og samlinger'));for(const w of waiting)box.append(elem('p',`${w.queue_position}. ${w.athlete_name} · ${w.discipline_name||w.distance_m+' m'} · ${day(w.session_date)}`));$('waitlist').append(box);}
+ $('participantFilter').hidden=false;$('participantExport').hidden=false;
+ }else{items=(records||[]).map(r=>({name:r.display_name,coach:false,shooter:true,status:r.registration_status,coachDays:[],shooterDays:[],times:r.shooting_times||[],eventType:e.event_type}));}
+ render();}
+$('participantFilter').addEventListener('change',render);$('participantExport').addEventListener('click',csv);
 load().catch(e=>say('Deltageroversigten kunne ikke indlæses: '+e.message));
