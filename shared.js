@@ -16,7 +16,7 @@ export function setNav(active){
  const nav=$('nav');if(!nav)return;
  const header=nav.closest('header');const brand=header?.querySelector('strong');
  if(brand){const a=elem('a','Team Pistol','brand');a.href='dashboard.html';brand.replaceWith(a);}
- const pages=[['Forside','dashboard.html'],['Min profil','index.html'],['Atletaftaler','agreements.html'],['Aktiviteter','events.html'],['Notifikationer','notifications.html']];
+ const pages=[['Forside','dashboard.html'],['Min profil','index.html'],['Statistik','statistics.html'],['Atletaftaler','agreements.html'],['Aktiviteter','events.html'],['Notifikationer','notifications.html']];
  nav.replaceChildren();for(const [name,href] of pages){const a=elem('a',name);a.href=href;if(active===href)a.setAttribute('aria-current','page');nav.append(a);}
 }
 export function setupAccount(user){
