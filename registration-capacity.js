@@ -44,12 +44,12 @@ function render() {
   if (!data) return;
   const banner = ensureBanner();
   const full = data.event_full === true;
-  const mySeat = data.my_shooter_registration && ['registered','selected'].includes(data.my_registration_status);
+  
   if (data.registration_open === false) {
     banner.textContent = 'Tilmeldingen er lukket.'; banner.hidden = false;
   } else if (full) {
     banner.textContent = data.allow_waitlist
-      ? `Aktiviteten er fuldt booket (${data.event_occupied}/${data.event_capacity} skytter). Nye skytter kan kun tilmelde sig via ventelisten.`
+      ? `Aktiviteten er fuldt booket (${data.event_occupied}/${data.event_capacity} skytter). Aktivitetens venteliste håndteres separat.`
       : `Ingen ledige skyttepladser (${data.event_occupied}/${data.event_capacity}).`;
     banner.hidden = false;
   } else banner.hidden = true;
@@ -60,7 +60,7 @@ function render() {
     const parent = nearestContainer(input);
     const [text,kind] = capacityLabel(s.capacity,s.available,s.occupied);
     showMessage(parent,text,kind);
-    const existing = s.my_signup === true || input.checked && s.my_signup === true;
+    const existing = s.my_signup === true;
     const blocked = !existing && (data.registration_open === false || !s.can_register_directly);
     input.disabled = blocked;
     if (blocked) {
@@ -72,7 +72,7 @@ function render() {
         if (!parent.querySelector('.tp-capacity-note')) parent.append(note);
       } else if (data.allow_waitlist) {
         const note = document.createElement('p'); note.className='tp-capacity-note';
-        note.textContent='Venteliste kan vælges gennem den eksisterende ventelistefunktion.';
+        note.textContent=data.my_registration_status==='registered'?'Brug ventelisteknappen ved skydetiden.':'Venteliste til denne skydetid kræver først en aktiv aktivitetstilmelding.';
         if (!parent.querySelector('.tp-capacity-note')) parent.append(note);
       }
     } else input.title = existing ? 'Din eksisterende reservation er bevaret' : '';
@@ -82,7 +82,7 @@ async function refresh() {
   if (!eventId) return;
   try {
     state.status = await rpc('registration_capacity_status',{p_event_id:eventId});
-    state.error = null; render();
+    state.error = null; render();document.dispatchEvent(new CustomEvent('teampistol:capacity-updated',{detail:state.status}));
   } catch (error) {
     state.error = error;
     const banner=ensureBanner();banner.hidden=false;
