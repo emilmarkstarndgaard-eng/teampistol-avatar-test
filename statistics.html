@@ -1,41 +1,109 @@
 <!doctype html>
 <html lang="da">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Team Pistol · Statistik</title>
-  <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="statistics.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="statistics.css">
 </head>
 <body>
 <header><a href="dashboard.html" class="brand">Team Pistol</a><nav id="nav"></nav></header>
 <main>
   <h1>Statistik</h1>
-  <p>Resultater, udvikling og kvalifikationsgrænser for 10 m luftpistol.</p>
+  <p>Resultater, udvikling og kvalifikationsgrænser på tværs af dine discipliner.</p>
   <section class="card" id="login" hidden>
-    <h2>Log ind</h2><form id="loginForm"><label>E-mail<input id="email" type="email" required autocomplete="username"></label><label>Adgangskode<input id="password" type="password" required autocomplete="current-password"></label><button>Log ind</button></form>
+    <h2>Log ind</h2>
+    <form id="loginForm">
+      <label>E-mail<input id="email" type="email" required autocomplete="username"></label>
+      <label>Adgangskode<input id="password" type="password" required autocomplete="current-password"></label>
+      <button>Log ind</button>
+    </form>
   </section>
+
   <section id="statistics" hidden>
     <section class="card controls">
       <label id="athletePickerWrap" hidden>Vælg skytte<select id="athletePicker"></select></label>
-      <div class="filters"><label>Fra dato<input id="fromDate" type="date"></label><label>Til dato<input id="toDate" type="date"></label><button id="resetDates" type="button" class="secondary">Hele perioden</button><button id="refresh" type="button">Opdater</button></div>
+      <label>Vælg disciplin<select id="disciplinePicker"></select></label>
+      <div class="filters">
+        <details id="periodMenu" class="period-menu">
+          <summary>Vælg periode</summary>
+          <div class="period-panel">
+            <label>Fra dato<input id="fromDate" type="date"></label>
+            <label>Til dato<input id="toDate" type="date"></label>
+            <button id="resetDates" type="button">Hele perioden</button>
+          </div>
+        </details>
+        <button id="refresh" type="button">Opdater</button>
+        <button id="newResult" type="button">+ Indberet resultat</button>
+      </div>
       <p id="classInfo" class="hint"></p>
     </section>
+
     <section class="metrics">
       <article class="card metric"><span>Seneste resultat</span><strong id="latest">–</strong></article>
       <article class="card metric"><span>Gennemsnit</span><strong id="average">–</strong></article>
       <article class="card metric"><span>Seneste 10</span><strong id="recent">–</strong></article>
       <article class="card metric"><span>Personlig rekord</span><strong id="best">–</strong></article>
     </section>
+
     <section class="card">
-      <div class="sectionhead"><div><h2>Resultatudvikling</h2><p class="hint" id="chartCount"></p></div><div class="toggles"><label><input id="showEM" type="checkbox" checked> EM</label><label><input id="showVM" type="checkbox" checked> VM</label><label><input id="showTrend" type="checkbox" checked> Trend</label></div></div>
-      <div id="legend" class="legend"></div><canvas id="chart" height="300" role="img" aria-label="Graf over resultater og kvalifikationsgrænser"></canvas>
+      <div class="sectionhead">
+        <div><h2>Resultatudvikling</h2><p class="hint" id="chartCount"></p></div>
+        <div class="toggles">
+          <label><input id="showEM" type="checkbox"> EM</label>
+          <label><input id="showVM" type="checkbox"> VM</label>
+          <label><input id="showTrend" type="checkbox"> Trend</label>
+        </div>
+      </div>
+      <div id="legend" class="legend"></div>
+      <canvas id="chart" height="300" role="img" aria-label="Graf over resultater og kvalifikationsgrænser"></canvas>
     </section>
+
     <section class="twocol">
       <section class="card"><h2>Gennemsnit pr. serie</h2><div id="seriesStats"></div></section>
       <section class="card"><h2>Valgt periode</h2><div id="periodStats"></div><h3>Seneste skydninger</h3><div id="recentStats"></div></section>
     </section>
-    <section class="card"><h2>Resultathistorik</h2><div class="scroll"><table><thead><tr><th>Dato</th><th>Tid</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>Total</th><th>Hjemme</th><th>Type</th></tr></thead><tbody id="history"></tbody></table></div></section>
+
+    <section class="card">
+      <h2>Resultathistorik</h2>
+      <div class="history-scroll">
+        <table>
+          <thead><tr><th>Dato</th><th>Tid</th><th>Serier</th><th>Total</th><th>Hjemme</th><th>Type</th><th>Varighed</th><th>Note</th><th>Handling</th></tr></thead>
+          <tbody id="history"></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+
+  <section id="editor" class="card editor" hidden>
+    <button id="back" class="secondary" type="button">← Tilbage</button>
+    <h2 id="editTitle">Indberet resultat</h2>
+    <p id="editorIntro" class="hint"></p>
+    <form id="resultForm">
+      <div class="twocol">
+        <label>Dato<input type="date" id="shot_date" required></label>
+        <label>Tidspunkt<input type="time" id="shot_time"></label>
+      </div>
+      <label>Resultattype
+        <select id="kind"><option value="training">Træning</option><option value="competition">Konkurrence</option></select>
+      </label>
+      <div id="seriesInputs" class="segment-groups"></div>
+      <div class="twocol">
+        <label>Varighed (minutter)<input type="number" id="duration_minutes" min="1" max="600"></label>
+        <label class="inline-check"><input type="checkbox" id="home"> Hjemmebane</label>
+      </div>
+      <label>Note<textarea id="note" maxlength="5000" rows="3"></textarea></label>
+      <div id="correctionReasonWrap" hidden>
+        <label>Begrundelse for rettelse (obligatorisk)<textarea id="correctionReason" minlength="5" maxlength="1000" rows="3"></textarea></label>
+        <p class="hint">Afsluttede resultater ændres ikke direkte. Der oprettes en ny version, og den gamle bevares i revisionshistorikken.</p>
+      </div>
+      <p id="formError" class="error" role="alert"></p>
+      <div class="actions"><button type="submit" id="saveResult">Gem resultat</button><button id="cancel" type="button" class="secondary">Annuller</button></div>
+    </form>
   </section>
   <p id="status" role="status" aria-live="polite"></p>
 </main>
 <script type="module" src="statistics.js"></script>
-</body></html>
+</body>
+</html>
