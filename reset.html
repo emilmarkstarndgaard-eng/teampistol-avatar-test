@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Team Pistol · Nulstil adgangskode</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><a class="brand" href="dashboard.html">Team Pistol</a></header>
+<main>
+  <section class="card" style="max-width:560px;margin:40px auto">
+    <h1>Nulstil adgangskode</h1>
+    <p id="intro">Kontrollerer dit nulstillingslink …</p>
+    <form id="passwordForm" hidden>
+      <label>Ny adgangskode<input id="newPassword" type="password" minlength="10" autocomplete="new-password" required></label>
+      <label>Gentag ny adgangskode<input id="confirmPassword" type="password" minlength="10" autocomplete="new-password" required></label>
+      <button type="submit" id="savePassword">Gem ny adgangskode</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <p><a href="dashboard.html">Tilbage til login</a></p>
+  </section>
+</main>
+<script type="module" src="reset.js"></script>
+</body>
+</html>
