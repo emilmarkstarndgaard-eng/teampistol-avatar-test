@@ -436,6 +436,117 @@ async function loadCoachAthletes() {
   await loadCandidates();
 }
 
+async function athleteLinkRpc(name, args) {
+  const { data, error } = await db.rpc(name, args);
+  if (error) throw error;
+  return data;
+}
+
+async function setupAthleteLink() {
+  const targets = await athleteLinkRpc('admin_athlete_link_targets');
+  if (!targets?.length) return;
+  const targetSelect = $('athleteLinkTarget');
+  const field = $('athleteLinkPersonId');
+  const form = $('athleteLinkForm');
+  const submit = form.querySelector('button');
+  const approvalRows = $('athleteLinkApprovalRows');
+  const organizationTargets = targets.filter(target => target.target_type === 'organization');
+  const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+  targetSelect.replaceChildren(...targets.map((target, index) => {
+    const label = target.target_type === 'organization' ? 'Organisation' : 'Gruppe';
+    return new Option(label + ' · ' + target.target_name, String(index));
+  }));
+  $('athleteLinkPanel').hidden = false;
+  $('athleteLinkApprovals').hidden = !organizationTargets.length;
+
+  async function loadApprovals() {
+    if (!organizationTargets.length) return;
+    const sections = await Promise.all(organizationTargets.map(async target => ({
+      target,
+      requests: await athleteLinkRpc('admin_athlete_link_requests', {
+        p_organization_id: target.target_id
+      })
+    })));
+    approvalRows.replaceChildren();
+    for (const { target, requests } of sections) {
+      for (const request of requests) {
+        const row = document.createElement('p');
+        row.append(document.createTextNode(
+          request.full_name + ' · ' + target.target_name + ' / ' + request.group_name + ' '
+        ));
+        const buttons = [];
+        for (const approve of [true, false]) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = approve ? 'primary' : 'secondary';
+          button.textContent = approve ? 'Godkend' : 'Afvis';
+          button.onclick = async () => {
+            if (!confirm(button.textContent + ' anmodningen for ' + request.full_name + '?')) return;
+            for (const control of buttons) control.disabled = true;
+            try {
+              await athleteLinkRpc('admin_decide_athlete_link', {
+                p_request_id: request.request_id, p_approve: approve
+              });
+              notice(approve ? 'Tilknytningen er godkendt.' : 'Anmodningen er afvist.');
+              await loadApprovals();
+              if (approve) await loadRoster();
+            } catch (error) {
+              notice(error.message, true);
+            } finally {
+              for (const control of buttons) control.disabled = false;
+            }
+          };
+          buttons.push(button);
+          row.append(button, document.createTextNode(' '));
+        }
+        approvalRows.append(row);
+      }
+    }
+    if (!approvalRows.childElementCount) approvalRows.textContent = 'Ingen ventende anmodninger.';
+  }
+
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const personId = field.value.trim();
+    const target = targets[Number(targetSelect.value)];
+    if (!uuid.test(personId) || !target) {
+      notice('Indtast et gyldigt person-id, og vælg organisation eller gruppe.', true);
+      return;
+    }
+    const args = {
+      p_target_type: target.target_type, p_target_id: target.target_id, p_person_id: personId
+    };
+    for (const control of [submit, field, targetSelect]) control.disabled = true;
+    try {
+      const [preview] = await athleteLinkRpc('admin_link_athlete_by_id', { ...args, p_confirm:false });
+      if (preview.outcome === 'already_linked') {
+        notice('Skytten er allerede tilknyttet.');
+        return;
+      }
+      const prompt = preview.outcome === 'approval_required'
+        ? 'Bed organisationsadministratoren om at tilknytte ' + preview.full_name + ' til ' + target.target_name + '?'
+        : 'Tilknyt ' + preview.full_name + ' til ' + target.target_name + '?';
+      if (!confirm(prompt)) return;
+      const [result] = await athleteLinkRpc('admin_link_athlete_by_id', { ...args, p_confirm:true });
+      const messages = {
+        linked: 'Skytten er tilknyttet.',
+        already_linked: 'Skytten er allerede tilknyttet.',
+        requested: 'Anmodningen er sendt til organisationsadministratoren.',
+        already_requested: 'Der ligger allerede en anmodning om denne tilknytning.'
+      };
+      notice(messages[result.outcome]);
+      field.value = '';
+      if (target.target_type === 'group' && result.outcome === 'linked') await loadRoster();
+    } catch (error) {
+      notice(error.message, true);
+    } finally {
+      for (const control of [submit, field, targetSelect]) control.disabled = false;
+    }
+  };
+  await loadApprovals();
+}
+
 async function start() {
   try {
     const { data: sessionData, error: sessionError } = await sb.auth.getSession();
@@ -446,6 +557,9 @@ async function start() {
     capabilities = Array.isArray(data) ? data[0] : data;
     if (!capabilities || !Object.values(capabilities).some(Boolean)) throw new Error('Din konto har ikke adgang til brugeradministration.');
     showPanels(capabilities); $('loadingPanel').hidden = true;
+    if (capabilities.can_manage_groups || capabilities.can_manage_coaches) {
+      await setupAthleteLink().catch(error => notice(error.message, true));
+    }
     await loadRoster();
     await loadCoachAthletes();
     if (capabilities.can_manage_organizations) {
