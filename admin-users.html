@@ -43,7 +43,21 @@
       </div>
     </div>
   </details>
-  <details class="menu-panel" id="groupRosterPanel" hidden open><summary>Medlemmer og roller<small>Administrér gruppeadministratorer, trænere, gæstetrænere og skytter</small></summary><div class="menu-content"><label>Gruppe<select id="rosterGroup"></select></label><div class="table-wrap"><table><thead><tr><th>Person</th><th>Medlemsstatus</th><th>Roller</th><th>Handling</th></tr></thead><tbody id="rosterRows"></tbody></table></div></div></details><details class="menu-panel" id="coachAthletesPanel" hidden open>
+  <details class="menu-panel" id="groupRosterPanel" hidden open><summary>Medlemmer og roller<small>Administrér gruppeadministratorer, trænere, gæstetrænere og skytter</small></summary><div class="menu-content"><label>Gruppe<select id="rosterGroup"></select></label><div class="table-wrap"><table><thead><tr><th>Person</th><th>Medlemsstatus</th><th>Roller</th><th>Handling</th></tr></thead><tbody id="rosterRows"></tbody></table></div></div></details><details class="menu-panel" id="athleteLinkPanel" hidden open>
+    <summary>Tilknyt skytte med person-id</summary>
+    <div class="menu-content">
+      <form class="form-grid compact" id="athleteLinkForm">
+        <label>Tilknyt til<select id="athleteLinkTarget" required></select></label>
+        <label>Skyttens person-id<input id="athleteLinkPersonId" required spellcheck="false" autocomplete="off"></label>
+        <div class="form-actions"><button type="submit" class="primary">Find skytte</button></div>
+      </form>
+      <section class="subpanel" id="athleteLinkApprovals" hidden>
+        <h3>Anmodninger om tilknytning</h3>
+        <div id="athleteLinkApprovalRows"></div>
+      </section>
+    </div>
+  </details>
+  <details class="menu-panel" id="coachAthletesPanel" hidden open>
     <summary>Skytteadministration</summary>
     <div class="menu-content">
       <label>Gruppe<select id="coachAthleteGroup"></select></label>

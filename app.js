@@ -9,6 +9,7 @@ function cell(row,value){const td=document.createElement('td');td.textContent=va
 function checks(id,items,selected){$(id).replaceChildren();for(const item of items){const label=document.createElement('label');label.className='check';const box=document.createElement('input');box.type='checkbox';box.value=item.id;box.checked=selected.includes(item.id);label.append(box,document.createTextNode(item.name));$(id).append(label);}}
 async function one(table,column,value,fields='*'){const {data,error}=await db.from(table).select(fields).eq(column,value).maybeSingle();if(error)throw error;return data;}
 async function loadProfile(){const {data:p,error}=await db.from('people').select('id,full_name,date_of_birth').eq('auth_user_id',user.id).maybeSingle();if(error)throw error;if(!p)throw Error('Din testkonto er ikke knyttet til en person i tp_next.people.');person=p;
+ $('profilePersonId').value=p.id;$('profilePersonIdentity').hidden=false;
  $('fullName').value=p.full_name||'';$('birthDate').value=p.date_of_birth||'';
  const contact=await one('person_contacts','person_id',p.id,'email,phone,address_line1,postal_code,city');
  $('contactEmail').value=contact?.email||'';$('phone').value=contact?.phone||'';$('address').value=contact?.address_line1||'';$('postcode').value=contact?.postal_code||'';$('city').value=contact?.city||'';
@@ -32,7 +33,19 @@ wireForm('sharingForm',async()=>{const {error}=await db.from('contact_sharing').
 $('refreshAccess').addEventListener('click',async()=>{try{const {data,error}=await db.rpc('my_access_overview');if(error)throw error;const body=$('accessRows');body.replaceChildren();for(const a of data||[]){const row=document.createElement('tr');for(const v of [a.viewer_name,a.group_name,a.access_kind,a.can_see_results?'Ja':'Nej',a.can_see_contact?'Ja':'Nej',a.can_see_agreement?'Ja':'Nej'])cell(row,v);body.append(row);}setStatus(`${data?.length||0} registrerede adgangsrelationer.`);}catch(err){setStatus('Kunne ikke hente adgangsoversigt: '+err.message);}});
 $('uploadAvatar').addEventListener('click',async()=>{const f=$('avatarFile').files?.[0];if(!f||f.type!=='image/jpeg'||f.size<1||f.size>2097152){setStatus('Vælg JPEG på højst 2 MB.');return;}const h=new Uint8Array(await f.slice(0,3).arrayBuffer());if(h[0]!==255||h[1]!==216||h[2]!==255){setStatus('Filen har ikke et JPEG-header.');return;}try{const {error}=await sb.storage.from('tp-avatars-dev').upload(`${user.id}/avatar.jpg`,f,{upsert:true,contentType:'image/jpeg',cacheControl:'0'});if(error)throw error;setStatus('Billedet er uploadet.');}catch(err){setStatus('Upload fejlede: '+err.message);}});
 $('viewAvatar').addEventListener('click',async()=>{try{const {data,error}=await sb.storage.from('tp-avatars-dev').download(`${user.id}/avatar.jpg`);if(error)throw error;if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=URL.createObjectURL(data);$('avatar').src=photoUrl;$('avatar').hidden=false;setStatus('Billedet er hentet.');}catch(err){setStatus('Kunne ikke hente billede: '+err.message);}});
-async function display(u){user=u;person=null;$('login').hidden=!!u;$('workspace').hidden=!u;$('logout').hidden=!u;setStatus('');if(!u)return;try{await loadProfile();showTab('identity');}catch(err){setStatus('Kunne ikke indlæse profilen: '+err.message);}}
+$('copyProfilePersonId').onclick = async () => {
+  const field = $('profilePersonId');
+  if (!field.value) return;
+  try {
+    await navigator.clipboard.writeText(field.value);
+    setStatus('Person-id er kopieret.');
+  } catch {
+    field.focus();
+    field.select();
+    setStatus('Person-id er markeret og kan kopieres.');
+  }
+};
+async function display(u){user=u;person=null;$('profilePersonIdentity').hidden=true;$('profilePersonId').value='';$('login').hidden=!!u;$('workspace').hidden=!u;$('logout').hidden=!u;setStatus('');if(!u)return;try{await loadProfile();showTab('identity');}catch(err){setStatus('Kunne ikke indlæse profilen: '+err.message);}}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;$('password').value='';await display(data.user);}catch(err){setStatus('Login mislykkedes: '+err.message);}finally{button.disabled=false;}});
 $('logout').addEventListener('click',async()=>{await sb.auth.signOut();if(photoUrl)URL.revokeObjectURL(photoUrl);$('avatar').hidden=true;await display(null);});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab);});
