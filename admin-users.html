@@ -43,7 +43,30 @@
       </div>
     </div>
   </details>
-  <details class="menu-panel" id="groupRosterPanel" hidden open><summary>Medlemmer og roller<small>Administrér gruppeadministratorer, trænere, gæstetrænere og skytter</small></summary><div class="menu-content"><label>Gruppe<select id="rosterGroup"></select></label><div class="table-wrap"><table><thead><tr><th>Person</th><th>Medlemsstatus</th><th>Roller</th><th>Handling</th></tr></thead><tbody id="rosterRows"></tbody></table></div></div></details><footer>Team Pistol · Alle ændringer kontrolleres af databasefunktioner.</footer>
+  <details class="menu-panel" id="groupRosterPanel" hidden open><summary>Medlemmer og roller<small>Administrér gruppeadministratorer, trænere, gæstetrænere og skytter</small></summary><div class="menu-content"><label>Gruppe<select id="rosterGroup"></select></label><div class="table-wrap"><table><thead><tr><th>Person</th><th>Medlemsstatus</th><th>Roller</th><th>Handling</th></tr></thead><tbody id="rosterRows"></tbody></table></div></div></details><details class="menu-panel" id="coachAthletesPanel" hidden open>
+    <summary>Skytteadministration</summary>
+    <div class="menu-content">
+      <label>Gruppe<select id="coachAthleteGroup"></select></label>
+      <section class="subpanel">
+        <h3>Ny skytte</h3>
+        <form class="form-grid compact" id="coachNewAthlete">
+          <label>Fulde navn<input name="fullName" required minlength="2" maxlength="160"></label>
+          <label>E-mail til invitation<input name="email" type="email" required maxlength="254"></label>
+          <div class="form-actions"><button type="button" class="secondary" id="coachCreateAthlete">Opret uden brugerkonto</button></div>
+          <div class="form-actions"><button type="submit" class="primary">Send invitation</button></div>
+        </form>
+      </section>
+      <section class="subpanel">
+        <h3>Eksisterende skytte</h3>
+        <form class="form-grid compact" id="coachAttachAthlete">
+          <label>Skytte<select name="personId" required></select></label>
+          <div class="form-actions"><button type="submit" class="primary" disabled>Tilføj til gruppen</button></div>
+        </form>
+        <p id="coachAthleteCandidatesStatus" class="muted" role="status"></p>
+      </section>
+    </div>
+  </details>
+  <footer>Team Pistol · Alle ændringer kontrolleres af databasefunktioner.</footer>
 </main>
 <script type="module" src="admin-users.js"></script>
 </body></html>
