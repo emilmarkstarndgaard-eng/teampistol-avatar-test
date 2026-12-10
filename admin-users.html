@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brugeradministration | Team Pistol</title>
+  <link rel="stylesheet" href="admin-users.css">
+</head>
+<body>
+  <header class="topbar"><a href="index.html" class="brand">Team Pistol</a><span>Brugeradministration</span></header>
+  <main class="container">
+    <section class="intro">
+      <p class="eyebrow">SYSTEMADMINISTRATION</p>
+      <h1>Brugeradministration</h1>
+      <p>Se personer, kontotilknytning, grupper og roller. Inviter nye brugere eller tilknyt en eksisterende person.</p>
+    </section>
+
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+    <section class="stats" aria-label="Oversigt">
+      <article class="stat"><span>Personer</span><strong id="countPeople">–</strong></article>
+      <article class="stat"><span>Aktive personer</span><strong id="countActive">–</strong></article>
+      <article class="stat"><span>Auth-konti tilknyttet</span><strong id="countLinked">–</strong></article>
+      <article class="stat"><span>Aktive grupper</span><strong id="countGroups">–</strong></article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><div><h2>Personer</h2><p>Personer uden Auth-konto kan inviteres og tilknyttes her.</p></div><button id="refreshButton" class="button secondary" type="button">Opdater</button></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Navn</th><th>E-mail</th><th>Status</th><th>Grupper og roller</th><th>Login</th></tr></thead>
+          <tbody id="peopleRows"><tr><td colspan="5" class="empty">Indlæser…</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel invite-panel">
+      <div class="panel-heading"><div><h2>Invitér bruger</h2><p>Invitationen sendes via Supabase Auth.</p></div></div>
+      <form id="inviteForm">
+        <div class="form-grid">
+          <label>Navn<input id="fullName" name="fullName" required minlength="2" maxlength="160" autocomplete="name"></label>
+          <label>E-mail<input id="email" name="email" type="email" required maxlength="254" autocomplete="email"></label>
+          <label>Gruppe<select id="groupId" name="groupId" required><option value="">Vælg gruppe</option></select></label>
+          <label>Rolle i gruppen<select id="groupRole" name="groupRole" required>
+            <option value="athlete">Atlet</option><option value="coach">Træner</option><option value="guest_coach">Gæstetræner</option><option value="group_admin">Gruppeadministrator</option>
+          </select></label>
+          <label class="wide">Tilknyt til eksisterende person <select id="existingPersonId" name="existingPersonId"><option value="">Opret ny person</option></select><small>Vælg kun en person uden Auth-konto. Eksisterende persondata bevares.</small></label>
+        </div>
+        <div class="form-actions"><button id="inviteButton" class="button primary" type="submit">Send invitation</button><span id="inviteStatus" class="muted"></span></div>
+      </form>
+    </section>
+    <footer>Team Pistol · Adgangen er begrænset til systemadministratorer.</footer>
+  </main>
+  <script type="module" src="admin-users.js"></script>
+</body>
+</html>
