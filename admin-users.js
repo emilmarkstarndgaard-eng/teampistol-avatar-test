@@ -208,6 +208,11 @@ async function loadRoster(){
  if(roster.length)installInviteForm();
  if(roster.length&&!capabilities?.can_manage_organizations)await loadScopedCandidates();
 }
+async function confirmNewPerson(groupId,fullName){
+ const {data,error}=await db.rpc('admin_group_person_name_matches',{p_group_id:groupId,p_full_name:fullName});if(error)throw error;
+ if(!data?.length)return true;
+ return confirm('Der findes allerede '+data.length+' person(er) med samme navn i dit adgangsområde. Brug en eksisterende profil, hvis det er samme person. Fortsæt kun, hvis det er en anden person.');
+}
 function installInviteForm(){
  if($('groupInviteForm'))return;
  const form=document.createElement('form');form.id='groupInviteForm';
@@ -218,9 +223,9 @@ function installInviteForm(){
  const button=document.createElement('button');button.type='submit';button.className='button';button.textContent='Send invitation';
  form.append(name,email,role,button);$('groupRosterPanel').append(form);
  const create=document.createElement('button');create.type='button';create.className='button secondary';create.textContent='Opret uden brugerkonto';form.append(create);
- create.onclick=async()=>{const groupId=$('rosterGroup').value;if(!groupId||!name.reportValidity())return;if(!confirm('Opret '+name.value+' uden login? Kontrollér først, at personen ikke allerede findes.'))return;create.disabled=true;button.disabled=true;try{const {error}=await db.rpc('admin_create_group_person',{p_group_id:groupId,p_full_name:name.value.trim(),p_role:role.value});if(error)throw error;form.reset();role.value='athlete';notice('Personen er oprettet uden brugerkonto.');await loadRoster();}catch(e){notice(e.message,true);}finally{create.disabled=false;button.disabled=false;}};
+ create.onclick=async()=>{const groupId=$('rosterGroup').value;if(!groupId||!name.reportValidity())return;if(!confirm('Opret '+name.value+' uden login? Kontrollér først, at personen ikke allerede findes.'))return;create.disabled=true;button.disabled=true;try{if(!await confirmNewPerson(groupId,name.value.trim()))return;const {error}=await db.rpc('admin_create_group_person',{p_group_id:groupId,p_full_name:name.value.trim(),p_role:role.value});if(error)throw error;form.reset();role.value='athlete';notice('Personen er oprettet uden brugerkonto.');await loadRoster();}catch(e){notice(e.message,true);}finally{create.disabled=false;button.disabled=false;}};
 
- form.onsubmit=async e=>{e.preventDefault();const groupId=$('rosterGroup').value;if(!groupId)return;if(!confirm('Send invitation til '+email.value+'?'))return;button.disabled=true;try{const {data,error}=await sb.functions.invoke('tp-admin-invite',{body:{fullName:name.value.trim(),email:email.value.trim(),groupId,groupRole:role.value}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Invitation mislykkedes');form.reset();role.value='athlete';notice('Invitation sendt.');await loadRoster();}catch(e){notice(e.message,true);}finally{button.disabled=false;}};
+ form.onsubmit=async e=>{e.preventDefault();const groupId=$('rosterGroup').value;if(!groupId)return;if(!confirm('Send invitation til '+email.value+'?'))return;button.disabled=true;try{if(!await confirmNewPerson(groupId,name.value.trim()))return;const {data,error}=await sb.functions.invoke('tp-admin-invite',{body:{fullName:name.value.trim(),email:email.value.trim(),groupId,groupRole:role.value}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Invitation mislykkedes');form.reset();role.value='athlete';notice('Invitation sendt.');await loadRoster();}catch(e){notice(e.message,true);}finally{button.disabled=false;}};
 }
 function installExistingPersonForm(){
  if($('existingPersonForm')||!capabilities?.can_manage_organizations)return;
