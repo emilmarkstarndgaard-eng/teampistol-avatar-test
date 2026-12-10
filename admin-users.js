@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 let capabilities = null;
 let overview = null;
 let organizations = [];
-let organizationMembers = [];
+let groups = [];
 
 function notice(message, error = false) {
   const node = $('notice');
@@ -12,73 +12,78 @@ function notice(message, error = false) {
   node.classList.toggle('error', error);
   node.hidden = false;
 }
-function emptyRow(body, message, span = 5) {
-  const tr = document.createElement('tr'); const td = document.createElement('td');
-  td.colSpan = span; td.className = 'empty'; td.textContent = message; tr.append(td); body.append(tr);
+function emptyRow(body, message, span = 4) {
+  const tr = document.createElement('tr');
+  const td = document.createElement('td');
+  td.colSpan = span; td.className = 'empty'; td.textContent = message;
+  tr.append(td); body.append(tr);
 }
 function showPanels(c) {
   $('organizationsPanel').hidden = !c.can_manage_organizations;
   $('groupsPanel').hidden = !c.can_manage_groups;
-  $('coachesPanel').hidden = !c.can_manage_coaches;
-  $('guestCoachesPanel').hidden = !c.can_manage_guest_coaches;
-  $('athletesPanel').hidden = !c.can_create_athletes;
-  $('invitePanel').hidden = !c.can_invite_users;
+  if ($('coachesPanel')) $('coachesPanel').hidden = !c.can_manage_coaches;
+  if ($('guestCoachesPanel')) $('guestCoachesPanel').hidden = !c.can_manage_guest_coaches;
+  if ($('athletesPanel')) $('athletesPanel').hidden = !c.can_create_athletes;
+  if ($('invitePanel')) $('invitePanel').hidden = !c.can_invite_users;
 }
-async function loadOverviewForPeople() {
+async function loadPeople() {
   const { data: sessionData, error: sessionError } = await sb.auth.getSession();
   if (sessionError) throw sessionError;
   if (!sessionData.session) throw new Error('Du er ikke logget ind.');
   const { data, error } = await sb.functions.invoke('tp-admin-overview', { body: { mode: 'overview' } });
   if (error) throw error;
-  if (!data?.ok) throw new Error(data?.error || 'Personoversigten kunne ikke indlæses.');
+  if (!data?.ok) throw new Error(data?.error || 'Personlisten kunne ikke indlæses.');
   overview = data;
-  const select = $('organizationPersonId');
-  select.replaceChildren(new Option('Vælg person', ''));
-  for (const p of data.people || []) {
-    if (p.status === 'active') select.add(new Option(p.fullName, p.id));
+  for (const id of ['organizationPersonId', 'groupAdminPersonId']) {
+    const select = $(id);
+    if (!select) continue;
+    select.replaceChildren(new Option('Vælg person', ''));
+    for (const person of data.people || []) {
+      if (person.status === 'active') select.add(new Option(person.fullName, person.id));
+    }
   }
 }
 async function loadOrganizations() {
   const { data, error } = await db.rpc('admin_organizations');
   if (error) throw error;
   organizations = data || [];
-  const select = $('organizationSelect'); const prior = select.value;
-  select.replaceChildren(new Option('Vælg organisation', ''));
-  for (const org of organizations) select.add(new Option(org.organization_name, org.organization_id));
-  if ([...select.options].some(o => o.value === prior)) select.value = prior;
-  if (!select.value && organizations.length) select.value = organizations[0].organization_id;
-  if (select.value) await loadMembers();
-  else {
-    $('organizationMeta').textContent = 'Der er endnu ingen organisationer.';
-    $('organizationMembersRows').replaceChildren();
-    emptyRow($('organizationMembersRows'), 'Opret den første organisation ovenfor.');
+  for (const id of ['organizationSelect', 'groupOrganizationSelect']) {
+    const select = $(id);
+    if (!select) continue;
+    const prior = select.value;
+    select.replaceChildren(new Option('Vælg organisation', ''));
+    for (const org of organizations) select.add(new Option(org.organization_name, org.organization_id));
+    if ([...select.options].some(o => o.value === prior)) select.value = prior;
+    if (!select.value && organizations.length) select.value = organizations[0].organization_id;
   }
+  if (capabilities?.can_manage_organizations && $('organizationSelect') && $('organizationSelect').value) await loadMembers();
+  if ($('groupOrganizationSelect') && $('groupOrganizationSelect').value) await loadGroups();
 }
 async function loadMembers() {
+  if (!$('organizationMembersRows')) return;
   const orgId = $('organizationSelect').value;
   const body = $('organizationMembersRows'); body.replaceChildren();
-  if (!orgId) { emptyRow(body, 'Vælg en organisation.'); return; }
+  if (!orgId) { emptyRow(body, 'Vælg en organisation.', 5); return; }
   const org = organizations.find(x => x.organization_id === orgId);
   $('organizationMeta').textContent = org ? `${org.organization_type} · ${org.is_active ? 'Aktiv' : 'Inaktiv'}` : '';
   const { data, error } = await db.rpc('admin_organization_members', { p_organization_id: orgId });
   if (error) throw error;
-  organizationMembers = data || [];
-  if (!organizationMembers.length) emptyRow(body, 'Der er endnu ingen organisationsadministratorer.');
-  for (const m of organizationMembers) {
-    // Systemadministrationens oversigt viser kun organisationsadministratorer – ikke alle atleter.
-    if (!m.is_organization_admin) continue;
+  const admins = (data || []).filter(m => m.is_organization_admin);
+  if (!admins.length) emptyRow(body, 'Der er endnu ingen organisationsadministratorer.', 5);
+  for (const m of admins) {
     const tr = document.createElement('tr');
-    for (const value of [m.full_name, m.person_status]) { const td = document.createElement('td'); td.textContent = value || '—'; tr.append(td); }
-    const status = document.createElement('td'); const pill = document.createElement('span');
-    pill.className = `pill${m.membership_status === 'active' ? '' : ' off'}`; pill.textContent = m.membership_status; status.append(pill); tr.append(status);
-    const role = document.createElement('td'); role.textContent = 'Organisationsadministrator'; tr.append(role);
-    const action = document.createElement('td'); const button = document.createElement('button');
+    for (const value of [m.full_name, m.person_status, m.membership_status, 'Organisationsadministrator']) {
+      const td = document.createElement('td'); td.textContent = value || '—'; tr.append(td);
+    }
+    const action = document.createElement('td');
+    const button = document.createElement('button');
     button.type = 'button'; button.className = 'button danger'; button.textContent = 'Fjern administratorrolle';
-    button.addEventListener('click', () => removeAdmin(m.person_id, button)); action.append(button); tr.append(action); body.append(tr);
+    button.addEventListener('click', () => removeOrgAdmin(m.person_id, button));
+    action.append(button); tr.append(action); body.append(tr);
   }
 }
-async function removeAdmin(personId, button) {
-  if (!confirm('Vil du fjerne personens organisationsadministratorrolle? Medlemskabet i organisationen bevares.')) return;
+async function removeOrgAdmin(personId, button) {
+  if (!confirm('Fjern personens organisationsadministratorrolle? Medlemskabet bevares.')) return;
   button.disabled = true;
   try {
     const { error } = await db.rpc('admin_set_organization_role', {
@@ -90,7 +95,33 @@ async function removeAdmin(personId, button) {
   } catch (e) { notice(e.message || 'Rollen kunne ikke fjernes.', true); }
   finally { button.disabled = false; }
 }
-$('createOrganizationForm').addEventListener('submit', async (event) => {
+async function loadGroups() {
+  const orgId = $('groupOrganizationSelect').value;
+  const body = $('groupRows'); body.replaceChildren();
+  const groupSelect = $('groupAdminGroupId');
+  groupSelect.replaceChildren(new Option('Vælg gruppe', ''));
+  if (!orgId) { groups = []; emptyRow(body, 'Vælg en organisation.'); return; }
+  const { data, error } = await db.rpc('admin_organization_groups', { p_organization_id: orgId });
+  if (error) throw error;
+  groups = data || [];
+  if (!groups.length) emptyRow(body, 'Der er endnu ingen grupper i denne organisation.');
+  for (const group of groups) {
+    groupSelect.add(new Option(group.group_name, group.group_id));
+    const tr = document.createElement('tr');
+    const name = document.createElement('td'); name.textContent = group.group_name; tr.append(name);
+    const status = document.createElement('td'); status.textContent = group.is_active ? 'Aktiv' : 'Inaktiv'; tr.append(status);
+    const admins = document.createElement('td'); admins.textContent = (group.group_admin_names || []).join(', ') || 'Ingen'; tr.append(admins);
+    const action = document.createElement('td');
+    if (group.is_active) {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'button secondary'; btn.textContent = 'Administrér administratorer';
+      btn.addEventListener('click', () => { groupSelect.value = group.group_id; $('groupAdminPersonId').focus(); });
+      action.append(btn);
+    }
+    tr.append(action); body.append(tr);
+  }
+}
+$('createOrganizationForm')?.addEventListener('submit', async (event) => {
   event.preventDefault(); const button = event.submitter; button.disabled = true;
   try {
     const { data, error } = await db.rpc('admin_create_organization', {
@@ -99,36 +130,50 @@ $('createOrganizationForm').addEventListener('submit', async (event) => {
     });
     if (error) throw error;
     $('createOrganizationForm').reset(); notice('Organisationen er oprettet.');
-    await loadOrganizations(); $('organizationSelect').value = data; await loadMembers();
+    await loadOrganizations();
+    if (data) { $('organizationSelect').value = data; $('groupOrganizationSelect').value = data; await loadMembers(); await loadGroups(); }
   } catch (e) { notice(e.message || 'Organisationen kunne ikke oprettes.', true); }
   finally { button.disabled = false; }
 });
-$('addOrganizationAdminForm').addEventListener('submit', async (event) => {
+$('addOrganizationAdminForm')?.addEventListener('submit', async (event) => {
   event.preventDefault(); const button = event.submitter; button.disabled = true;
   const orgId = $('organizationSelect').value; const personId = $('organizationPersonId').value;
   try {
     if (!orgId || !personId) throw new Error('Vælg både organisation og person.');
-    let result = await db.rpc('admin_set_organization_membership', {
-      p_organization_id: orgId, p_person_id: personId, p_status: 'active'
-    });
+    let result = await db.rpc('admin_set_organization_membership', { p_organization_id: orgId, p_person_id: personId, p_status: 'active' });
     if (result.error) throw result.error;
-    result = await db.rpc('admin_set_organization_role', {
-      p_organization_id: orgId, p_person_id: personId,
-      p_role: 'organization_admin', p_allow: true
-    });
+    result = await db.rpc('admin_set_organization_role', { p_organization_id: orgId, p_person_id: personId, p_role: 'organization_admin', p_allow: true });
     if (result.error) throw result.error;
     $('addOrganizationAdminForm').reset(); notice('Personen er nu organisationsadministrator.'); await loadMembers();
   } catch (e) { notice(e.message || 'Organisationsadministratoren kunne ikke tilføjes.', true); }
   finally { button.disabled = false; }
 });
-$('refreshOrganizationsButton').addEventListener('click', async () => {
-  const b = $('refreshOrganizationsButton'); b.disabled = true;
-  try { await loadOrganizations(); notice('Organisationsoversigten er opdateret.'); }
-  catch (e) { notice(e.message || 'Organisationerne kunne ikke indlæses.', true); }
-  finally { b.disabled = false; }
+$('organizationSelect')?.addEventListener('change', () => loadMembers().catch(e => notice(e.message, true)));
+$('groupOrganizationSelect')?.addEventListener('change', () => loadGroups().catch(e => notice(e.message, true)));
+$('refreshOrganizationsButton')?.addEventListener('click', () => loadOrganizations().then(() => notice('Organisationerne er opdateret.')).catch(e => notice(e.message, true)));
+$('refreshGroupsButton')?.addEventListener('click', () => loadGroups().then(() => notice('Grupperne er opdateret.')).catch(e => notice(e.message, true)));
+$('createGroupForm')?.addEventListener('submit', async (event) => {
+  event.preventDefault(); const button = event.submitter; button.disabled = true;
+  try {
+    const orgId = $('groupOrganizationSelect').value;
+    if (!orgId) throw new Error('Vælg en organisation først.');
+    const { error } = await db.rpc('admin_create_group', { p_organization_id: orgId, p_name: $('newGroupName').value.trim() });
+    if (error) throw error;
+    $('createGroupForm').reset(); notice('Gruppen er oprettet.'); await loadGroups();
+  } catch (e) { notice(e.message || 'Gruppen kunne ikke oprettes.', true); }
+  finally { button.disabled = false; }
 });
-$('organizationSelect').addEventListener('change', async () => {
-  try { await loadMembers(); } catch (e) { notice(e.message || 'Medlemmerne kunne ikke indlæses.', true); }
+$('addGroupAdminForm')?.addEventListener('submit', async (event) => {
+  event.preventDefault(); const button = event.submitter; button.disabled = true;
+  try {
+    const groupId = $('groupAdminGroupId').value;
+    const personId = $('groupAdminPersonId').value;
+    if (!groupId || !personId) throw new Error('Vælg både gruppe og person.');
+    const { error } = await db.rpc('admin_set_group_admin', { p_group_id: groupId, p_person_id: personId, p_allow: true });
+    if (error) throw error;
+    $('addGroupAdminForm').reset(); notice('Gruppeadministratoren er tilføjet.'); await loadGroups();
+  } catch (e) { notice(e.message || 'Gruppeadministratoren kunne ikke tilføjes.', true); }
+  finally { button.disabled = false; }
 });
 
 async function start() {
@@ -139,12 +184,10 @@ async function start() {
     const { data, error } = await db.rpc('my_admin_capabilities');
     if (error) throw error;
     capabilities = Array.isArray(data) ? data[0] : data;
-    if (!capabilities || !Object.values(capabilities).some(Boolean)) {
-      throw new Error('Din konto har ikke adgang til brugeradministration.');
-    }
+    if (!capabilities || !Object.values(capabilities).some(Boolean)) throw new Error('Din konto har ikke adgang til brugeradministration.');
     showPanels(capabilities); $('loadingPanel').hidden = true;
-    if (capabilities.can_manage_organizations) {
-      await loadOverviewForPeople();
+    if (capabilities.can_manage_organizations || capabilities.can_manage_groups) {
+      await loadPeople();
       await loadOrganizations();
     }
   } catch (e) {
