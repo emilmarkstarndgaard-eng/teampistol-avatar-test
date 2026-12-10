@@ -80,7 +80,10 @@ async function loadOverview() {
       showNotice('Du er ikke logget ind. Log ind med administratorens konto og åbn siden igen.', true);
       return;
     }
-    const { data, error } = await sb.functions.invoke('tp-admin-overview', { body: { mode: 'overview' } });
+    const { data, error } = await sb.functions.invoke('tp-admin-overview', {
+      body: { mode: 'overview' },
+      headers: { Authorization: `Bearer ${sessionData.session.access_token}` },
+    });
     if (error) throw error;
     if (!data?.ok) throw new Error(data?.error ?? 'Kunne ikke hente brugeroversigten.');
     renderOverview(data);
