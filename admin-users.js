@@ -206,6 +206,7 @@ async function loadRoster(){
  if([...select.options].some(o=>o.value===prior))select.value=prior;
  renderRoster();
  if(roster.length)installInviteForm();
+ if(roster.length&&!capabilities?.can_manage_organizations)await loadScopedCandidates();
 }
 function installInviteForm(){
  if($('groupInviteForm'))return;
@@ -258,7 +259,14 @@ function renderRoster(){
  tr.append(td);body.append(tr);
  }
 }
-$('rosterGroup').addEventListener('change',renderRoster);
+async function loadScopedCandidates(){
+ const groupId=$('rosterGroup').value;
+ let form=$('scopedExistingForm');
+ if(!form){form=document.createElement('form');form.id='scopedExistingForm';const h=document.createElement('h3');h.textContent='Tilføj eksisterende organisationsmedlem';const p=document.createElement('select');p.id='scopedPerson';p.required=true;p.setAttribute('aria-label','Person');const role=document.createElement('select');role.id='scopedRole';role.setAttribute('aria-label','Rolle');for(const [v,l] of Object.entries(roleLabels))role.add(new Option(l,v));role.value='athlete';const b=document.createElement('button');b.type='submit';b.textContent='Tilføj medlem';form.append(h,p,role,b);$('groupRosterPanel').append(form);
+ form.onsubmit=async e=>{e.preventDefault();if(!p.value||!confirm('Tilføj valgt person til gruppen?'))return;b.disabled=true;try{const {error}=await db.rpc('admin_attach_group_person',{p_group_id:$('rosterGroup').value,p_person_id:p.value,p_role:role.value});if(error)throw error;await loadRoster();notice('Medlem tilføjet.');}catch(e){notice(e.message,true);}finally{b.disabled=false;}};}
+ const p=$('scopedPerson');p.replaceChildren(new Option('Vælg person',''));const {data,error}=await db.rpc('admin_group_person_candidates',{p_group_id:groupId});if(error)throw error;if(groupId!==$('rosterGroup').value)return;for(const x of data||[])p.add(new Option(x.full_name,x.person_id));
+}
+$('rosterGroup').addEventListener('change',()=>{renderRoster();if(!capabilities?.can_manage_organizations)loadScopedCandidates().catch(e=>notice(e.message,true));});
 async function start() {
   try {
     const { data: sessionData, error: sessionError } = await sb.auth.getSession();
