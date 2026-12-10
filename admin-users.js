@@ -215,6 +215,9 @@ function installInviteForm(){
  const role=document.createElement('select');role.setAttribute('aria-label','Rolle');for(const [v,l] of Object.entries(roleLabels))role.add(new Option(l,v));role.value='athlete';
  const button=document.createElement('button');button.type='submit';button.className='button';button.textContent='Send invitation';
  form.append(name,email,role,button);$('groupRosterPanel').append(form);
+ const create=document.createElement('button');create.type='button';create.className='button secondary';create.textContent='Opret uden brugerkonto';form.append(create);
+ create.onclick=async()=>{const groupId=$('rosterGroup').value;if(!groupId||!name.reportValidity())return;if(!confirm('Opret '+name.value+' uden login? Kontrollér først, at personen ikke allerede findes.'))return;create.disabled=true;button.disabled=true;try{const {error}=await db.rpc('admin_create_group_person',{p_group_id:groupId,p_full_name:name.value.trim(),p_role:role.value});if(error)throw error;form.reset();role.value='athlete';notice('Personen er oprettet uden brugerkonto.');await loadRoster();}catch(e){notice(e.message,true);}finally{create.disabled=false;button.disabled=false;}};
+
  form.onsubmit=async e=>{e.preventDefault();const groupId=$('rosterGroup').value;if(!groupId)return;if(!confirm('Send invitation til '+email.value+'?'))return;button.disabled=true;try{const {data,error}=await sb.functions.invoke('tp-admin-invite',{body:{fullName:name.value.trim(),email:email.value.trim(),groupId,groupRole:role.value}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Invitation mislykkedes');form.reset();role.value='athlete';notice('Invitation sendt.');await loadRoster();}catch(e){notice(e.message,true);}finally{button.disabled=false;}};
 }
 function renderRoster(){
