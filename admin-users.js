@@ -204,6 +204,18 @@ async function loadRoster(){
  select.replaceChildren(); for(const [id,name] of new Map(roster.map(r=>[r.group_id,r.group_name]))) select.add(new Option(name,id));
  if([...select.options].some(o=>o.value===prior))select.value=prior;
  renderRoster();
+ if(roster.length)installInviteForm();
+}
+function installInviteForm(){
+ if($('groupInviteForm'))return;
+ const form=document.createElement('form');form.id='groupInviteForm';
+ const heading=document.createElement('h3');heading.textContent='Invitér ny bruger til valgt gruppe';form.append(heading);
+ const name=document.createElement('input');name.required=true;name.placeholder='Fulde navn';name.setAttribute('aria-label','Fulde navn');name.minLength=2;name.maxLength=160;
+ const email=document.createElement('input');email.type='email';email.required=true;email.placeholder='E-mail';email.setAttribute('aria-label','E-mail');
+ const role=document.createElement('select');role.setAttribute('aria-label','Rolle');for(const [v,l] of Object.entries(roleLabels))role.add(new Option(l,v));role.value='athlete';
+ const button=document.createElement('button');button.type='submit';button.className='button';button.textContent='Send invitation';
+ form.append(name,email,role,button);$('groupRosterPanel').append(form);
+ form.onsubmit=async e=>{e.preventDefault();const groupId=$('rosterGroup').value;if(!groupId)return;if(!confirm('Send invitation til '+email.value+'?'))return;button.disabled=true;try{const {data,error}=await sb.functions.invoke('tp-admin-invite',{body:{fullName:name.value.trim(),email:email.value.trim(),groupId,groupRole:role.value}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Invitation mislykkedes');form.reset();role.value='athlete';notice('Invitation sendt.');await loadRoster();}catch(e){notice(e.message,true);}finally{button.disabled=false;}};
 }
 function renderRoster(){
  const body=$('rosterRows'); body.replaceChildren();
