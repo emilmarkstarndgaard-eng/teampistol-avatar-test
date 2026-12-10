@@ -195,6 +195,34 @@ $('addGroupAdminForm')?.addEventListener('submit', async (event) => {
   finally { button.disabled = false; }
 });
 
+let roster = [];
+const roleLabels = {group_admin:'Gruppeadministrator',coach:'Træner',guest_coach:'Gæstetræner',athlete:'Skytte'};
+async function loadRoster(){
+ const {data,error}=await db.rpc('admin_group_roster'); if(error) throw error;
+ roster=data||[]; $('groupRosterPanel').hidden=!roster.length;
+ const select=$('rosterGroup'), prior=select.value;
+ select.replaceChildren(); for(const [id,name] of new Map(roster.map(r=>[r.group_id,r.group_name]))) select.add(new Option(name,id));
+ if([...select.options].some(o=>o.value===prior))select.value=prior;
+ renderRoster();
+}
+function renderRoster(){
+ const body=$('rosterRows'); body.replaceChildren();
+ const rows=roster.filter(r=>r.group_id===$('rosterGroup').value && r.person_id);
+ if(!rows.length)emptyRow(body,'Ingen medlemmer.');
+ for(const r of rows){
+ const tr=document.createElement('tr');
+ for(const value of [r.full_name,r.membership_status,(r.roles||[]).map(x=>roleLabels[x]||x).join(', ')||'Ingen']){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+ const td=document.createElement('td');
+ for(const [role,label] of Object.entries(roleLabels)){
+ const has=(r.roles||[]).includes(role), b=document.createElement('button');b.type='button';b.className='button '+(has?'danger':'secondary');b.textContent=(has?'Fjern ':'Tilføj ')+label;
+ b.disabled=r.person_status!=='active'||(!has&&r.membership_status!=='active');
+ b.onclick=async()=>{if(!confirm(b.textContent+' for '+r.full_name+'?'))return;b.disabled=true;try{const {error}=await db.rpc('admin_set_group_role',{p_group_id:r.group_id,p_person_id:r.person_id,p_role:role,p_allow:!has});if(error)throw error;await loadRoster();notice('Rollen er opdateret.');}catch(e){notice(e.message,true);}finally{b.disabled=false;}};
+ td.append(b);
+ }
+ tr.append(td);body.append(tr);
+ }
+}
+$('rosterGroup').addEventListener('change',renderRoster);
 async function start() {
   try {
     const { data: sessionData, error: sessionError } = await sb.auth.getSession();
@@ -205,7 +233,8 @@ async function start() {
     capabilities = Array.isArray(data) ? data[0] : data;
     if (!capabilities || !Object.values(capabilities).some(Boolean)) throw new Error('Din konto har ikke adgang til brugeradministration.');
     showPanels(capabilities); $('loadingPanel').hidden = true;
-    if (capabilities.can_manage_organizations || capabilities.can_manage_groups) {
+    await loadRoster();
+    if (capabilities.can_manage_organizations) {
       await loadPeople();
       await loadOrganizations();
     }
