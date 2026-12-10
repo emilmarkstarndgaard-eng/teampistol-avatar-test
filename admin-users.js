@@ -219,6 +219,11 @@ function renderRoster(){
  b.onclick=async()=>{if(!confirm(b.textContent+' for '+r.full_name+'?'))return;b.disabled=true;try{const {error}=await db.rpc('admin_set_group_role',{p_group_id:r.group_id,p_person_id:r.person_id,p_role:role,p_allow:!has});if(error)throw error;await loadRoster();notice('Rollen er opdateret.');}catch(e){notice(e.message,true);}finally{b.disabled=false;}};
  td.append(b);
  }
+ const status=document.createElement('select');
+ for(const [value,label] of [['active','Aktiv'],['paused','På pause'],['left','Udmeldt']])status.add(new Option(label,value));
+ status.value=r.membership_status;status.disabled=r.person_status!=='active';
+ status.onchange=async()=>{const next=status.value;if(!confirm('Ændr medlemsstatus for '+r.full_name+'?')){status.value=r.membership_status;return;}status.disabled=true;try{const {error}=await db.rpc('admin_set_group_membership',{p_group_id:r.group_id,p_person_id:r.person_id,p_status:next});if(error)throw error;await loadRoster();notice('Medlemsstatus er opdateret.');}catch(e){status.value=r.membership_status;notice(e.message,true);}finally{status.disabled=false;}};
+ td.append(status);
  tr.append(td);body.append(tr);
  }
 }
