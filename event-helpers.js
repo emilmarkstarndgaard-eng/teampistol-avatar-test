@@ -76,14 +76,31 @@ function render(){
     const status=r.revoked_at?'Tilbagekaldt':r.valid_until&&new Date(r.valid_until)<=new Date()?'Udløbet':'Aktiv';
     const summary=document.createElement('summary');
     const name=elem('span',r.full_name);
-    const badge=elem('span',status,'helper-pill');
+    const badge=elem('span',status,'helper-pill '+(status==='Aktiv'?'helper-active':'helper-inactive'));
     summary.append(name,badge);
     card.append(summary);
 
     const body=elem('div',null,'helper-card-body');
-    const active=Object.entries(labels).filter(([column])=>!!r[column]);
-    body.append(elem('p',active.length?'Rettigheder: '+active.map(([,label])=>label).join(', '):'Ingen rettigheder valgt.'));
+    const isRevoked=!!r.revoked_at;
+    const isExpired=!isRevoked && !!r.valid_until && new Date(r.valid_until)<=new Date();
+    const isActive=!isRevoked && !isExpired;
+    const historicalRights=Object.entries(labels).filter(([column])=>!!r[column]);
+
+    if(isActive){
+      body.append(elem('p',historicalRights.length
+        ?'Aktive rettigheder: '+historicalRights.map(([,label])=>label).join(', ')
+        :'Ingen rettigheder valgt.'));
+    }else{
+      body.append(elem('p',isRevoked
+        ?'Ingen aktive rettigheder – tildelingen er tilbagekaldt.'
+        :'Ingen aktive rettigheder – tildelingen er udløbet.','helper-inactive-notice'));
+      if(historicalRights.length){
+        const history=elem('p','Tidligere tildelte rettigheder: '+historicalRights.map(([,label])=>label).join(', '),'helper-meta');
+        body.append(history);
+      }
+    }
     if(r.valid_until)body.append(elem('p','Udløber: '+formatDate(r.valid_until),'helper-meta'));
+    if(r.revoked_at)body.append(elem('p','Tilbagekaldt: '+formatDate(r.revoked_at),'helper-meta'));
     if(r.note)body.append(elem('p','Bemærkning: '+r.note,'helper-meta'));
 
     const actions=elem('div',null,'helper-actions');
