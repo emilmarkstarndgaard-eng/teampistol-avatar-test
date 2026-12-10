@@ -1,11 +1,37 @@
 <!doctype html>
 <html lang="da">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Team Pistol · Eventhjælpere</title><link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team Pistol · Eventhjælpere</title>
+<link rel="stylesheet" href="style.css">
 <style>
-.helper-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}
-.helper-grid label{display:flex;gap:8px;align-items:flex-start}.helper-card{border:1px solid #d5e3e9;border-radius:10px;padding:14px;margin:10px 0}.helper-card h3{margin:0 0 8px}.helper-meta{color:#526879;font-size:.94rem}.helper-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.helper-actions button{margin:0}.helper-danger{background:#8c2f39}.helper-status{white-space:pre-wrap}
+.helper-section{margin:14px 0}
+.helper-fold{border:1px solid #d5e3e9;border-radius:10px;background:#fff;margin:12px 0;overflow:hidden}
+.helper-fold>summary{cursor:pointer;list-style:none;padding:15px 18px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.helper-fold>summary::-webkit-details-marker{display:none}
+.helper-fold>summary::after{content:'＋';font-size:1.15rem;color:#28777d}
+.helper-fold[open]>summary::after{content:'−'}
+.helper-fold-body{padding:0 18px 18px}
+.helper-permissions{border:1px solid #d5e3e9;border-radius:9px;margin:12px 0;overflow:hidden}
+.helper-permissions>summary{cursor:pointer;padding:12px 14px;font-weight:600;background:#f4f8fa;list-style:none}
+.helper-permissions>summary::-webkit-details-marker{display:none}
+.helper-permissions>summary::after{content:' ▾';float:right}
+.helper-permissions[open]>summary::after{content:' ▴'}
+.helper-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;padding:12px 14px}
+.helper-grid label{display:flex;gap:8px;align-items:flex-start;margin:0}
+.helper-card{border:1px solid #d5e3e9;border-radius:10px;margin:10px 0;overflow:hidden}
+.helper-card>summary{cursor:pointer;padding:13px 15px;display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none;font-weight:700}
+.helper-card>summary::-webkit-details-marker{display:none}
+.helper-card>summary::after{content:'＋';color:#28777d}
+.helper-card[open]>summary::after{content:'−'}
+.helper-card-body{padding:0 15px 15px}
+.helper-meta{color:#526879;font-size:.94rem}
+.helper-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.helper-actions button{margin:0}
+.helper-danger{background:#8c2f39}
+.helper-status{white-space:pre-wrap}
+.helper-pill{font-size:.85rem;font-weight:500;color:#526879}
 </style>
 </head>
 <body>
@@ -14,24 +40,48 @@
 <a class="button" id="back" href="events.html">← Tilbage til aktiviteten</a>
 <h1>Eventhjælpere</h1>
 <p>Giv personer i aktivitetens gruppe afgrænset adgang til praktiske opgaver. Hjælperrettigheder giver ikke adgang til atletprofiler, resultater eller kontaktoplysninger.</p>
-<section class="card">
-<h2>Tildel eller opdatér adgang</h2>
-<label>Person<select id="person"><option value="">Indlæser personer…</option></select></label>
-<div class="helper-grid">
-<label><input type="checkbox" id="viewParticipants"> Se deltageroversigt</label>
-<label><input type="checkbox" id="manageRooms"> Administrere værelser</label>
-<label><input type="checkbox" id="manageAccommodation"> Administrere overnatningssteder</label>
-<label><input type="checkbox" id="manageOvernight"> Administrere overnatning</label>
-<label><input type="checkbox" id="manageActivities"> Administrere aktiviteter og sessioner</label>
-<label><input type="checkbox" id="manageTransport"> Administrere transport og samkørsel</label>
-</div>
-<label>Adgangen udløber (valgfrit)<input id="validUntil" type="datetime-local"></label>
-<label>Bemærkning (valgfrit)<textarea id="note" maxlength="1000" rows="2"></textarea></label>
-<div class="helper-actions"><button id="save" type="button">Gem hjælperadgang</button><button id="clear" type="button">Nulstil felter</button></div>
-<p id="formStatus" class="helper-status" role="status" aria-live="polite"></p>
-</section>
-<section class="card"><h2>Eksisterende tildelinger</h2><p class="helper-meta">Tilbagekaldte og udløbne tildelinger vises fortsat, så de kan genaktiveres eller kontrolleres.</p><div id="grants">Indlæser…</div></section>
+
+<details class="helper-fold" open>
+  <summary>Tildel eller opdatér adgang</summary>
+  <div class="helper-fold-body">
+    <label>Person
+      <select id="person"><option value="">Indlæser personer…</option></select>
+    </label>
+
+    <details class="helper-permissions" id="permissionMenu">
+      <summary id="permissionSummary">Vælg rettigheder (0 valgt)</summary>
+      <div class="helper-grid">
+        <label><input type="checkbox" id="viewParticipants"> Se deltageroversigt</label>
+        <label><input type="checkbox" id="manageRooms"> Administrere værelser</label>
+        <label><input type="checkbox" id="manageAccommodation"> Administrere overnatningssteder</label>
+        <label><input type="checkbox" id="manageOvernight"> Administrere overnatning</label>
+        <label><input type="checkbox" id="manageActivities"> Administrere aktiviteter og sessioner</label>
+        <label><input type="checkbox" id="manageTransport"> Administrere transport og samkørsel</label>
+      </div>
+    </details>
+
+    <label>Adgangen udløber (valgfrit)
+      <input id="validUntil" type="text" inputmode="numeric" autocomplete="off" placeholder="DD-MM-ÅÅÅÅ TT:MM (24-timers format)" aria-describedby="validUntilHelp">
+    </label>
+    <small id="validUntilHelp">Skriv fx 24-12-2026 13:45. Lad feltet være tomt for ingen udløbsdato.</small>
+    <label>Bemærkning (valgfrit)<textarea id="note" maxlength="1000" rows="2"></textarea></label>
+    <div class="helper-actions">
+      <button id="save" type="button">Gem hjælperadgang</button>
+      <button id="clear" type="button">Nulstil felter</button>
+    </div>
+    <p id="formStatus" class="helper-status" role="status" aria-live="polite"></p>
+  </div>
+</details>
+
+<details class="helper-fold" id="existingSection" open>
+  <summary>Eksisterende tildelinger</summary>
+  <div class="helper-fold-body">
+    <p class="helper-meta">Åbn en person for at se rettigheder, udløb og handlinger. Tilbagekaldte og udløbne tildelinger vises også.</p>
+    <div id="grants">Indlæser…</div>
+  </div>
+</details>
 <p id="status" class="helper-status" role="status" aria-live="polite"></p>
 </main>
 <script type="module" src="event-helpers.js"></script>
-</body></html>
+</body>
+</html>
