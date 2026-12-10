@@ -105,6 +105,14 @@ async function loadGroups() {
   const { data, error } = await db.rpc('admin_organization_groups', { p_organization_id: orgId });
   if (error) throw error;
   groups = data || [];
+  const directory = await db.rpc('admin_org_group_directory',{p_organization_id:orgId});
+  if(directory.error)throw directory.error;
+  const entries=directory.data||[];
+  if(!capabilities.can_manage_organizations){
+    const select=$('groupAdminPersonId');
+    select.replaceChildren(new Option('Vælg person',''));
+    for(const p of entries.filter(x=>!x.is_group_admin))select.add(new Option(p.full_name,p.person_id));
+  }
   if (!groups.length) emptyRow(body, 'Der er endnu ingen grupper i denne organisation.');
   for (const group of groups) {
     groupSelect.add(new Option(group.group_name, group.group_id));
@@ -119,7 +127,7 @@ async function loadGroups() {
       btn.type = 'button'; btn.className = 'button secondary'; btn.textContent = 'Administrér administratorer';
       btn.addEventListener('click', () => { groupSelect.value = group.group_id; $('groupAdminPersonId').focus(); });
       action.append(btn);
-      const candidates = (overview?.people || []).filter(p => (p.roles || []).some(r => r.groupId === group.group_id && r.role === 'group_admin'));
+      const candidates = entries.filter(p=>p.is_group_admin&&p.group_id===group.group_id).map(p=>({id:p.person_id,fullName:p.full_name}));
       for (const person of candidates) {
         const remove = document.createElement('button');
         remove.type = 'button'; remove.className = 'button danger';
