@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team Pistol · Eventhjælpere</title><link rel="stylesheet" href="style.css">
+<style>
+.helper-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:12px 0}
+.helper-grid label{display:flex;gap:8px;align-items:flex-start}.helper-card{border:1px solid #d5e3e9;border-radius:10px;padding:14px;margin:10px 0}.helper-card h3{margin:0 0 8px}.helper-meta{color:#526879;font-size:.94rem}.helper-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.helper-actions button{margin:0}.helper-danger{background:#8c2f39}.helper-status{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header><a class="brand" href="dashboard.html">Team Pistol</a><nav id="nav"></nav></header>
+<main>
+<a class="button" id="back" href="events.html">← Tilbage til aktiviteten</a>
+<h1>Eventhjælpere</h1>
+<p>Giv personer i aktivitetens gruppe afgrænset adgang til praktiske opgaver. Hjælperrettigheder giver ikke adgang til atletprofiler, resultater eller kontaktoplysninger.</p>
+<section class="card">
+<h2>Tildel eller opdatér adgang</h2>
+<label>Person<select id="person"><option value="">Indlæser personer…</option></select></label>
+<div class="helper-grid">
+<label><input type="checkbox" id="viewParticipants"> Se deltageroversigt</label>
+<label><input type="checkbox" id="manageRooms"> Administrere værelser</label>
+<label><input type="checkbox" id="manageAccommodation"> Administrere overnatningssteder</label>
+<label><input type="checkbox" id="manageOvernight"> Administrere overnatning</label>
+<label><input type="checkbox" id="manageActivities"> Administrere aktiviteter og sessioner</label>
+<label><input type="checkbox" id="manageTransport"> Administrere transport og samkørsel</label>
+</div>
+<label>Adgangen udløber (valgfrit)<input id="validUntil" type="datetime-local"></label>
+<label>Bemærkning (valgfrit)<textarea id="note" maxlength="1000" rows="2"></textarea></label>
+<div class="helper-actions"><button id="save" type="button">Gem hjælperadgang</button><button id="clear" type="button">Nulstil felter</button></div>
+<p id="formStatus" class="helper-status" role="status" aria-live="polite"></p>
+</section>
+<section class="card"><h2>Eksisterende tildelinger</h2><p class="helper-meta">Tilbagekaldte og udløbne tildelinger vises fortsat, så de kan genaktiveres eller kontrolleres.</p><div id="grants">Indlæser…</div></section>
+<p id="status" class="helper-status" role="status" aria-live="polite"></p>
+</main>
+<script type="module" src="event-helpers.js"></script>
+</body></html>
