@@ -1,79 +1,56 @@
 <!doctype html>
 <html lang="da">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Brugeradministration | Team Pistol</title>
-  <link rel="stylesheet" href="admin-users.css">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Brugeradministration | Team Pistol</title><link rel="stylesheet" href="admin-users.css">
 </head>
 <body>
-  <header class="topbar"><a href="index.html" class="brand">Team Pistol</a><span>Brugeradministration</span></header>
-  <main class="container">
-    <section class="intro">
-      <p class="eyebrow">SYSTEMADMINISTRATION</p>
-      <h1>Brugeradministration</h1>
-      <p>Se personer, kontotilknytning, grupper og roller. Invitér nye brugere eller tilknyt en eksisterende person.</p>
-    </section>
+<header class="topbar"><a href="dashboard.html" class="brand">Team Pistol</a><span>Brugeradministration</span></header>
+<main class="container">
+  <section class="intro"><p class="eyebrow">RETTIGHEDSSTYRET ADMINISTRATION</p><h1>Brugeradministration</h1><p>Vælg den administrative funktion, du har adgang til. Funktionerne vises kun for relevante roller og afgrænses til dine organisationer og grupper.</p></section>
+  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+  <section id="loadingPanel" class="panel">Kontrollerer dine rettigheder…</section>
 
-    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-
-    <section class="stats" aria-label="Oversigt">
-      <article class="stat"><span>Personer</span><strong id="countPeople">–</strong></article>
-      <article class="stat"><span>Aktive personer</span><strong id="countActive">–</strong></article>
-      <article class="stat"><span>Auth-konti tilknyttet</span><strong id="countLinked">–</strong></article>
-      <article class="stat"><span>Aktive grupper</span><strong id="countGroups">–</strong></article>
-    </section>
-
-    <section class="panel">
-      <div class="panel-heading"><div><h2>Personer</h2><p>Personer uden Auth-konto kan inviteres og tilknyttes her.</p></div><button id="refreshButton" class="button secondary" type="button">Opdater</button></div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Navn</th><th>E-mail</th><th>Status</th><th>Grupper og roller</th><th>Login</th></tr></thead>
-          <tbody id="peopleRows"><tr><td colspan="5" class="empty">Indlæser…</td></tr></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel" id="organizationsPanel">
-      <div class="panel-heading"><div><h2>Organisationer</h2><p>Administrér organisationsmedlemskaber og organisationsroller. Dette er adskilt fra personens primære klub.</p></div><button id="refreshOrganizationsButton" class="button secondary" type="button">Opdater organisationer</button></div>
-      <div class="org-toolbar">
-        <label for="organizationSelect">Vælg organisation</label>
-        <select id="organizationSelect"><option value="">Indlæser organisationer…</option></select>
-      </div>
-      <div id="organizationMeta" class="muted org-meta"></div>
-      <div class="table-wrap">
-        <table class="org-table">
-          <thead><tr><th>Person</th><th>Personstatus</th><th>Medlemskab</th><th>Organisationsroller</th><th>Handlinger</th></tr></thead>
-          <tbody id="organizationMembersRows"><tr><td colspan="5" class="empty">Vælg en organisation.</td></tr></tbody>
-        </table>
-      </div>
-      <div class="org-add">
-        <h3>Tilføj medlem</h3>
-        <p class="muted">Vælg en eksisterende aktiv person. Personens gruppe- og klubtilknytninger ændres ikke.</p>
-        <form id="organizationMemberForm" class="org-add-form">
-          <label>Person<select id="organizationPersonId" required><option value="">Vælg person</option></select></label>
-          <button id="addOrganizationMemberButton" class="button primary" type="submit">Tilføj som medlem</button>
-        </form>
-      </div>
-    </section>
-
-    <section class="panel invite-panel">
-      <div class="panel-heading"><div><h2>Invitér bruger</h2><p>Invitationen sendes via Supabase Auth.</p></div></div>
-      <form id="inviteForm">
-        <div class="form-grid">
-          <label>Navn<input id="fullName" name="fullName" required minlength="2" maxlength="160" autocomplete="name"></label>
-          <label>E-mail<input id="email" name="email" type="email" required maxlength="254" autocomplete="email"></label>
-          <label>Gruppe<select id="groupId" name="groupId" required><option value="">Vælg gruppe</option></select></label>
-          <label>Rolle i gruppen<select id="groupRole" name="groupRole" required>
-            <option value="athlete">Atlet</option><option value="coach">Træner</option><option value="guest_coach">Gæstetræner</option><option value="group_admin">Gruppeadministrator</option>
-          </select></label>
-          <label class="wide">Tilknyt til eksisterende person <select id="existingPersonId" name="existingPersonId"><option value="">Opret ny person</option></select><small>Vælg kun en person uden Auth-konto. Eksisterende persondata bevares.</small></label>
-        </div>
-        <div class="form-actions"><button id="inviteButton" class="button primary" type="submit">Send invitation</button><span id="inviteStatus" class="muted"></span></div>
+  <details class="menu-panel" id="organizationsPanel" hidden open>
+    <summary><span>Organisationer</span><small>Opret organisationer og administrér organisationsadministratorer</small></summary>
+    <div class="menu-content">
+      <form id="createOrganizationForm" class="form-grid compact">
+        <label>Organisationsnavn<input id="newOrganizationName" required maxlength="160" placeholder="Organisationens navn"></label>
+        <label>Organisationstype<select id="newOrganizationType" required><option value="federation">Forbund</option><option value="shooting_association">Skytteforening</option><option value="other">Andet</option></select></label>
+        <div class="form-actions"><button class="button primary" type="submit">Opret organisation</button></div>
       </form>
-    </section>
-    <footer>Team Pistol · Adgangen er begrænset af databasefunktionernes rettighedskontrol.</footer>
-  </main>
-  <script type="module" src="admin-users.js"></script>
-</body>
-</html>
+      <hr>
+      <div class="panel-heading"><div><h2>Eksisterende organisationer</h2><p>Vælg en organisation for at administrere dens organisationsadministratorer.</p></div><button id="refreshOrganizationsButton" class="button secondary" type="button">Opdater</button></div>
+      <label for="organizationSelect">Vælg organisation<select id="organizationSelect"><option value="">Indlæser…</option></select></label>
+      <div id="organizationMeta" class="muted"></div>
+      <div class="table-wrap"><table><thead><tr><th>Person</th><th>Personstatus</th><th>Medlemskab</th><th>Organisationsrolle</th><th>Handling</th></tr></thead><tbody id="organizationMembersRows"><tr><td colspan="5" class="empty">Vælg en organisation.</td></tr></tbody></table></div>
+      <div class="subpanel"><h3>Tilføj organisationsadministrator</h3><p>Vælg en eksisterende aktiv person. Personen får et aktivt organisationsmedlemskab og rollen organisationsadministrator.</p>
+        <form id="addOrganizationAdminForm" class="form-grid compact"><label>Person<select id="organizationPersonId" required><option value="">Vælg person</option></select></label><div class="form-actions"><button class="button primary" type="submit">Tilføj organisationsadministrator</button></div></form>
+      </div>
+    </div>
+  </details>
+
+  <details class="menu-panel" id="groupsPanel" hidden>
+    <summary><span>Grupper</span><small>Opret grupper og administrér gruppeadministratorer</small></summary>
+    <div class="menu-content"><p>Denne funktion bliver koblet til organisationernes grupper i næste implementering. Adgangen er allerede afgrænset til organisationsadministratorer.</p></div>
+  </details>
+  <details class="menu-panel" id="coachesPanel" hidden>
+    <summary><span>Trænere</span><small>Opret trænere og tildel trænerrettigheder i egne grupper</small></summary>
+    <div class="menu-content"><p>Denne funktion bliver koblet til gruppens trænerroller i næste implementering. Gruppeadministratorer får kun adgang til egne grupper.</p></div>
+  </details>
+  <details class="menu-panel" id="guestCoachesPanel" hidden>
+    <summary><span>Gæstetrænere og hjælpere</span><small>Opret gæstetrænere og tildel afgrænset hjælperadgang</small></summary>
+    <div class="menu-content"><p>Denne funktion bliver koblet til de eksisterende gæstetræner- og hjælperrettigheder i næste implementering.</p></div>
+  </details>
+  <details class="menu-panel" id="athletesPanel" hidden>
+    <summary><span>Opret atlet</span><small>Opret en atletprofil og tilknyt atleten til din gruppe</small></summary>
+    <div class="menu-content"><p>Trænere og relevante administratorer får her mulighed for at oprette atleter uden at give dem træner- eller administratorrettigheder.</p></div>
+  </details>
+  <details class="menu-panel" id="invitePanel" hidden>
+    <summary><span>Invitér bruger</span><small>Send invitation med den rolle, du har ret til at tildele</small></summary>
+    <div class="menu-content"><p>Invitationerne bliver rolle- og kontekststyrede i næste implementering. En bruger kan ikke invitere med højere rettigheder end sine egne.</p></div>
+  </details>
+  <footer>Team Pistol · Alle ændringer kontrolleres af databasefunktioner.</footer>
+</main>
+<script type="module" src="admin-users.js"></script>
+</body></html>
