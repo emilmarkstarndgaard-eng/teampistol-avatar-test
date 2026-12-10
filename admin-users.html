@@ -12,7 +12,7 @@
     <section class="intro">
       <p class="eyebrow">SYSTEMADMINISTRATION</p>
       <h1>Brugeradministration</h1>
-      <p>Se personer, kontotilknytning, grupper og roller. Inviter nye brugere eller tilknyt en eksisterende person.</p>
+      <p>Se personer, kontotilknytning, grupper og roller. Invitér nye brugere eller tilknyt en eksisterende person.</p>
     </section>
 
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
@@ -34,6 +34,29 @@
       </div>
     </section>
 
+    <section class="panel" id="organizationsPanel">
+      <div class="panel-heading"><div><h2>Organisationer</h2><p>Administrér organisationsmedlemskaber og organisationsroller. Dette er adskilt fra personens primære klub.</p></div><button id="refreshOrganizationsButton" class="button secondary" type="button">Opdater organisationer</button></div>
+      <div class="org-toolbar">
+        <label for="organizationSelect">Vælg organisation</label>
+        <select id="organizationSelect"><option value="">Indlæser organisationer…</option></select>
+      </div>
+      <div id="organizationMeta" class="muted org-meta"></div>
+      <div class="table-wrap">
+        <table class="org-table">
+          <thead><tr><th>Person</th><th>Personstatus</th><th>Medlemskab</th><th>Organisationsroller</th><th>Handlinger</th></tr></thead>
+          <tbody id="organizationMembersRows"><tr><td colspan="5" class="empty">Vælg en organisation.</td></tr></tbody>
+        </table>
+      </div>
+      <div class="org-add">
+        <h3>Tilføj medlem</h3>
+        <p class="muted">Vælg en eksisterende aktiv person. Personens gruppe- og klubtilknytninger ændres ikke.</p>
+        <form id="organizationMemberForm" class="org-add-form">
+          <label>Person<select id="organizationPersonId" required><option value="">Vælg person</option></select></label>
+          <button id="addOrganizationMemberButton" class="button primary" type="submit">Tilføj som medlem</button>
+        </form>
+      </div>
+    </section>
+
     <section class="panel invite-panel">
       <div class="panel-heading"><div><h2>Invitér bruger</h2><p>Invitationen sendes via Supabase Auth.</p></div></div>
       <form id="inviteForm">
@@ -49,7 +72,7 @@
         <div class="form-actions"><button id="inviteButton" class="button primary" type="submit">Send invitation</button><span id="inviteStatus" class="muted"></span></div>
       </form>
     </section>
-    <footer>Team Pistol · Adgangen er begrænset til systemadministratorer.</footer>
+    <footer>Team Pistol · Adgangen er begrænset af databasefunktionernes rettighedskontrol.</footer>
   </main>
   <script type="module" src="admin-users.js"></script>
 </body>
