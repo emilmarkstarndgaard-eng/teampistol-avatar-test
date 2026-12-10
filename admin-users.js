@@ -110,13 +110,32 @@ async function loadGroups() {
     const tr = document.createElement('tr');
     const name = document.createElement('td'); name.textContent = group.group_name; tr.append(name);
     const status = document.createElement('td'); status.textContent = group.is_active ? 'Aktiv' : 'Inaktiv'; tr.append(status);
-    const admins = document.createElement('td'); admins.textContent = (group.group_admin_names || []).join(', ') || 'Ingen'; tr.append(admins);
+    const admins = document.createElement('td');
+    admins.textContent = (group.group_admin_names || []).join(', ') || 'Ingen'; tr.append(admins);
     const action = document.createElement('td');
     if (group.is_active) {
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'button secondary'; btn.textContent = 'Administrér administratorer';
       btn.addEventListener('click', () => { groupSelect.value = group.group_id; $('groupAdminPersonId').focus(); });
       action.append(btn);
+      const candidates = (overview?.people || []).filter(p => (p.roles || []).some(r => r.groupId === group.group_id && r.role === 'group_admin'));
+      for (const person of candidates) {
+        const remove = document.createElement('button');
+        remove.type = 'button'; remove.className = 'button danger';
+        remove.textContent = 'Fjern rolle: ' + person.fullName;
+        remove.addEventListener('click', async () => {
+          if (!confirm('Fjern gruppeadministratorrollen for ' + person.fullName + '? Øvrige roller og medlemskab bevares.')) return;
+          remove.disabled = true;
+          try {
+            const { error } = await db.rpc('admin_set_group_admin', { p_group_id: group.group_id, p_person_id: person.id, p_allow: false });
+            if (error) throw error;
+            await loadPeople(); await loadGroups();
+            notice('Gruppeadministratorrollen er fjernet.');
+          } catch (e) { notice(e.message || 'Rollen kunne ikke fjernes.', true); }
+          finally { remove.disabled = false; }
+        });
+        action.append(remove);
+      }
     }
     tr.append(action); body.append(tr);
   }
@@ -171,7 +190,7 @@ $('addGroupAdminForm')?.addEventListener('submit', async (event) => {
     if (!groupId || !personId) throw new Error('Vælg både gruppe og person.');
     const { error } = await db.rpc('admin_set_group_admin', { p_group_id: groupId, p_person_id: personId, p_allow: true });
     if (error) throw error;
-    $('addGroupAdminForm').reset(); notice('Gruppeadministratoren er tilføjet.'); await loadGroups();
+    $('addGroupAdminForm').reset(); notice('Gruppeadministratoren er tilføjet.'); await loadPeople(); await loadGroups();
   } catch (e) { notice(e.message || 'Gruppeadministratoren kunne ikke tilføjes.', true); }
   finally { button.disabled = false; }
 });
