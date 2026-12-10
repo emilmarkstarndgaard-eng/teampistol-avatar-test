@@ -20,7 +20,7 @@ function emptyRow(body, message, span = 4) {
 }
 function showPanels(c) {
   $('organizationsPanel').hidden = !c.can_manage_organizations;
-  $('groupsPanel').hidden = !c.can_manage_groups;
+  $('groupsPanel').hidden = !(c.can_manage_groups || c.can_manage_organizations);
   if ($('coachesPanel')) $('coachesPanel').hidden = !c.can_manage_coaches;
   if ($('guestCoachesPanel')) $('guestCoachesPanel').hidden = !c.can_manage_guest_coaches;
   if ($('athletesPanel')) $('athletesPanel').hidden = !c.can_create_athletes;
@@ -130,7 +130,7 @@ async function loadGroups() {
           try {
             const { error } = await db.rpc('admin_set_group_admin', { p_group_id: group.group_id, p_person_id: person.id, p_allow: false });
             if (error) throw error;
-            await loadPeople(); await loadGroups();
+            if(capabilities.can_manage_organizations) await loadPeople(); await loadGroups();
             notice('Gruppeadministratorrollen er fjernet.');
           } catch (e) { notice(e.message || 'Rollen kunne ikke fjernes.', true); }
           finally { remove.disabled = false; }
@@ -191,7 +191,7 @@ $('addGroupAdminForm')?.addEventListener('submit', async (event) => {
     if (!groupId || !personId) throw new Error('Vælg både gruppe og person.');
     const { error } = await db.rpc('admin_set_group_admin', { p_group_id: groupId, p_person_id: personId, p_allow: true });
     if (error) throw error;
-    $('addGroupAdminForm').reset(); notice('Gruppeadministratoren er tilføjet.'); await loadPeople(); await loadGroups();
+    $('addGroupAdminForm').reset(); notice('Gruppeadministratoren er tilføjet.'); if(capabilities.can_manage_organizations) await loadPeople(); await loadGroups();
   } catch (e) { notice(e.message || 'Gruppeadministratoren kunne ikke tilføjes.', true); }
   finally { button.disabled = false; }
 });
@@ -225,10 +225,11 @@ function installInviteForm(){
  const create=document.createElement('button');create.type='button';create.className='button secondary';create.textContent='Opret uden brugerkonto';form.append(create);
  create.onclick=async()=>{const groupId=$('rosterGroup').value;if(!groupId||!name.reportValidity())return;if(!confirm('Opret '+name.value+' uden login? Kontrollér først, at personen ikke allerede findes.'))return;create.disabled=true;button.disabled=true;try{if(!await confirmNewPerson(groupId,name.value.trim()))return;const {error}=await db.rpc('admin_create_group_person',{p_group_id:groupId,p_full_name:name.value.trim(),p_role:role.value});if(error)throw error;form.reset();role.value='athlete';notice('Personen er oprettet uden brugerkonto.');await loadRoster();}catch(e){notice(e.message,true);}finally{create.disabled=false;button.disabled=false;}};
 
- form.onsubmit=async e=>{e.preventDefault();const groupId=$('rosterGroup').value;if(!groupId)return;if(!confirm('Send invitation til '+email.value+'?'))return;button.disabled=true;try{if(!await confirmNewPerson(groupId,name.value.trim()))return;const {data,error}=await sb.functions.invoke('tp-admin-invite',{body:{fullName:name.value.trim(),email:email.value.trim(),groupId,groupRole:role.value}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Invitation mislykkedes');form.reset();role.value='athlete';notice('Invitation sendt.');await loadRoster();}catch(e){notice(e.message,true);}finally{button.disabled=false;}};
+ form.onsubmit=async e=>{e.preventDefault();const groupId=$('rosterGroup').value;if(!groupId)return;if(!confirm('Send invitation til '+email.value+'?'))return;button.disabled=true;create.disabled=true;try{if(!await confirmNewPerson(groupId,name.value.trim()))return;const {data,error}=await sb.functions.invoke('tp-admin-invite',{body:{fullName:name.value.trim(),email:email.value.trim(),groupId,groupRole:role.value}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Invitation mislykkedes');form.reset();role.value='athlete';notice('Invitation sendt.');await loadRoster();}catch(e){notice(e.message,true);}finally{button.disabled=false;create.disabled=false;}};
 }
 function installExistingPersonForm(){
- if($('existingPersonForm')||!capabilities?.can_manage_organizations)return;
+ if(!capabilities?.can_manage_organizations)return;
+ $('existingPersonForm')?.remove();
  const form=document.createElement('form');form.id='existingPersonForm';
  const h=document.createElement('h3');h.textContent='Tilføj eksisterende person til valgt gruppe';form.append(h);
  const person=document.createElement('select');person.required=true;person.setAttribute('aria-label','Eksisterende person');person.add(new Option('Vælg person',''));
@@ -285,8 +286,8 @@ async function start() {
     await loadRoster();
     if (capabilities.can_manage_organizations) {
       await loadPeople();
-      await loadOrganizations();
     }
+    if (capabilities.can_manage_organizations || capabilities.can_manage_groups) await loadOrganizations();
   } catch (e) {
     $('loadingPanel').textContent = e.message || 'Brugeradministrationen kunne ikke indlæses.';
     notice(e.message || 'Adgangen kunne ikke kontrolleres.', true);
