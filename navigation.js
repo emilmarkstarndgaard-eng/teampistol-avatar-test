@@ -28,7 +28,6 @@ for (const [label, href] of pages) {
 }
 
 const account = elem('div', null, 'site-account');
-account.hidden = true;
 const profile = elem('a', '👤', 'site-avatar');
 profile.href = 'index.html';
 profile.setAttribute('aria-label', 'Min profil');
@@ -56,7 +55,7 @@ header.append(nav, account, status);
 let checkedUser = null;
 sb.auth.onAuthStateChange((_event, session) => {
   const userId = session?.user?.id ?? null;
-  account.hidden = !userId;
+  header.toggleAttribute('data-signed-in', Boolean(userId) && page !== 'reset.html');
   if (!userId) {
     checkedUser = null;
     return;
