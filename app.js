@@ -7,6 +7,75 @@ let user,person,photoUrl;
 function showTab(id){document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==id);document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===id)));setStatus('');}
 function cell(row,value){const td=document.createElement('td');td.textContent=value??'';row.append(td);}
 function checks(id,items,selected){$(id).replaceChildren();for(const item of items){const label=document.createElement('label');label.className='check';const box=document.createElement('input');box.type='checkbox';box.value=item.id;box.checked=selected.includes(item.id);label.append(box,document.createTextNode(item.name));$(id).append(label);}}
+function renderDisciplinePicker(disciplines, selectedCodes) {
+  const root = $('disciplines');
+  const search = $('disciplineSearch');
+  const groups = new Map();
+  const selected = new Set(selectedCodes);
+  const items = [];
+  root.replaceChildren();
+  search.value = '';
+
+  for (const {code, name} of disciplines) {
+    const distance = name.match(/^(\d+)\s*m\b/i)?.[1];
+    const group = distance ? Number(distance) : Infinity;
+    if (!groups.has(group)) groups.set(group, []);
+    const label = document.createElement('label');
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.value = code;
+    check.checked = selected.has(code);
+    label.append(check, document.createTextNode(name));
+    const item = {label, check, name, searchText: (name + ' ' + code).toLocaleLowerCase('da')};
+    groups.get(group).push(item);
+    items.push(item);
+  }
+
+  const sections = [];
+  for (const distance of [...groups.keys()].sort((a, b) => a - b)) {
+    const fieldset = document.createElement('fieldset');
+    const legend = document.createElement('legend');
+    legend.textContent = Number.isFinite(distance) ? distance + ' m' : 'Øvrige discipliner';
+    const choices = document.createElement('div');
+    choices.className = 'discipline-options';
+    const entries = groups.get(distance);
+    choices.append(...entries.map(item => item.label));
+    fieldset.append(legend, choices);
+    root.append(fieldset);
+    sections.push({fieldset, entries});
+  }
+
+  function showSelected() {
+    const selection = items.filter(item => item.check.checked);
+    $('disciplineSelection').replaceChildren(...selection.map(item => {
+      const chip = document.createElement('li');
+      chip.textContent = item.name;
+      return chip;
+    }));
+    $('disciplineSelectionEmpty').hidden = selection.length > 0;
+    $('disciplineCount').textContent = selection.length + ' valgt';
+  }
+
+  search.oninput = () => {
+    const terms = search.value.toLocaleLowerCase('da').trim().split(/\s+/);
+    let matches = 0;
+    for (const {fieldset, entries} of sections) {
+      let visible = 0;
+      for (const item of entries) {
+        const match = terms.every(term => item.searchText.includes(term));
+        item.label.hidden = !match;
+        if (match) visible++;
+      }
+      fieldset.hidden = !visible;
+      matches += visible;
+    }
+    $('disciplineSearchEmpty').hidden = matches > 0;
+  };
+  root.onchange = showSelected;
+  showSelected();
+  search.oninput();
+}
+
 async function one(table,column,value,fields='*'){const {data,error}=await db.from(table).select(fields).eq(column,value).maybeSingle();if(error)throw error;return data;}
 async function loadProfile(){const {data:p,error}=await db.from('people').select('id,full_name,date_of_birth').eq('auth_user_id',user.id).maybeSingle();if(error)throw error;if(!p)throw Error('Din testkonto er ikke knyttet til en person i tp_next.people.');person=p;
  $('profilePersonId').value=p.id;$('profilePersonIdentity').hidden=false;
@@ -15,7 +84,7 @@ async function loadProfile(){const {data:p,error}=await db.from('people').select
  $('contactEmail').value=contact?.email||'';$('phone').value=contact?.phone||'';$('address').value=contact?.address_line1||'';$('postcode').value=contact?.postal_code||'';$('city').value=contact?.city||'';
  const {data:ds,error:de}=await db.from('disciplines').select('code,name').eq('active',true).order('name');if(de)throw de;
  const {data:ad,error:ae}=await db.from('athlete_disciplines').select('discipline_code').eq('person_id',p.id);if(ae)throw ae;
- checks('disciplines',(ds||[]).map(d=>({id:d.code,name:d.name})),(ad||[]).map(d=>d.discipline_code));
+ renderDisciplinePicker(ds || [], (ad || []).map(d => d.discipline_code));
  const {data:clubs,error:ce}=await db.from('clubs').select('id,name').eq('active',true).order('name');if(ce)throw ce;
  const {data:mine,error:me}=await db.from('person_clubs').select('club_id,is_primary').eq('person_id',p.id);if(me)throw me;
  checks('clubs',clubs||[],(mine||[]).map(x=>x.club_id));$('primaryClub').replaceChildren(new Option('Ingen primær klub',''));
