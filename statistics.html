@@ -137,6 +137,10 @@
         <select id="kind"><option value="training">Træning</option><option value="competition">Konkurrence</option></select>
       </label>
       <div id="seriesInputs" class="segment-groups"></div>
+      <div class="result-entry-total">
+        <span id="resultEntryTotalLabel">Indtastet total</span>
+        <output id="resultEntryTotal" aria-labelledby="resultEntryTotalLabel" aria-live="polite" aria-atomic="true">–</output>
+      </div>
       <div class="twocol">
         <label>Varighed (minutter)<input type="number" id="duration_minutes" min="1" max="600"></label>
         <label class="inline-check"><input type="checkbox" id="home"> Hjemmebane</label>

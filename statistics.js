@@ -164,6 +164,18 @@ function drawChart(values){
   }
 }
 const maxSeriesScore = segment => Number(segment.max_series_score ?? segment.shots_per_series * 10);
+function updateResultEntryTotal() {
+  let total = 0;
+  let entered = false;
+  for (const input of $id('seriesInputs').querySelectorAll('input')) {
+    if (!input.validity.valid || !Number.isFinite(input.valueAsNumber)) continue;
+    entered = true;
+    total += input.valueAsNumber;
+  }
+  $id('resultEntryTotal').textContent = entered ? fmt(total) : '–';
+}
+$id('seriesInputs').addEventListener('input', updateResultEntryTotal);
+
 function buildSeriesInputs(existing=[]){
   const root=$id('seriesInputs');root.replaceChildren();
   for(const seg of segments){
@@ -178,6 +190,7 @@ function buildSeriesInputs(existing=[]){
     }
     group.append(grid);root.append(group);
   }
+  updateResultEntryTotal();
 }
 function openNew(){
   const discipline=disciplines.find(d=>d.code===selectedDiscipline);

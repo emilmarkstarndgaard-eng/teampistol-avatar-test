@@ -79,3 +79,21 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .filter-grid button{margin:0}
 .custom-duration{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
 .custom-duration label{min-width:0}
+
+.result-entry-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+  padding: 12px 16px;
+  border: 1px solid #d5e0e9;
+  border-radius: 9px;
+  background: #edf5f8;
+  font-weight: 650;
+}
+.result-entry-total output {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
