@@ -59,3 +59,10 @@ header .account button{white-space:nowrap}
 .club-request-panel { border-top: 1px solid #d5e0e9; margin: 16px 0 0; padding-top: 12px; }
 .club-request-panel summary { font-weight: 700; cursor: pointer; }
 #clubSearchStatus:empty, #clubRequestStatus:empty { display: none; }
+
+#rolePreview { width: min(520px, calc(100% - 32px)); padding: 20px; border: 1px solid #d5e0e9; border-radius: 12px; color: #173047; }
+#rolePreview::backdrop { background: #102f4a80; }
+#rolePreview h2 { margin-top: 0; }
+#rolePreview dt { font-weight: 650; }
+#rolePreview dd { margin: 0 0 10px; }
+#rolePreviewStatus:empty, #rolePreviewResults:empty { display: none; }
