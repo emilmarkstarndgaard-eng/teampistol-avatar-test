@@ -16,7 +16,14 @@ let loadedDiscipline = null;
 let qualificationRequest = 0;
 const selectedTargets = new Set();
 const competitionSeason = $id('chartQualificationSeason');
-competitionSeason.value = new Date().toLocaleDateString('da-DK', {year:'numeric',timeZone:'Europe/Copenhagen'});
+const currentYear = new Date().toLocaleDateString('da-DK', {year:'numeric',timeZone:'Europe/Copenhagen'});
+competitionSeason.replaceChildren(...Array.from({length:101},(_,index)=>{
+  const year = 2000 + index;
+  return new Option(year + '/' + (year + 1),String(year));
+}));
+competitionSeason.value = currentYear;
+let nationalContext = null;
+let pickedSeason = false;
 
 function renderQualificationChoices() {
   const local = qualificationTargets.filter(row => row.group_name);
@@ -43,7 +50,7 @@ function renderQualificationChoices() {
 
 async function refreshQualifications() {
   const personId = selectedPersonId, code = selectedDiscipline;
-  const season = competitionSeason.valueAsNumber;
+  const season = Number(competitionSeason.value);
   const request = ++qualificationRequest;
   qualificationTargets = [];
   renderQualificationChoices();
@@ -61,9 +68,10 @@ async function refreshQualifications() {
     if (request !== qualificationRequest || code !== selectedDiscipline || personId !== selectedPersonId) return;
     shooterClass = category;
     qualificationTargets = rows || [];
-    $id('qualificationChartStatus').textContent = qualificationTargets.length ? '' :
-      category ? 'Ingen krav for den valgte disciplin, klasse og sæson.' :
-        'Ingen klasse registreret for den valgte sæson.';
+    $id('qualificationChartStatus').textContent = !nationalContext?.country_code && personId===currentPerson?.id
+      ? 'Vælg en primær klub med registreret land under Min profil for at se nationale krav.'
+      : qualificationTargets.length ? '' : category ? 'Ingen krav for den valgte disciplin, klasse og sæson.'
+        : 'Ingen klasse registreret for den valgte sæson.';
     renderQualificationChoices();
     render();
   } catch (error) {
@@ -72,7 +80,7 @@ async function refreshQualifications() {
     drawChart(activeRows().map(resultTotal));
   }
 }
-competitionSeason.addEventListener('change', refreshQualifications);
+competitionSeason.addEventListener('change', () => { pickedSeason = true; void refreshQualifications(); });
 
 function pair(root,label,value){const d=elem('div',null,'pair');d.append(elem('span',label),elem('b',value));root.append(d);}
 function setStatus(message){say(message||'');}
@@ -179,6 +187,10 @@ async function loadSelected(){
   results=(resultRows||[]).map(r=>({...r,series:(byResult.get(r.id)||[]).sort((a,b)=>a.segment_id-b.segment_id||a.series_number-b.series_number)}));
   render();
   $id('newResult').disabled = !disciplines.find(d => d.code === selectedDiscipline)?.can_record;
+  const context = await q(db.rpc('statistics_national_qualification_context',{p_person_id:personId})).catch(()=>[]);
+  if (request !== statisticsRequest) return;
+  nationalContext = context?.[0] ?? null;
+  if (!pickedSeason) competitionSeason.value = String(nationalContext?.season ?? currentYear);
   await refreshQualifications();
 }
 function render(){

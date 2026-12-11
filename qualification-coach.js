@@ -15,10 +15,12 @@ export async function setupQualifications() {
   const form = $('qualificationForm');
   const save = $('qualificationSave');
   const copy = $('qualificationCopy');
+  const source = $('qualificationSource');
   const copyEM = $('qualificationCopyEM');
   const copyVM = $('qualificationCopyVM');
   const status = $('qualificationStatus');
   let entries = [];
+  let sources = [];
   let busy = false;
 
   group.replaceChildren(...groups.map(row => new Option(row.group_name,row.group_id)));
@@ -51,17 +53,32 @@ export async function setupQualifications() {
 
   async function loadEntries(selected = '') {
     target.replaceChildren(new Option('Nyt krav',''));
-    entries = writable() ? await q(db.rpc('coach_qualification_targets',scope())) || [] : [];
+    const previousSource = source.value;
+    const args = scope();
+    const [existing, available] = writable() ? await Promise.all([
+      q(db.rpc('coach_qualification_targets',args)),
+      q(db.rpc('qualification_copy_sources',{p_code:args.p_code,p_class:args.p_class,p_season:args.p_season}))
+    ]) : [[],[]];
+    entries = existing || [];
+    sources = available || [];
+    source.replaceChildren(...sources.map(row=>new Option(row.country_code + ' · ' + row.organization_name,row.country_code)));
+    if (sources.some(row=>row.country_code===previousSource)) source.value = previousSource;
     for (const row of entries) target.add(new Option(row.name,row.id));
     if (entries.some(row => row.id === selected)) target.value = selected;
-    copy.hidden = discipline.value !== 'AIR10' || category.value === 'all';
+    copy.hidden = !sources.length;
     showSelected();
+  }
+
+  function updateCopyButtons() {
+    const competitions = sources.find(row=>row.country_code===source.value)?.competitions || [];
+    copyEM.disabled = !competitions.includes('EM');
+    copyVM.disabled = !competitions.includes('VM');
   }
 
   async function run(action) {
     if (busy) return;
     busy = true;
-    const controls = [group,discipline,category,season,target,name,points,save,copyEM,copyVM];
+    const controls = [group,discipline,category,season,target,name,points,save,source,copyEM,copyVM];
     for (const control of controls) control.disabled = true;
     status.textContent = '';
     try {
@@ -71,13 +88,15 @@ export async function setupQualifications() {
     } finally {
       busy = false;
       for (const control of controls) control.disabled = false;
-      save.disabled = copyEM.disabled = copyVM.disabled = !writable();
+      save.disabled = !writable();
+      updateCopyButtons();
     }
   }
 
   group.onchange = () => run(async () => { updateDisciplines(); await loadEntries(); });
   discipline.onchange = category.onchange = season.onchange = () => run(loadEntries);
   target.onchange = showSelected;
+  source.onchange = updateCopyButtons;
   form.onsubmit = event => {
     event.preventDefault();
     if (!writable()) return;
@@ -93,7 +112,7 @@ export async function setupQualifications() {
   function copyReference(competition) {
     if (!writable()) return;
     void run(async () => {
-      const added = await q(db.rpc('copy_reference_qualification_targets', {...scope(),p_competition:competition}));
+      const added = await q(db.rpc('copy_national_qualification_targets', {...scope(),p_competition:competition,p_country:source.value}));
       await loadEntries();
       status.textContent = added ? added + ' krav er kopieret til gruppen.' : 'Gruppen har allerede de valgte krav.';
     });

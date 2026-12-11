@@ -1,3 +1,4 @@
+import { setupNationalAdmin } from './national-admin.js';
 import { setupGroupDisciplines } from './group-disciplines.js';
 import { sb, db, person as currentPerson } from './shared.js';
 
@@ -620,6 +621,9 @@ async function start() {
     showPanels(capabilities); $('loadingPanel').hidden = true;
     if (capabilities.can_manage_groups || capabilities.can_manage_coaches) {
       await setupAthleteLink().catch(error => notice(error.message, true));
+    }
+    if (capabilities.can_manage_organizations || capabilities.can_manage_groups) {
+      setupNationalAdmin(capabilities.can_manage_organizations, notice).catch(error => notice(error.message,true));
     }
     await loadRoster();
     setupGroupDisciplines(roster, notice).catch(error => notice(error.message, true));
