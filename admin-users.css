@@ -11,3 +11,30 @@
 .menu-content .subpanel{margin-top:20px}
 .menu-content .subpanel p{margin:6px 0 12px}
 .menu-content .table-wrap{margin-top:12px}
+
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.intro h1 { margin: 0 0 8px; }
+.intro-description { margin: 0; }
+#groupRosterPanel th[scope="row"] { background: white; color: inherit; font-size: inherit; text-transform: none; letter-spacing: normal; }
+#groupRosterPanel thead th { white-space: nowrap; }
+#groupRosterPanel td:last-child { text-align: right; }
+.role-chip { display: inline-block; margin: 2px 6px 2px 0; padding: 3px 8px; border-radius: 6px; background: #edf2f7; color: #324e64; }
+.roster-form { padding: 0; }
+.roster-form summary { padding: 14px 16px; font-weight: 700; cursor: pointer; }
+.roster-form .form-grid { margin: 0; padding: 0 16px 16px; }
+.roster-form .form-actions { grid-column: 1 / -1; flex-wrap: wrap; gap: 8px; }
+#rosterEditor { width: min(460px, calc(100% - 32px)); padding: 0; color: #173047; border: 1px solid #dbe5ed; border-radius: 14px; box-shadow: 0 16px 48px #102e4c33; }
+#rosterEditor::backdrop { background: #102e4c66; }
+.roster-editor-header { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 20px; border-bottom: 1px solid #e4ebf0; }
+.roster-editor-header h2 { margin: 4px 0 0; font-size: 20px; overflow-wrap: anywhere; }
+.roster-editor-body { padding: 20px; }
+.roster-editor-body h3 { margin: 20px 0 8px; font-size: 15px; }
+#rosterEditorRoles { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 8px; }
+@media (max-width: 600px) {
+  #groupRosterPanel table, #groupRosterPanel tbody { display: block; }
+  #groupRosterPanel thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #groupRosterPanel tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 12px 0; border-bottom: 1px solid #e5ebf0; }
+  #groupRosterPanel tbody th, #groupRosterPanel tbody td { border: 0; padding: 0; overflow-wrap: anywhere; }
+  #groupRosterPanel tbody td:only-child { grid-column: 1 / -1; text-align: center; }
+}

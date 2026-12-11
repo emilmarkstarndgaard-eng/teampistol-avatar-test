@@ -8,7 +8,7 @@
 <body>
 <header class="topbar"><a href="index.html" class="brand">Team Pistol</a><span>Brugeradministration</span></header>
 <main class="container">
-  <section class="intro"><p class="eyebrow">RETTIGHEDSSTYRET ADMINISTRATION</p><h1>Brugeradministration</h1><p>Vælg den administrative funktion, du har adgang til. Funktionerne afgrænses til dine organisationer og grupper.</p></section>
+  <section class="intro"><h1>Brugeradministration</h1><p class="intro-description">Administrér medlemskab og roller i dine organisationer og grupper.</p></section>
   <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
   <section id="loadingPanel" class="panel">Kontrollerer adgang…</section>
 
@@ -43,7 +43,7 @@
       </div>
     </div>
   </details>
-  <details class="menu-panel" id="groupRosterPanel" hidden open><summary>Medlemmer og roller<small>Administrér gruppeadministratorer, trænere, gæstetrænere og skytter</small></summary><div class="menu-content"><label>Gruppe<select id="rosterGroup"></select></label><div class="table-wrap"><table><thead><tr><th>Person</th><th>Medlemsstatus</th><th>Roller</th><th>Handling</th></tr></thead><tbody id="rosterRows"></tbody></table></div></div></details><details class="menu-panel" id="athleteLinkPanel" hidden open>
+  <details class="menu-panel" id="groupRosterPanel" hidden open><summary>Medlemmer og roller<small>Administrér gruppeadministratorer, trænere, gæstetrænere og skytter</small></summary><div class="menu-content"><label>Gruppe<select id="rosterGroup"></select></label><div class="table-wrap"><table><thead><tr><th>Person</th><th>Medlemsstatus</th><th>Roller</th><th><span class="sr-only">Handling</span></th></tr></thead><tbody id="rosterRows"></tbody></table></div></div></details><details class="menu-panel" id="athleteLinkPanel" hidden>
     <summary>Tilknyt skytte med person-id</summary>
     <div class="menu-content">
       <form class="form-grid compact" id="athleteLinkForm">
@@ -82,5 +82,16 @@
   </details>
   <footer>Team Pistol · Alle ændringer kontrolleres af databasefunktioner.</footer>
 </main>
+<dialog id="rosterEditor" aria-labelledby="rosterEditorName">
+  <form method="dialog" class="roster-editor-header">
+    <h2 id="rosterEditorName"></h2>
+    <button class="secondary" autofocus>Luk</button>
+  </form>
+  <div class="roster-editor-body">
+    <label>Medlemsstatus<select id="rosterEditorStatus"></select></label>
+    <h3>Roller</h3>
+    <div id="rosterEditorRoles"></div>
+  </div>
+</dialog>
 <script type="module" src="admin-users.js"></script>
 </body></html>
