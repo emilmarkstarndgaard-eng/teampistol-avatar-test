@@ -46,12 +46,40 @@
   <details class="menu-panel" id="groupRosterPanel" hidden open><summary>Medlemmer og roller<small>Administrér gruppeadministratorer, trænere, gæstetrænere og skytter</small></summary><div class="menu-content"><label>Gruppe<select id="rosterGroup"></select></label><div class="table-wrap"><table><thead><tr><th>Person</th><th>Medlemsstatus</th><th>Roller</th><th><span class="sr-only">Handling</span></th></tr></thead><tbody id="rosterRows"></tbody></table></div></div></details>  <details class="menu-panel" id="clubCountriesPanel" hidden>
     <summary>Klubber og lande</summary>
     <div class="menu-content">
-      <form class="form-grid" id="clubCountryForm">
+      <form id="clubCountryForm">
         <label>Organisation<select id="clubCountryOrganization"></select></label>
-        <label>Klub<select id="clubCountryClub"></select></label>
-        <label>Klubbens navn<input id="clubCountryName" required minlength="2" maxlength="120"></label>
-        <label>Landekode<input id="clubCountryCode" required pattern="[A-Za-z]{2}" maxlength="2" placeholder="DK"></label>
-        <div class="form-actions"><button class="primary">Gem klub</button></div>
+        <p id="clubCountryEmpty" hidden>Organisationen har endnu ingen tilknyttet klubpost.</p>
+        <div class="form-grid" id="clubCountryFields">
+          <label>Klub<select id="clubCountryClub"></select></label>
+          <label>Klubbens navn<input id="clubCountryName" required minlength="2" maxlength="120"></label>
+          <label>Landekode<input id="clubCountryCode" required pattern="[A-Za-z]{2}" maxlength="2" placeholder="DK"></label>
+          <div class="form-actions"><button class="primary">Gem klub</button></div>
+        </div>
+      </form>
+      <form id="clubLinkForm" class="form-grid subpanel" hidden>
+        <label>Kluborganisation<select id="clubLinkOrganization" required></select></label>
+        <label>Søg efter en eksisterende klub<input id="clubLinkSearch" type="search" autocomplete="off"></label>
+        <label>Klubpost<select id="clubLinkClub" required></select></label>
+        <div class="form-actions"><button class="primary">Knyt klub til organisation</button></div>
+      </form>
+    </div>
+  </details>
+  <details class="menu-panel" id="clubReviewPanel" hidden>
+    <summary>Klubanmodninger</summary>
+    <div class="menu-content">
+      <p id="clubReviewEmpty" hidden>Ingen ventende klubanmodninger.</p>
+      <form id="clubReviewForm" hidden>
+        <div class="form-grid">
+          <label>Anmodning<select id="clubReviewRequest"></select></label>
+          <label>Søg efter en eksisterende klub<input id="clubReviewSearch" type="search" autocomplete="off"></label>
+          <label>Eksisterende klub<select id="clubReviewMatch"></select></label>
+          <label>Navn ved oprettelse<input id="clubReviewName" maxlength="120"></label>
+        </div>
+        <div class="form-actions national-target-actions">
+          <button type="button" class="primary" id="clubReviewLink">Godkend med eksisterende klub</button>
+          <button type="button" class="secondary" id="clubReviewCreate">Godkend og opret klub</button>
+          <button type="button" class="danger" id="clubReviewReject">Afvis</button>
+        </div>
       </form>
     </div>
   </details>
