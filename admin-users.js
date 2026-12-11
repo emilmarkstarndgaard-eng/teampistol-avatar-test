@@ -227,32 +227,49 @@ async function confirmNewPerson(groupId,fullName){
  if(!data?.length)return true;
  return confirm('Der findes allerede '+data.length+' person(er) med samme navn i dit adgangsområde. Brug en eksisterende profil, hvis det er samme person. Fortsæt kun, hvis det er en anden person.');
 }
+function rosterForm(form, title, fields, buttons) {
+ const section = document.createElement('details');
+ section.className = 'subpanel roster-form';
+ const heading = document.createElement('summary');
+ heading.textContent = title;
+ const actions = document.createElement('div');
+ actions.className = 'form-actions';
+ actions.append(...buttons);
+ form.className = 'form-grid compact';
+ for (const [label, field] of fields) {
+   const wrapper = document.createElement('label');
+   wrapper.append(document.createTextNode(label), field);
+   form.append(wrapper);
+ }
+ form.append(actions);
+ section.append(heading, form);
+ $('groupRosterPanel').querySelector('.menu-content').append(section);
+}
+
 function installInviteForm(){
  if($('groupInviteForm'))return;
  const form=document.createElement('form');form.id='groupInviteForm';
- const heading=document.createElement('h3');heading.textContent='Invitér ny bruger til valgt gruppe';form.append(heading);
  const name=document.createElement('input');name.required=true;name.placeholder='Fulde navn';name.setAttribute('aria-label','Fulde navn');name.minLength=2;name.maxLength=160;
  const email=document.createElement('input');email.type='email';email.required=true;email.placeholder='E-mail';email.setAttribute('aria-label','E-mail');
  const role=document.createElement('select');role.setAttribute('aria-label','Rolle');for(const [v,l] of Object.entries(roleLabels))role.add(new Option(l,v));role.value='athlete';
- const button=document.createElement('button');button.type='submit';button.className='button';button.textContent='Send invitation';
- form.append(name,email,role,button);$('groupRosterPanel').querySelector('.menu-content').append(form);
- const create=document.createElement('button');create.type='button';create.className='button secondary';create.textContent='Opret uden brugerkonto';form.append(create);
+ const button=document.createElement('button');button.type='submit';button.className='primary';button.textContent='Send invitation';
+ const create=document.createElement('button');create.type='button';create.className='button secondary';create.textContent='Opret uden brugerkonto';
+ rosterForm(form, 'Opret eller invitér en ny person', [['Fulde navn',name],['E-mail til invitation',email],['Rolle',role]], [button,create]);
  create.onclick=async()=>{const groupId=$('rosterGroup').value;if(!groupId||!name.reportValidity())return;if(!confirm('Opret '+name.value+' uden login? Kontrollér først, at personen ikke allerede findes.'))return;create.disabled=true;button.disabled=true;try{if(!await confirmNewPerson(groupId,name.value.trim()))return;const {error}=await db.rpc('admin_create_group_person',{p_group_id:groupId,p_full_name:name.value.trim(),p_role:role.value});if(error)throw error;form.reset();role.value='athlete';notice('Personen er oprettet uden brugerkonto.');await loadRoster();}catch(e){notice(e.message,true);}finally{create.disabled=false;button.disabled=false;}};
 
  form.onsubmit=async e=>{e.preventDefault();const groupId=$('rosterGroup').value;if(!groupId)return;if(!confirm('Send invitation til '+email.value+'?'))return;button.disabled=true;create.disabled=true;try{if(!await confirmNewPerson(groupId,name.value.trim()))return;const {data,error}=await sb.functions.invoke('tp-admin-invite',{body:{fullName:name.value.trim(),email:email.value.trim(),groupId,groupRole:role.value}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Invitation mislykkedes');form.reset();role.value='athlete';notice('Invitation sendt.');await loadRoster();}catch(e){notice(e.message,true);}finally{button.disabled=false;create.disabled=false;}};
 }
 function installExistingPersonForm(){
  if(!capabilities?.can_manage_organizations)return;
- $('existingPersonForm')?.remove();
+ $('existingPersonForm')?.closest('details').remove();
  const form=document.createElement('form');form.id='existingPersonForm';
- const h=document.createElement('h3');h.textContent='Tilføj eksisterende person til valgt gruppe';form.append(h);
  const person=document.createElement('select');person.required=true;person.setAttribute('aria-label','Eksisterende person');person.add(new Option('Vælg person',''));
  for(const p of overview?.people||[])if(p.status==='active')person.add(new Option(p.fullName,p.id));
  const role=document.createElement('select');for(const [v,l] of Object.entries(roleLabels))role.add(new Option(l,v));
- role.value='athlete';const b=document.createElement('button');b.type='submit';b.textContent='Tilføj eksisterende person';b.className='button';
- form.append(person,role,b);$('groupRosterPanel').querySelector('.menu-content').append(form);
+ role.value='athlete';const b=document.createElement('button');b.type='submit';b.textContent='Tilføj til gruppen';b.className='primary';
  const email=document.createElement('input');email.type='email';email.placeholder='E-mail til eksisterende person';email.setAttribute('aria-label','E-mail til eksisterende person');
- const invite=document.createElement('button');invite.type='button';invite.className='button secondary';invite.textContent='Invitér eksisterende person';form.append(email,invite);
+ const invite=document.createElement('button');invite.type='button';invite.className='button secondary';invite.textContent='Send invitation';
+ rosterForm(form, 'Tilføj en eksisterende person', [['Person',person],['Rolle',role],['E-mail til invitation',email]], [b,invite]);
  invite.onclick=async()=>{const groupId=$('rosterGroup').value;const p=(overview?.people||[]).find(x=>x.id===person.value);if(!groupId||!p||!email.value.trim()||!email.reportValidity())return;if(!confirm('Send invitation til '+p.fullName+' på '+email.value+'? Kontrollér identiteten først.'))return;invite.disabled=true;b.disabled=true;try{const {data,error}=await sb.functions.invoke('tp-admin-invite',{body:{existingPersonId:p.id,fullName:p.fullName,email:email.value.trim(),groupId,groupRole:role.value}});if(error)throw error;if(!data?.ok)throw Error(data?.error||'Invitation mislykkedes');email.value='';notice('Invitation sendt til eksisterende person.');await loadRoster();await loadPeople();}catch(e){notice(e.message,true);}finally{invite.disabled=false;b.disabled=false;}};
 
  form.onsubmit=async e=>{e.preventDefault();const groupId=$('rosterGroup').value;if(!groupId||!person.value)return;if(!confirm('Tilføj personen til den valgte gruppe?'))return;b.disabled=true;try{const {error}=await db.rpc('admin_attach_group_person',{p_group_id:groupId,p_person_id:person.value,p_role:role.value});if(error)throw error;await loadRoster();notice('Personen er tilføjet.');}catch(e){notice(e.message,true);}finally{b.disabled=false;}};
@@ -263,8 +280,54 @@ function renderRoster(){
  if(!rows.length)emptyRow(body,'Ingen medlemmer.');
  for(const r of rows){
  const tr=document.createElement('tr');
- for(const value of [r.full_name,membershipLabels[r.membership_status] || r.membership_status,(r.roles||[]).map(x=>roleLabels[x]||x).join(', ')||'Ingen']){const td=document.createElement('td');td.textContent=value;tr.append(td);}
- const td=document.createElement('td');
+ const name = document.createElement('th');
+ name.scope = 'row';
+ name.textContent = r.full_name;
+ const statusCell = document.createElement('td');
+ const badge = document.createElement('span');
+ badge.className = 'pill' + (r.membership_status === 'active' ? '' : ' off');
+ badge.textContent = membershipLabels[r.membership_status] || r.membership_status;
+ statusCell.append(badge);
+ const roles = document.createElement('td');
+ for (const role of r.roles || []) {
+   const chip = document.createElement('span');
+   chip.className = 'role-chip';
+   chip.textContent = roleLabels[role] || role;
+   roles.append(chip);
+ }
+ if (!roles.childElementCount) roles.textContent = 'Ingen roller';
+ tr.append(name, statusCell, roles);
+ const td = document.createElement('td');
+ const edit = document.createElement('button');
+ edit.type = 'button';
+ edit.className = 'secondary roster-edit';
+ edit.textContent = 'Redigér';
+ edit.dataset.personId = r.person_id;
+ edit.setAttribute('aria-label', 'Redigér ' + r.full_name);
+ edit.disabled = r.person_status !== 'active';
+ edit.onclick = () => openRosterEditor(r);
+ td.append(edit);
+ tr.append(td);
+ body.append(tr);
+ }
+}
+function openRosterEditor(r) {
+ const dialog = $('rosterEditor');
+ const actions = $('rosterEditorRoles');
+ const statusField = $('rosterEditorStatus');
+ $('rosterEditorName').textContent = r.full_name;
+ actions.replaceChildren();
+ statusField.replaceChildren();
+ const groupId = r.group_id;
+ const refresh = async message => {
+   dialog.close();
+   await loadRoster();
+   notice(message);
+   if ($('rosterGroup').value === groupId) {
+     [...$('rosterRows').querySelectorAll('.roster-edit')]
+       .find(button => button.dataset.personId === r.person_id)?.focus();
+   }
+ };
  for(const [role,label] of Object.entries(roleLabels)){
  const has=(r.roles||[]).includes(role), b=document.createElement('button');b.type='button';b.className='button '+(has?'danger':'secondary');b.textContent=(has?'Fjern ':'Tilføj ')+label;
  b.disabled=r.person_status!=='active'||(!has&&r.membership_status!=='active');
@@ -281,28 +344,25 @@ function renderRoster(){
      });
      if (error) throw error;
      if (ownRole) { location.reload(); return; }
-     await loadRoster();
-     notice('Rollen er opdateret.');
+     await refresh('Rollen er opdateret.');
    } catch (error) {
      notice(error.message, true);
    } finally {
      b.disabled = false;
    }
  };
- td.append(b);
+ actions.append(b);
  }
- const status=document.createElement('select');
+ const status=statusField;
  for(const [value,label] of [['active','Aktiv'],['paused','På pause'],['left','Udmeldt']])status.add(new Option(label,value));
  status.value=r.membership_status;status.disabled=r.person_status!=='active';
- status.onchange=async()=>{const next=status.value;if(!confirm('Ændr medlemsstatus for '+r.full_name+'?')){status.value=r.membership_status;return;}status.disabled=true;try{const {error}=await db.rpc('admin_set_group_membership',{p_group_id:r.group_id,p_person_id:r.person_id,p_status:next});if(error)throw error;await loadRoster();notice('Medlemsstatus er opdateret.');}catch(e){status.value=r.membership_status;notice(e.message,true);}finally{status.disabled=false;}};
- td.append(status);
- tr.append(td);body.append(tr);
- }
+ status.onchange=async()=>{const next=status.value;if(!confirm('Ændr medlemsstatus for '+r.full_name+'?')){status.value=r.membership_status;return;}status.disabled=true;try{const {error}=await db.rpc('admin_set_group_membership',{p_group_id:r.group_id,p_person_id:r.person_id,p_status:next});if(error)throw error;await refresh('Medlemsstatus er opdateret.');}catch(e){status.value=r.membership_status;notice(e.message,true);}finally{status.disabled=false;}};
+ dialog.showModal();
 }
 async function loadScopedCandidates(){
  const groupId=$('rosterGroup').value;
  let form=$('scopedExistingForm');
- if(!form){form=document.createElement('form');form.id='scopedExistingForm';const h=document.createElement('h3');h.textContent='Tilføj eksisterende organisationsmedlem';const p=document.createElement('select');p.id='scopedPerson';p.required=true;p.setAttribute('aria-label','Person');const role=document.createElement('select');role.id='scopedRole';role.setAttribute('aria-label','Rolle');for(const [v,l] of Object.entries(roleLabels))role.add(new Option(l,v));role.value='athlete';const b=document.createElement('button');b.type='submit';b.textContent='Tilføj medlem';form.append(h,p,role,b);$('groupRosterPanel').querySelector('.menu-content').append(form);
+ if(!form){form=document.createElement('form');form.id='scopedExistingForm';const p=document.createElement('select');p.id='scopedPerson';p.required=true;p.setAttribute('aria-label','Person');const role=document.createElement('select');role.id='scopedRole';role.setAttribute('aria-label','Rolle');for(const [v,l] of Object.entries(roleLabels))role.add(new Option(l,v));role.value='athlete';const b=document.createElement('button');b.type='submit';b.textContent='Tilføj til gruppen';b.className='primary';rosterForm(form,'Tilføj et organisationsmedlem',[['Person',p],['Rolle',role]],[b]);
  form.onsubmit=async e=>{e.preventDefault();if(!p.value||!confirm('Tilføj valgt person til gruppen?'))return;b.disabled=true;try{const {error}=await db.rpc('admin_attach_group_person',{p_group_id:$('rosterGroup').value,p_person_id:p.value,p_role:role.value});if(error)throw error;await loadRoster();notice('Medlem tilføjet.');}catch(e){notice(e.message,true);}finally{b.disabled=false;}};}
  const p=$('scopedPerson');p.replaceChildren(new Option('Vælg person',''));const {data,error}=await db.rpc('admin_group_person_candidates',{p_group_id:groupId});if(error)throw error;if(groupId!==$('rosterGroup').value)return;for(const x of data||[])p.add(new Option(x.full_name,x.person_id));
 }
@@ -328,7 +388,7 @@ async function loadCoachAthletes() {
   if (!roster.length && !capabilities.can_manage_groups) {
     document.title = 'Skytteadministration · Team Pistol';
     document.querySelector('.intro h1').textContent = 'Skytteadministration';
-    document.querySelector('.intro p').textContent = 'Opret, invitér og tilføj skytter til dine grupper.';
+    document.querySelector('.intro .intro-description').textContent = 'Opret, invitér og tilføj skytter til dine grupper.';
   }
 
   const group = $('coachAthleteGroup');
