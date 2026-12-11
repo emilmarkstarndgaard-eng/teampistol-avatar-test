@@ -66,3 +66,17 @@ header .account button{white-space:nowrap}
 #rolePreview dt { font-weight: 650; }
 #rolePreview dd { margin: 0 0 10px; }
 #rolePreviewStatus:empty, #rolePreviewResults:empty { display: none; }
+
+.selected-clubs { padding: 0; list-style: none; }
+.selected-clubs:empty { display: none; }
+.selected-clubs li, .club-match {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+}
+.selected-clubs button, .club-match button { flex-shrink: 0; margin-right: 0; }
+.club-picker { padding: 10px 12px; border: 1px solid #d5e0e9; border-radius: 9px; }
+.club-picker summary { cursor: pointer; font-weight: 650; }
+#clubs { display: block; }

@@ -18,9 +18,14 @@
 </details>
 <h2>Mine klubber</h2>
 <form id="clubForm">
-  <label>Søg i klubkataloget<input id="clubSearch" type="search" autocomplete="off"></label>
-  <div id="clubs" class="choices"></div>
-  <p id="clubSearchStatus" role="status"></p>
+  <ul id="selectedClubs" class="selected-clubs" aria-label="Valgte klubber"></ul>
+  <p id="clubSelectionEmpty" hidden>Du har endnu ikke valgt en klub.</p>
+  <details class="club-picker">
+    <summary>Tilføj en klub</summary>
+    <label>Søg i klubkataloget<input id="clubSearch" type="search" autocomplete="off" placeholder="Skriv mindst to tegn"></label>
+    <div id="clubs" class="choices"></div>
+    <p id="clubSearchStatus" role="status"></p>
+  </details>
   <label>Primær klub<select id="primaryClub"></select></label>
   <p>Landet for din primære klub afgør, hvilke nationale udtagelseskrav du ser i Statistik.</p>
   <button>Gem klubber</button>
