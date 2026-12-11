@@ -117,10 +117,17 @@ function render(){
   $id('classInfo').textContent=`${(discipline && disciplineLabel(discipline))||selectedDiscipline||''} · ${shooterClass?(classLabels[shooterClass]||shooterClass):'Skydeklasse ikke registreret'}. ${isFifteen(selectedDiscipline)?'Femskudsserier vises omregnet til 10-skudsserier.':''}`;
   $id('chartCount').textContent=`Viser ${selected.length} af ${results.length} resultater i valgt periode.`;
   const seriesRoot=$id('seriesStats');seriesRoot.replaceChildren();
-  for(const seg of segments){for(let i=1;i<=seg.series_count;i++){
-    const vals=selected.map(r=>r.series.find(s=>s.segment_id===seg.id&&s.series_number===i)).filter(Boolean).map(s=>displayScore(s.score));
-    pair(seriesRoot,`${seg.name} · Serie ${i}`,fmt(avg(vals)));
-  }}
+  let seriesNumber = 0;
+  for (const segment of segments) {
+    for (let i = 1; i <= segment.series_count; i++) {
+      const scores = selected
+        .map(result => result.series.find(series => series.segment_id === segment.id && series.series_number === i))
+        .filter(Boolean)
+        .map(series => displayScore(series.score));
+      seriesNumber++;
+      pair(seriesRoot, 'Serie ' + seriesNumber, fmt(avg(scores)));
+    }
+  }
   const period=$id('periodStats');period.replaceChildren();pair(period,'Antal resultater',String(selected.length));pair(period,'Gennemsnit',fmt(avg(totals)));pair(period,'Højeste resultat',fmt(totals.length?Math.max(...totals):null));
   const recent=$id('recentStats');recent.replaceChildren();for(const n of [5,10,20])pair(recent,'Seneste '+n,fmt(avg(totals.slice(-n))));
   const history=$id('history');history.replaceChildren();
