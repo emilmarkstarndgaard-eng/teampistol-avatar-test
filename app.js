@@ -1,3 +1,4 @@
+import { loadProfileClubs } from './club-profile.js';
 import {sb, db} from './shared.js';
 import {SUPABASE_URL,SUPABASE_ANON_KEY} from './config.js';
 const $=id=>document.getElementById(id);
@@ -7,7 +8,6 @@ let user,person,photoUrl;
 let competitionSetup = null;
 function showTab(id){if(competitionSetup?.required)id='identity';document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==id);document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===id)));setStatus('');}
 function cell(row,value){const td=document.createElement('td');td.textContent=value??'';row.append(td);}
-function checks(id,items,selected){$(id).replaceChildren();for(const item of items){const label=document.createElement('label');label.className='check';const box=document.createElement('input');box.type='checkbox';box.value=item.id;box.checked=selected.includes(item.id);label.append(box,document.createTextNode(item.name));$(id).append(label);}}
 function renderDisciplinePicker(disciplines, selectedCodes) {
   const root = $('disciplines');
   const search = $('disciplineSearch');
@@ -87,11 +87,7 @@ async function loadProfile(){const {data:p,error}=await db.from('people').select
  const {data:ds,error:de}=await db.rpc('discipline_catalog');if(de)throw de;
  const {data:ad,error:ae}=await db.from('athlete_disciplines').select('discipline_code').eq('person_id',p.id);if(ae)throw ae;
  renderDisciplinePicker((ds || []).filter(d => d.selectable), (ad || []).map(d => d.discipline_code));
- const {data:clubs,error:ce}=await db.from('clubs').select('id,name,country_code').eq('active',true).order('name');if(ce)throw ce;
- const {data:mine,error:me}=await db.from('person_clubs').select('club_id,is_primary').eq('person_id',p.id);if(me)throw me;
- const namedClubs = (clubs || []).map(c => ({...c,name:c.country_code ? c.name + ' · ' + c.country_code : c.name}));
- checks('clubs',namedClubs,(mine||[]).map(x=>x.club_id));$('primaryClub').replaceChildren(new Option('Ingen primær klub',''));
- for(const c of namedClubs)$('primaryClub').add(new Option(c.name,c.id));$('primaryClub').value=mine?.find(x=>x.is_primary)?.club_id||'';
+ await loadProfileClubs(p.id, setStatus);
  const share=await one('contact_sharing','person_id',p.id,'share_email,share_phone,share_clubs');$('shareEmail').checked=!!share?.share_email;$('sharePhone').checked=!!share?.share_phone;$('shareClubs').checked=!!share?.share_clubs;
  const year=p.date_of_birth?Number(p.date_of_birth.slice(0,4))+22:null;$('junior').textContent=year?`Første seniorår: ${year}`:'Fødselsdato mangler.';
 }
@@ -139,7 +135,6 @@ wireForm('identityForm', async () => {
 });
 wireForm('contactForm',async()=>{const payload={person_id:person.id,email:$('contactEmail').value.trim()||null,phone:$('phone').value.trim()||null,address_line1:$('address').value.trim()||null,postal_code:$('postcode').value.trim()||null,city:$('city').value.trim()||null};const {error}=await db.from('person_contacts').upsert(payload,{onConflict:'person_id'});if(error)throw error;});
 wireForm('disciplineForm',async()=>{await call('set_my_disciplines',{p_codes:[...$('disciplines').querySelectorAll('input:checked')].map(x=>x.value)});});
-wireForm('clubForm',async()=>{const ids=[...$('clubs').querySelectorAll('input:checked')].map(x=>x.value),primary=$('primaryClub').value||null;if(primary&&!ids.includes(primary))throw Error('Vælg også den primære klub på listen.');await call('set_my_clubs',{p_club_ids:ids,p_primary:primary});});
 wireForm('sharingForm',async()=>{const {error}=await db.from('contact_sharing').upsert({person_id:person.id,share_email:$('shareEmail').checked,share_phone:$('sharePhone').checked,share_clubs:$('shareClubs').checked},{onConflict:'person_id'});if(error)throw error;});
 $('refreshAccess').addEventListener('click',async()=>{try{const {data,error}=await db.rpc('my_access_overview');if(error)throw error;const body=$('accessRows');body.replaceChildren();for(const a of data||[]){const row=document.createElement('tr');for(const v of [a.viewer_name,a.group_name,a.access_kind,a.can_see_results?'Ja':'Nej',a.can_see_contact?'Ja':'Nej',a.can_see_agreement?'Ja':'Nej'])cell(row,v);body.append(row);}setStatus(`${data?.length||0} registrerede adgangsrelationer.`);}catch(err){setStatus('Kunne ikke hente adgangsoversigt: '+err.message);}});
 $('uploadAvatar').addEventListener('click',async()=>{const f=$('avatarFile').files?.[0];if(!f||f.type!=='image/jpeg'||f.size<1||f.size>2097152){setStatus('Vælg JPEG på højst 2 MB.');return;}const h=new Uint8Array(await f.slice(0,3).arrayBuffer());if(h[0]!==255||h[1]!==216||h[2]!==255){setStatus('Filen har ikke et JPEG-header.');return;}try{const {error}=await sb.storage.from('tp-avatars-dev').upload(`${user.id}/avatar.jpg`,f,{upsert:true,contentType:'image/jpeg',cacheControl:'0'});if(error)throw error;setStatus('Billedet er uploadet.');}catch(err){setStatus('Upload fejlede: '+err.message);}});

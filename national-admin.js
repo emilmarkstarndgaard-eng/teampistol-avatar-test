@@ -1,3 +1,4 @@
+import { setupClubReview, setupClubLink } from './club-admin.js';
 import { $, db, q } from './shared.js';
 
 function setOptions(select, rows, value, label) {
@@ -25,7 +26,7 @@ function withControls(form, notice) {
   };
 }
 
-async function setupClubs(organizations, notice) {
+async function setupClubs(organizations, authorities, notice) {
   if (!organizations.length) return;
   const form = $('clubCountryForm');
   const organization = $('clubCountryOrganization');
@@ -39,12 +40,19 @@ async function setupClubs(organizations, notice) {
   function showClub() {
     const row = clubs.find(c=>c.id === club.value);
     name.value = row?.name ?? '';
-    country.value = row?.country_code ?? '';
+    const catalogueCountry = authorities.find(a=>a.organization_id===organization.value)?.country_code;
+    country.value = catalogueCountry || row?.country_code || '';
+    country.readOnly = Boolean(catalogueCountry);
   }
   async function loadClubs(selected = '') {
     clubs = await q(db.rpc('admin_clubs_for_organization',{p_organization_id:organization.value})) || [];
-    club.replaceChildren(new Option('Ny klub',''),...clubs.map(c=>new Option(c.name,c.id)));
-    club.value = clubs.some(c=>c.id===selected) ? selected : '';
+    const isPublisher = authorities.some(a=>a.organization_id===organization.value);
+    const options = clubs.map(c=>new Option(c.name,c.id));
+    if (isPublisher) options.unshift(new Option('Ny katalogklub',''));
+    club.replaceChildren(...options);
+    if (clubs.some(c=>c.id===selected)) club.value = selected;
+    $('clubCountryFields').hidden = !options.length;
+    $('clubCountryEmpty').hidden = Boolean(options.length);
     showClub();
   }
   organization.onchange = () => run(loadClubs);
@@ -61,6 +69,7 @@ async function setupClubs(organizations, notice) {
   };
   await loadClubs();
   $('clubCountriesPanel').hidden = false;
+  return () => run(loadClubs);
 }
 
 async function setupNationalTargets(systemAdmin, notice) {
@@ -152,5 +161,10 @@ async function setupNationalTargets(systemAdmin, notice) {
 
 export async function setupNationalAdmin(systemAdmin, notice) {
   const organizations = await q(db.rpc('club_management_organizations')) || [];
-  await Promise.all([setupClubs(organizations,notice),setupNationalTargets(systemAdmin,notice)]);
+  const authorities = await q(db.rpc('admin_national_qualification_authorities')) || [];
+  const reloadClubs = await setupClubs(organizations,authorities,notice);
+  await Promise.all([
+    setupNationalTargets(systemAdmin,notice),setupClubReview(notice,reloadClubs),
+    systemAdmin ? setupClubLink(notice,reloadClubs) : undefined
+  ]);
 }
