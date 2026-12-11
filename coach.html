@@ -1,1 +1,26 @@
-<!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Team Pistol · Atletoversigt</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="coach.css"><link rel="stylesheet" href="navigation.css"></head><body><header class="site-header"><a class="site-brand" href="dashboard.html">performio</a></header><main><h1>Atletoversigt</h1><section class="card" id="login" hidden><form id="loginForm"><label>E-mail<input id="email" type="email" required></label><label>Adgangskode<input id="password" type="password" required></label><button>Log ind</button></form></section><section id="dashboard" hidden><div class="card controls"><label>Status<select id="statusFilter"><option value="all">Alle</option><option value="junior">Juniorer</option><option value="senior">Seniorer</option></select></label><label>Gruppe<select id="groupFilter"><option value="all">Alle grupper</option></select></label><label>Søg<input id="search" type="search" placeholder="Søg navn eller gruppe"></label><button type="button" id="refresh">Opdater</button></div><section class="card"><div class="row"><p id="count"></p><p id="selectedCount">0 valgt</p></div><div class="row"><button type="button" id="clear">Ryd markering</button><button type="button" id="copy">Kopiér e-mails</button><button type="button" id="csv">Eksportér CSV</button></div><div class="scroll"><table><thead><tr><th><input type="checkbox" id="allVisible" aria-label="Vælg alle viste"></th><th>Atlet</th><th>Gruppe</th><th>Status</th><th>Første seniorår</th><th>År til senior</th><th>E-mail</th><th>Telefon</th><th>Person-ID</th></tr></thead><tbody id="rows"></tbody></table></div></section></section><p id="status" role="status" aria-live="polite"></p></main><script type="module" src="coach.js"></script><script type="module" src="navigation.js"></script></body></html>
+<!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Team Pistol · Atletoversigt</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="coach.css"><link rel="stylesheet" href="navigation.css"></head><body><header class="site-header"><a class="site-brand" href="dashboard.html">performio</a></header><main><h1>Atletoversigt</h1><section class="card" id="login" hidden><form id="loginForm"><label>E-mail<input id="email" type="email" required></label><label>Adgangskode<input id="password" type="password" required></label><button>Log ind</button></form></section><section id="dashboard" hidden><details class="card" id="qualificationPanel" hidden>
+  <summary>Udtagelseskrav</summary>
+  <div class="qualification-context">
+    <label>Gruppe<select id="qualificationGroup"></select></label>
+    <label>Disciplin<select id="qualificationDiscipline"></select></label>
+    <label>Klasse<select id="qualificationClass">
+      <option value="dame">Dame</option><option value="herre">Herre</option>
+      <option value="dame_junior">Dame Junior</option><option value="herre_junior">Herre Junior</option>
+      <option value="all">Alle klasser</option>
+    </select></label>
+    <label>Sæson<input id="qualificationSeason" type="number" min="2000" max="2100" step="1" required></label>
+  </div>
+  <form id="qualificationForm">
+    <div class="qualification-context">
+      <label>Krav<select id="qualificationTarget"></select></label>
+      <label>Navn på krav<input id="qualificationName" maxlength="100" required></label>
+      <label>Point<input id="qualificationPoints" type="number" min="0" step="0.1" required></label>
+    </div>
+    <button id="qualificationSave">Gem krav</button>
+    <span id="qualificationCopy" hidden>
+      <button id="qualificationCopyEM" class="secondary" type="button">Kopiér fælles EM-krav</button>
+      <button id="qualificationCopyVM" class="secondary" type="button">Kopiér fælles VM-krav</button>
+    </span>
+  </form>
+  <p id="qualificationStatus" role="status"></p>
+</details><div class="card controls"><label>Status<select id="statusFilter"><option value="all">Alle</option><option value="junior">Juniorer</option><option value="senior">Seniorer</option></select></label><label>Gruppe<select id="groupFilter"><option value="all">Alle grupper</option></select></label><label>Søg<input id="search" type="search" placeholder="Søg navn eller gruppe"></label><button type="button" id="refresh">Opdater</button></div><section class="card"><div class="row"><p id="count"></p><p id="selectedCount">0 valgt</p></div><div class="row"><button type="button" id="clear">Ryd markering</button><button type="button" id="copy">Kopiér e-mails</button><button type="button" id="csv">Eksportér CSV</button></div><div class="scroll"><table><thead><tr><th><input type="checkbox" id="allVisible" aria-label="Vælg alle viste"></th><th>Atlet</th><th>Gruppe</th><th>Status</th><th>Første seniorår</th><th>År til senior</th><th>E-mail</th><th>Telefon</th><th>Person-ID</th></tr></thead><tbody id="rows"></tbody></table></div></section></section><p id="status" role="status" aria-live="polite"></p></main><script type="module" src="coach.js"></script><script type="module" src="navigation.js"></script></body></html>

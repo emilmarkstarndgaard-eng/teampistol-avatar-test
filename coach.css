@@ -1,1 +1,10 @@
 .controls{display:flex;flex-wrap:wrap;gap:15px;align-items:end}.controls label{flex:1 1 170px}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:900px}td,th{padding:10px;border-bottom:1px solid #dce6ed;text-align:left}td button{padding:5px 8px;font-size:12px}td small{font-size:11px}th input,td input{width:auto}
+
+#qualificationPanel summary { cursor: pointer; font-size: 1.15rem; font-weight: 750; }
+.qualification-context {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 0 12px;
+}
+#qualificationPanel form { border-top: 1px solid #d5e0e9; margin-top: 8px; }
+#qualificationStatus:empty { display: none; }

@@ -97,3 +97,10 @@ button:disabled{opacity:.55;cursor:not-allowed}
   font-size: 1.35rem;
   font-variant-numeric: tabular-nums;
 }
+
+.qualification-options { margin: 8px 0 12px; }
+.qualification-options summary { cursor: pointer; font-weight: 650; }
+#chartQualificationSeason { max-width: 120px; }
+#groupQualificationChoices { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+#groupQualificationChoices label { margin: 0; }
+#qualificationChartStatus:empty { display: none; }
