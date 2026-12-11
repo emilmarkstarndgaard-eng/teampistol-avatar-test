@@ -4,7 +4,8 @@ const $=id=>document.getElementById(id);
 const setStatus=s=>$('status').textContent=s;
 const uuidRx=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let user,person,photoUrl;
-function showTab(id){document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==id);document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===id)));setStatus('');}
+let competitionSetup = null;
+function showTab(id){if(competitionSetup?.required)id='identity';document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==id);document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===id)));setStatus('');}
 function cell(row,value){const td=document.createElement('td');td.textContent=value??'';row.append(td);}
 function checks(id,items,selected){$(id).replaceChildren();for(const item of items){const label=document.createElement('label');label.className='check';const box=document.createElement('input');box.type='checkbox';box.value=item.id;box.checked=selected.includes(item.id);label.append(box,document.createTextNode(item.name));$(id).append(label);}}
 function renderDisciplinePicker(disciplines, selectedCodes) {
@@ -95,7 +96,46 @@ async function loadProfile(){const {data:p,error}=await db.from('people').select
 }
 async function call(fn,args){const {error}=await db.rpc(fn,args);if(error)throw error;}
 function wireForm(id,handler){$(id).addEventListener('submit',async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{await handler();setStatus('Ændringer gemt i testprojektet.');}catch(err){setStatus('Kunne ikke gemme: '+err.message);}finally{button.disabled=false;}});}
-wireForm('identityForm',async()=>{await call('update_my_identity',{p_full_name:$('fullName').value.trim(),p_birth_date:$('birthDate').value||null});await loadProfile();});
+async function loadProfileSetup() {
+  const { data, error } = await db.rpc('my_profile_setup');
+  if (error) throw error;
+  competitionSetup = data?.[0] ?? null;
+  const required = Boolean(competitionSetup?.required);
+  const showCategory = required || Boolean(competitionSetup?.confirmed);
+  $('identityHeading').textContent = required ? 'Færdiggør din profil' : 'Mine oplysninger';
+  $('profileSetupIntro').hidden = !required;
+  $('tabs').hidden = required;
+  $('contactForm').hidden = required;
+  $('competitionProfileFields').hidden = !showCategory;
+  $('competitionCategory').value = competitionSetup?.category || '';
+  $('competitionCategory').required = showCategory;
+  $('birthDate').required = showCategory;
+  $('birthDate').max = new Date().toLocaleDateString('sv-SE', { timeZone:'Europe/Copenhagen' });
+  $('confirmProfileNameWrap').hidden = !required;
+  $('confirmProfileName').required = required;
+  $('confirmProfileName').checked = false;
+  $('saveIdentity').textContent = required ? 'Bekræft profil' : showCategory ? 'Gem oplysninger' : 'Gem navn og fødselsdato';
+}
+
+$('fullName').addEventListener('input', () => { $('confirmProfileName').checked = false; });
+wireForm('identityForm', async () => {
+  const wasRequired = competitionSetup?.required;
+  const identity = { p_full_name:$('fullName').value.trim(), p_birth_date:$('birthDate').value || null };
+  if (wasRequired || competitionSetup?.confirmed) {
+    await call('save_competition_profile', {
+      ...identity, p_category:$('competitionCategory').value,
+      p_confirm_name:$('confirmProfileName').checked
+    });
+  } else {
+    await call('update_my_identity', identity);
+  }
+  if (wasRequired && new URLSearchParams(location.search).has('setup')) {
+    location.replace('dashboard.html');
+    return;
+  }
+  await loadProfileSetup();
+  await loadProfile();
+});
 wireForm('contactForm',async()=>{const payload={person_id:person.id,email:$('contactEmail').value.trim()||null,phone:$('phone').value.trim()||null,address_line1:$('address').value.trim()||null,postal_code:$('postcode').value.trim()||null,city:$('city').value.trim()||null};const {error}=await db.from('person_contacts').upsert(payload,{onConflict:'person_id'});if(error)throw error;});
 wireForm('disciplineForm',async()=>{await call('set_my_disciplines',{p_codes:[...$('disciplines').querySelectorAll('input:checked')].map(x=>x.value)});});
 wireForm('clubForm',async()=>{const ids=[...$('clubs').querySelectorAll('input:checked')].map(x=>x.value),primary=$('primaryClub').value||null;if(primary&&!ids.includes(primary))throw Error('Vælg også den primære klub på listen.');await call('set_my_clubs',{p_club_ids:ids,p_primary:primary});});
@@ -115,7 +155,7 @@ $('copyProfilePersonId').onclick = async () => {
     setStatus('Person-id er markeret og kan kopieres.');
   }
 };
-async function display(u){user=u;person=null;$('profilePersonIdentity').hidden=true;$('profilePersonId').value='';$('login').hidden=!!u;$('workspace').hidden=!u;setStatus('');if(!u)return;try{await loadProfile();showTab('identity');}catch(err){setStatus('Kunne ikke indlæse profilen: '+err.message);}}
+async function display(u){user=u;person=null;competitionSetup=null;$('profilePersonIdentity').hidden=true;$('profilePersonId').value='';$('login').hidden=!!u;$('workspace').hidden=true;setStatus('');if(!u)return;try{await loadProfileSetup();await loadProfile();$('workspace').hidden=false;showTab('identity');}catch(err){setStatus('Kunne ikke indlæse profilen: '+err.message);}}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;$('password').value='';await display(data.user);}catch(err){setStatus('Login mislykkedes: '+err.message);}finally{button.disabled=false;}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab);});
 async function start(){if(SUPABASE_URL.includes('DIT_TESTPROJEKT')||SUPABASE_ANON_KEY.includes('DIN_PUBLISHABLE')){setStatus('Udfyld config.js med testprojektets URL og publishable key.');return;}const {data:{user:u}}=await sb.auth.getUser();await display(u);}

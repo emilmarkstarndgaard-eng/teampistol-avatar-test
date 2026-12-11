@@ -93,12 +93,12 @@ async function loadSelected(){
   if(!selectedPersonId)throw Error('Der er ikke valgt en skytte.');
   await loadDisciplines();
   const code=selectedDiscipline;
-  const [classRows,resultRows,segmentRows]=await Promise.all([
-    q(db.from('person_shooter_classes').select('shooter_class').eq('person_id',selectedPersonId).limit(1)).catch(()=>[]),
+  const [resolvedClass,resultRows,segmentRows]=await Promise.all([
+    q(db.rpc('statistics_shooter_class', {p_person_id:selectedPersonId})).catch(()=>null),
     q(db.from('results').select('id,athlete_person_id,discipline_code,shot_date,shot_time,kind,at_home,duration_minutes,note,status,created_at').eq('athlete_person_id',selectedPersonId).eq('discipline_code',code).eq('status','final').order('shot_date').order('shot_time')),
     q(db.from('discipline_segments').select('id,discipline_code,segment_order,name,series_count,shots_per_series,time_limit_seconds,max_series_score,score_step').eq('discipline_code',code).order('segment_order'))
   ]);
-  shooterClass=classRows?.[0]?.shooter_class||null;segments=segmentRows||[];
+  shooterClass=resolvedClass||null;segments=segmentRows||[];
   if(!segments.length)throw Error(`Disciplinen ${code} mangler serieopsætning i databasen.`);
   const ids=(resultRows||[]).map(r=>r.id);
   let rows=[];
