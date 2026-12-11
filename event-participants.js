@@ -1,5 +1,5 @@
-import {$,rpc,init,elem,say,coachGroups,eventDetail,setupAccount} from './shared.js';
-init('Deltagere','events.html');setupAccount();
+import {$,rpc,init,elem,say,coachGroups,eventDetail} from './shared.js';
+init('Deltagere','events.html');
 const statusName=s=>({registered:'Tilmeldt',selected:'Udtaget',waitlisted:'Venteliste',cancelled:'Afmeldt'}[s]||s||'Ukendt');
 const day=d=>new Date(d+'T12:00:00Z').toLocaleDateString('da-DK',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
 const clock=t=>t?String(t).slice(0,5):'Tid ikke fastlagt';

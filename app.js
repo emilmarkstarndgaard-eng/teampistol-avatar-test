@@ -1,9 +1,9 @@
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import {sb, db} from './shared.js';
 import {SUPABASE_URL,SUPABASE_ANON_KEY} from './config.js';
 const $=id=>document.getElementById(id);
 const setStatus=s=>$('status').textContent=s;
 const uuidRx=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-let sb,db,user,person,photoUrl;
+let user,person,photoUrl;
 function showTab(id){document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==id);document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===id)));setStatus('');}
 function cell(row,value){const td=document.createElement('td');td.textContent=value??'';row.append(td);}
 function checks(id,items,selected){$(id).replaceChildren();for(const item of items){const label=document.createElement('label');label.className='check';const box=document.createElement('input');box.type='checkbox';box.value=item.id;box.checked=selected.includes(item.id);label.append(box,document.createTextNode(item.name));$(id).append(label);}}
@@ -45,9 +45,8 @@ $('copyProfilePersonId').onclick = async () => {
     setStatus('Person-id er markeret og kan kopieres.');
   }
 };
-async function display(u){user=u;person=null;$('profilePersonIdentity').hidden=true;$('profilePersonId').value='';$('login').hidden=!!u;$('workspace').hidden=!u;$('logout').hidden=!u;setStatus('');if(!u)return;try{await loadProfile();showTab('identity');}catch(err){setStatus('Kunne ikke indlæse profilen: '+err.message);}}
+async function display(u){user=u;person=null;$('profilePersonIdentity').hidden=true;$('profilePersonId').value='';$('login').hidden=!!u;$('workspace').hidden=!u;setStatus('');if(!u)return;try{await loadProfile();showTab('identity');}catch(err){setStatus('Kunne ikke indlæse profilen: '+err.message);}}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;$('password').value='';await display(data.user);}catch(err){setStatus('Login mislykkedes: '+err.message);}finally{button.disabled=false;}});
-$('logout').addEventListener('click',async()=>{await sb.auth.signOut();if(photoUrl)URL.revokeObjectURL(photoUrl);$('avatar').hidden=true;await display(null);});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab);});
-async function start(){if(SUPABASE_URL.includes('DIT_TESTPROJEKT')||SUPABASE_ANON_KEY.includes('DIN_PUBLISHABLE')){setStatus('Udfyld config.js med testprojektets URL og publishable key.');return;}sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);db=sb.schema('tp_next');const {data:{user:u}}=await sb.auth.getUser();await display(u);}
+async function start(){if(SUPABASE_URL.includes('DIT_TESTPROJEKT')||SUPABASE_ANON_KEY.includes('DIN_PUBLISHABLE')){setStatus('Udfyld config.js med testprojektets URL og publishable key.');return;}const {data:{user:u}}=await sb.auth.getUser();await display(u);}
 start().catch(err=>setStatus('Startfejl: '+err.message));

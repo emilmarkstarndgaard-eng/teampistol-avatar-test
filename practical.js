@@ -1,7 +1,5 @@
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import {SUPABASE_URL,SUPABASE_ANON_KEY} from './config.js';
+import {sb, db} from './shared.js';
 const $=id=>document.getElementById(id);
-const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY),db=sb.schema('tp_next');
 let events=[],coachGroups=new Set(),user=null;
 const msg=s=>$('message').textContent=s;
 async function query(p){const {data,error}=await p;if(error)throw error;return data;}
@@ -13,5 +11,4 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.
 $('infoForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const ev=events.find(x=>x.id===$('event').value);if(!ev||!coachGroups.has(ev.group_id))throw Error('Ingen træneradgang.');await rpc('save_event_information',{p_event_id:ev.id,p_category:$('category').value,p_title:$('title').value.trim(),p_details:$('details').value.trim()||null,p_visible_to:$('visibility').value});$('infoForm').reset();await loadInfo();msg('Information gemt.');}catch(err){msg(err.message);}finally{b.disabled=false;}});
 $('event').addEventListener('change',()=>loadInfo().catch(err=>msg(err.message)));
 $('reload').addEventListener('click',()=>loadEvents().catch(err=>msg(err.message)));
-$('logout').addEventListener('click',async()=>{await sb.auth.signOut();await display(null);});
 (async()=>{try{const {data:{user:u}}=await sb.auth.getUser();await display(u);}catch(err){msg(err.message);}})();

@@ -1,7 +1,6 @@
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import {SUPABASE_URL,SUPABASE_ANON_KEY} from './config.js';
+import {sb, db} from './shared.js';
+import {SUPABASE_URL} from './config.js';
 const $=id=>document.getElementById(id);
-const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY),db=sb.schema('tp_next');
 let agreements=[],selected=null,latest=null,canEdit=false;
 const msg=s=>$('message').textContent=s;
 const fields={long_term_goals:'long',short_term_goals:'short',technical_focus:'technical',training_volume:'volume',agreements:'actions',evaluation:'evaluation',goal_status:'goalStatus',review_date:'review'};
@@ -35,7 +34,6 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();const button=$(
 $('approve').addEventListener('click',async()=>{await guarded($('approve'),async()=>{if(!latest||!canEdit)throw Error('Ingen godkendelsesadgang');await rpc('approve_agreement_version',{p_version_id:latest});await loadList();msg('Din godkendelse er registreret for den seneste version.');});});
 $('agreement').addEventListener('change',()=>loadSelected().catch(e=>msg(e.message)));
 $('reload').addEventListener('click',()=>loadList().catch(e=>msg(e.message)));
-async function display(){const {data:{user}}=await sb.auth.getUser();$('login').hidden=!!user;$('workspace').hidden=!user;$('logout').hidden=!user;if(user)await loadList(false);}
+async function display(){const {data:{user}}=await sb.auth.getUser();$('login').hidden=!!user;$('workspace').hidden=!user;if(user)await loadList(false);}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;$('password').value='';await display();}catch(e){msg('Login mislykkedes: '+e.message);}finally{b.disabled=false;}});
-$('logout').addEventListener('click',async()=>{await sb.auth.signOut();agreements=[];selected=null;latest=null;await display();msg('Logget ud.');});
 if(SUPABASE_URL.includes('DIT_TESTPROJEKT'))msg('Konfigurer testprojektets URL i config.js.');else display().catch(e=>msg('Kunne ikke indlæse aftaler: '+e.message));

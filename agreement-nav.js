@@ -1,3 +1,0 @@
-import {sb,setupAccount} from './shared.js';
-const header=document.querySelector('header');if(header){const strong=header.querySelector('strong');if(strong){const a=document.createElement('a');a.href='dashboard.html';a.className='brand';a.textContent='Team Pistol';strong.replaceWith(a);}const nav=document.createElement('nav');for(const [text,href] of [['Forside','dashboard.html'],['Min profil','index.html'],['Atletaftaler','agreements.html'],['Aktiviteter','events.html'],['Notifikationer','notifications.html']]){const a=document.createElement('a');a.href=href;a.textContent=text;if(href==='agreements.html')a.setAttribute('aria-current','page');nav.append(a);}header.append(nav);}
-sb.auth.getUser().then(({data:{user}})=>{if(user)setupAccount(user);});

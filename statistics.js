@@ -1,4 +1,4 @@
-import { $, sb, db, q, init, setupAccount, elem, say, person } from './shared.js';
+import { $, sb, db, q, init, elem, say, person } from './shared.js';
 
 init('Statistik','statistics.html');
 
@@ -226,7 +226,7 @@ async function start(){
   const {data:{user}}=await sb.auth.getUser();
   $id('login').hidden=!!user;$id('statistics').hidden=!user;
   if(!user)return;
-  setupAccount(user);currentPerson=await person();await loadRoster();await loadSelected();
+  currentPerson=await person();await loadRoster();await loadSelected();
 }
 $id('loginForm').addEventListener('submit',async e=>{e.preventDefault();try{const {error}=await sb.auth.signInWithPassword({email:$id('email').value.trim(),password:$id('password').value});if(error)throw error;await start();}catch(err){say(err.message);}});
 $id('athletePicker').addEventListener('change',async e=>{selectedPersonId=e.target.value;try{selectedDiscipline=null;await loadSelected();}catch(err){say('Statistik kunne ikke hentes: '+err.message);}});

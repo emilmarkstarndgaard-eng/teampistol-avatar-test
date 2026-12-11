@@ -1,5 +1,5 @@
-import {$,db,q,rpc,init,eventDetail,coachGroups,elem,button,date,say,setupAccount} from './shared.js';
-init('Aktivitetspas','events.html');setupAccount();
+import {$,db,q,rpc,init,eventDetail,coachGroups,elem,button,date,say} from './shared.js';
+init('Aktivitetspas','events.html');
 let event=null,coach=false,chosen=new Set();
 const fullDate=s=>new Intl.DateTimeFormat('da-DK',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Copenhagen'}).format(new Date(s+'T12:00:00Z'));
 const time=s=>s?String(s).slice(0,5).replace(':','.'):'Tid ikke fastlagt';

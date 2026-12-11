@@ -1,7 +1,7 @@
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import {sb} from './shared.js';
 import {SUPABASE_URL,SUPABASE_ANON_KEY} from './config.js';
 const $=id=>document.getElementById(id);
-let sb=null,user=null,notifications=[];
+let user=null,notifications=[];
 const status=s=>$('status').textContent=s;
 async function rpc(fn,args={}){const {data,error}=await sb.schema('tp_next').rpc(fn,args);if(error)throw error;return data;}
 function render(){const unread=notifications.filter(n=>!n.read_at).length;$('unread').textContent=unread?`(${unread} ulæste)`:'(ingen ulæste)';const root=$('items');root.replaceChildren();const list=notifications.filter(n=>!$('onlyUnread').checked||!n.read_at);if(!list.length){const p=document.createElement('p');p.textContent='Ingen beskeder at vise.';root.append(p);return;}
@@ -11,6 +11,5 @@ async function display(u){user=u;$('login').hidden=!!u;$('inbox').hidden=!u;noti
 $('onlyUnread').addEventListener('change',render);
 $('refresh').addEventListener('click',async()=>{try{await refresh();status('Beskeder opdateret.');}catch(e){status('Fejl: '+e.message);}});
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;$('password').value='';await display(data.user);}catch(err){status('Login fejlede: '+err.message);}finally{button.disabled=false;}});
-$('logout').addEventListener('click',async()=>{await sb.auth.signOut();await display(null);});
-async function start(){if(SUPABASE_URL.includes('DIT_TESTPROJEKT')||SUPABASE_ANON_KEY.includes('DIN_PUBLISHABLE')){status('Indsæt testprojektets URL og publishable key i config.js.');return;}sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);const {data:{user:u}}=await sb.auth.getUser();await display(u);}
+async function start(){if(SUPABASE_URL.includes('DIT_TESTPROJEKT')||SUPABASE_ANON_KEY.includes('DIN_PUBLISHABLE')){status('Indsæt testprojektets URL og publishable key i config.js.');return;}const {data:{user:u}}=await sb.auth.getUser();await display(u);}
 start().catch(e=>status('Startfejl: '+e.message));
