@@ -6,6 +6,5 @@ async function init(){const {data:{user}}=await sb.auth.getUser();if(!user)retur
  const active=new Set(members.filter(m=>m.status==='active').map(m=>m.group_id));
  const coach=roles.some(r=>active.has(r.group_id)&&['coach','group_admin'].includes(r.role));
  $('profileHeading').textContent=coach?'Min trænerprofil':'Min atletprofil';
- const table=$('accessTable');if(table){const update=()=>{const rows=$('accessRows');table.hidden=!rows||rows.children.length===0;};new MutationObserver(update).observe($('accessRows'),{childList:true});update();}
 }
 init().catch(console.error);
