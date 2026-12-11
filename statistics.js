@@ -2,12 +2,6 @@ import { $, sb, db, q, init, elem, say, person } from './shared.js';
 
 init('Statistik','statistics.html');
 
-const limits={
-  dame:{EM:[573,570,565],VM:[578,576,572]},
-  herre:{EM:[580,578,573],VM:[581,579,577]},
-  dame_junior:{EM:[564,560,556],VM:[573,568,563]},
-  herre_junior:{EM:[569,565,561],VM:[575,572,566]}
-};
 const classLabels={dame:'Dame',herre:'Herre',dame_junior:'Dame Junior',herre_junior:'Herre Junior'};
 const colors=['#c83d42','#259b63','#273746'];
 const $id=id=>$(id);
@@ -15,6 +9,70 @@ const fmt=v=>v==null||!Number.isFinite(Number(v))?'–':Number(v).toLocaleString
 const avg=a=>a.length?a.reduce((s,v)=>s+Number(v),0)/a.length:null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let currentPerson=null,selectedPersonId=null,selectedDiscipline=null,roster=[],disciplines=[],segments=[],results=[],shooterClass=null,editingResult=null,correctionMode=false;
+
+let qualificationTargets = [];
+let statisticsRequest = 0;
+let loadedDiscipline = null;
+let qualificationRequest = 0;
+const selectedTargets = new Set();
+const competitionSeason = $id('chartQualificationSeason');
+competitionSeason.value = new Date().toLocaleDateString('da-DK', {year:'numeric',timeZone:'Europe/Copenhagen'});
+
+function renderQualificationChoices() {
+  const local = qualificationTargets.filter(row => row.group_name);
+  const choices = $id('groupQualificationChoices');
+  choices.replaceChildren();
+  for (const row of local) {
+    const label = elem('label');
+    const check = elem('input');
+    check.type = 'checkbox';
+    check.checked = selectedTargets.has(row.id);
+    check.onchange = () => {
+      if (check.checked) selectedTargets.add(row.id);
+      else selectedTargets.delete(row.id);
+      drawChart(activeRows().map(resultTotal));
+    };
+    label.append(check, document.createTextNode(' ' + row.group_name + ' · ' + row.name));
+    choices.append(label);
+  }
+  for (const [competition,id] of [['EM','showEM'],['VM','showVM']]) {
+    const available = qualificationTargets.some(row => row.reference_competition === competition);
+    $id(id).closest('label').hidden = !available;
+  }
+}
+
+async function refreshQualifications() {
+  const personId = selectedPersonId, code = selectedDiscipline;
+  const season = competitionSeason.valueAsNumber;
+  const request = ++qualificationRequest;
+  qualificationTargets = [];
+  renderQualificationChoices();
+  if (!code || !personId || code !== loadedDiscipline) return;
+  if (!Number.isInteger(season) || season < 2000 || season > 2100) {
+    $id('qualificationChartStatus').textContent = 'Vælg en gyldig sæson.';
+    drawChart(activeRows().map(resultTotal));
+    return;
+  }
+  try {
+    const [category, rows] = await Promise.all([
+      q(db.rpc('statistics_shooter_class', {p_person_id:personId,p_date:season + '-01-01'})),
+      q(db.rpc('statistics_qualification_targets', {p_person_id:personId,p_code:code,p_season:season}))
+    ]);
+    if (request !== qualificationRequest || code !== selectedDiscipline || personId !== selectedPersonId) return;
+    shooterClass = category;
+    qualificationTargets = rows || [];
+    $id('qualificationChartStatus').textContent = qualificationTargets.length ? '' :
+      category ? 'Ingen krav for den valgte disciplin, klasse og sæson.' :
+        'Ingen klasse registreret for den valgte sæson.';
+    renderQualificationChoices();
+    render();
+  } catch (error) {
+    if (request !== qualificationRequest) return;
+    $id('qualificationChartStatus').textContent = 'Udtagelseskrav kunne ikke hentes.';
+    drawChart(activeRows().map(resultTotal));
+  }
+}
+competitionSeason.addEventListener('change', refreshQualifications);
 
 function pair(root,label,value){const d=elem('div',null,'pair');d.append(elem('span',label),elem('b',value));root.append(d);}
 function setStatus(message){say(message||'');}
@@ -80,40 +138,53 @@ function disciplineLabel(d) {
     ? `${d.name} · ${d.group_name} · v${d.format_version}${d.active ? '' : ' (historik)'}`
     : d.name;
 }
-async function loadDisciplines(){
-  disciplines = await q(db.rpc('statistics_discipline_catalog', { p_athlete: selectedPersonId })) || [];
+async function loadDisciplines(personId, request){
+  const catalog = await q(db.rpc('statistics_discipline_catalog', { p_athlete: personId })) || [];
+  if (request !== statisticsRequest) return false;
+  disciplines = catalog;
   const select = $id('disciplinePicker');
   select.replaceChildren(...disciplines.map(d => new Option(disciplineLabel(d), d.code)));
   if (!disciplines.some(d => d.code === selectedDiscipline)) selectedDiscipline = disciplines[0]?.code || null;
   select.value = selectedDiscipline;
   if (!selectedDiscipline) throw Error('Der er ikke valgt nogen discipliner under Min profil.');
+  return true;
 }
 async function loadSelected(){
+  const request = ++statisticsRequest;
+  const personId = selectedPersonId;
+  ++qualificationRequest;
+  loadedDiscipline = null;
+  qualificationTargets = [];
+  renderQualificationChoices();
+  drawChart([]);
   $id('newResult').disabled = true;
-  if(!selectedPersonId)throw Error('Der er ikke valgt en skytte.');
-  await loadDisciplines();
+  if(!personId)throw Error('Der er ikke valgt en skytte.');
+  if (!await loadDisciplines(personId, request)) return;
   const code=selectedDiscipline;
-  const [resolvedClass,resultRows,segmentRows]=await Promise.all([
-    q(db.rpc('statistics_shooter_class', {p_person_id:selectedPersonId})).catch(()=>null),
-    q(db.from('results').select('id,athlete_person_id,discipline_code,shot_date,shot_time,kind,at_home,duration_minutes,note,status,created_at').eq('athlete_person_id',selectedPersonId).eq('discipline_code',code).eq('status','final').order('shot_date').order('shot_time')),
+  const [resultRows,segmentRows]=await Promise.all([
+    q(db.from('results').select('id,athlete_person_id,discipline_code,shot_date,shot_time,kind,at_home,duration_minutes,note,status,created_at').eq('athlete_person_id',personId).eq('discipline_code',code).eq('status','final').order('shot_date').order('shot_time')),
     q(db.from('discipline_segments').select('id,discipline_code,segment_order,name,series_count,shots_per_series,time_limit_seconds,max_series_score,score_step').eq('discipline_code',code).order('segment_order'))
   ]);
-  shooterClass=resolvedClass||null;segments=segmentRows||[];
-  if(!segments.length)throw Error(`Disciplinen ${code} mangler serieopsætning i databasen.`);
+  if(request !== statisticsRequest) return;
+  if(!segmentRows?.length)throw Error(`Disciplinen ${code} mangler serieopsætning i databasen.`);
   const ids=(resultRows||[]).map(r=>r.id);
   let rows=[];
   if(ids.length)rows=await q(db.from('result_series').select('result_id,segment_id,series_number,score').in('result_id',ids).order('segment_id').order('series_number'));
+  if(request !== statisticsRequest) return;
+  loadedDiscipline = code;
+  shooterClass = null;
+  segments = segmentRows;
   const byResult=new Map();
   for(const s of rows){if(!byResult.has(s.result_id))byResult.set(s.result_id,[]);byResult.get(s.result_id).push(s);}
   results=(resultRows||[]).map(r=>({...r,series:(byResult.get(r.id)||[]).sort((a,b)=>a.segment_id-b.segment_id||a.series_number-b.series_number)}));
   render();
   $id('newResult').disabled = !disciplines.find(d => d.code === selectedDiscipline)?.can_record;
+  await refreshQualifications();
 }
 function render(){
   const selected=activeRows(),totals=selected.map(resultTotal);
   $id('latest').textContent=fmt(totals.at(-1));$id('average').textContent=fmt(avg(totals));$id('recent').textContent=fmt(avg(totals.slice(-10)));$id('best').textContent=fmt(totals.length?Math.max(...totals):null);
   const discipline=disciplines.find(d=>d.code===selectedDiscipline);
-  for (const id of ['showEM','showVM']) $id(id).closest('label').hidden = Boolean(discipline?.group_id);
   $id('classInfo').textContent=`${(discipline && disciplineLabel(discipline))||selectedDiscipline||''} · ${shooterClass?(classLabels[shooterClass]||shooterClass):'Skydeklasse ikke registreret'}. ${isFifteen(selectedDiscipline)?'Femskudsserier vises omregnet til 10-skudsserier.':''}`;
   $id('chartCount').textContent=`Viser ${selected.length} af ${results.length} resultater i valgt periode.`;
   const seriesRoot=$id('seriesStats');seriesRoot.replaceChildren();
@@ -148,19 +219,28 @@ function drawChart(values){
   const canvas=$id('chart'),w=Math.max(320,canvas.clientWidth||320),h=300,dpr=window.devicePixelRatio||1;
   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
   const c=canvas.getContext('2d');c.scale(dpr,dpr);
-  const category=disciplines.find(d=>d.code===selectedDiscipline)?.group_id ? null : limits[shooterClass],lines=[];
-  for(const comp of ['EM','VM'])if($id(comp==='EM'?'showEM':'showVM').checked&&category){
-    category[comp].forEach((value,i)=>lines.push({comp,value,index:i}));
-  }
+  const lines = qualificationTargets.filter(row =>
+    row.reference_competition ? $id(row.reference_competition === 'EM' ? 'showEM' : 'showVM').checked
+      : selectedTargets.has(row.id)
+  ).map((row, index) => ({
+    ...row, value:Number(row.points),
+    label:row.group_name ? row.group_name + ' · ' + row.name : row.name,
+    color:colors[row.reference_rank ? [8,15,30].indexOf(row.reference_rank) : index % colors.length]
+  }));
   const legend=$id('legend');legend.replaceChildren();
-  for(const l of lines){const chip=elem('span',null,'chip'),swatch=elem('i');swatch.style.background=colors[l.index];chip.append(swatch,document.createTextNode(`${l.comp} · Top ${[8,15,30][l.index]}: ${l.value}`));legend.append(chip);}
+  for (const line of lines) {
+    const chip=elem('span',null,'chip'),swatch=elem('i');
+    swatch.style.background=line.color;
+    chip.append(swatch,document.createTextNode(line.label + ': ' + fmt(line.value)));
+    legend.append(chip);
+  }
   const plotted=[...values,...lines.map(x=>x.value)].filter(Number.isFinite);
   const lo=plotted.length?Math.min(...plotted)-5:0,hi=plotted.length?Math.max(...plotted)+10:100;
   const left=48,right=w-15,top=15,bottom=265,x=i=>left+(right-left)*i/Math.max(1,values.length-1),y=v=>bottom-(v-lo)*(bottom-top)/(hi-lo||1);
   c.font='12px system-ui';
   const step=Math.max(1,Math.ceil((hi-lo)/8/5)*5);
   for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){c.strokeStyle='#e6edf5';c.beginPath();c.moveTo(left,y(v));c.lineTo(right,y(v));c.stroke();c.fillStyle='#73849a';c.fillText(String(v),5,y(v)+4);}
-  for(const l of lines){c.save();c.lineWidth=2;c.strokeStyle=colors[l.index];c.setLineDash(l.comp==='VM'?[4,5]:[10,4]);c.beginPath();c.moveTo(left,y(l.value));c.lineTo(right,y(l.value));c.stroke();c.restore();}
+  for(const l of lines){c.save();c.lineWidth=2;c.strokeStyle=l.color;c.setLineDash(l.group_name?[3,3]:l.reference_competition==='VM'?[4,5]:[10,4]);c.beginPath();c.moveTo(left,y(l.value));c.lineTo(right,y(l.value));c.stroke();c.restore();}
   if(!values.length){c.fillStyle='#73849a';c.fillText('Ingen resultater i perioden',left+15,150);return;}
   c.strokeStyle='#326cda';c.lineWidth=2;c.beginPath();values.forEach((v,i)=>i?c.lineTo(x(i),y(v)):c.moveTo(x(i),y(v)));c.stroke();
   values.forEach((v,i)=>{c.fillStyle='#326cda';c.beginPath();c.arc(x(i),y(v),3,0,Math.PI*2);c.fill();});
