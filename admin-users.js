@@ -1,3 +1,4 @@
+import { setupGroupDisciplines } from './group-disciplines.js';
 import { sb, db, person as currentPerson } from './shared.js';
 
 const $ = (id) => document.getElementById(id);
@@ -621,6 +622,7 @@ async function start() {
       await setupAthleteLink().catch(error => notice(error.message, true));
     }
     await loadRoster();
+    setupGroupDisciplines(roster, notice).catch(error => notice(error.message, true));
     await loadCoachAthletes();
     if (capabilities.can_manage_organizations) {
       await loadPeople();
