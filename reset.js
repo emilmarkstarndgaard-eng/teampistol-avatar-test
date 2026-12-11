@@ -77,6 +77,11 @@ $('passwordForm').addEventListener('submit', async event => {
     if (error) throw error;
 
     recoverySessionReady = false;
+    clearTimeout(linkTimeout);
+    if (flowType === 'invite') {
+      location.replace('index.html?setup=1');
+      return;
+    }
 
     $('passwordForm').hidden = true;
     $('intro').textContent =
@@ -97,7 +102,7 @@ $('passwordForm').addEventListener('submit', async event => {
   }
 });
 
-setTimeout(() => {
+const linkTimeout = setTimeout(() => {
   if (!recoverySessionReady) {
     showError(
       'Linket er udløbet, allerede brugt eller ugyldigt. Gå tilbage til login og anmod om et nyt link.'

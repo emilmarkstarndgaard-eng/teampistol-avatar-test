@@ -1,4 +1,4 @@
-import { sb, elem } from './shared.js';
+import { sb, db, elem } from './shared.js';
 
 const pages = [
   ['Forside', 'dashboard.html'],
@@ -53,6 +53,25 @@ logout.addEventListener('click', async () => {
 account.append(profile, logout);
 header.append(nav, account, status);
 
+let checkedUser = null;
 sb.auth.onAuthStateChange((_event, session) => {
-  account.hidden = !session?.user;
+  const userId = session?.user?.id ?? null;
+  account.hidden = !userId;
+  if (!userId) {
+    checkedUser = null;
+    return;
+  }
+  if (page === 'index.html' || page === 'reset.html' || checkedUser === userId) return;
+  checkedUser = userId;
+  // Run the RPC outside Supabase's auth callback.
+  setTimeout(async () => {
+    try {
+      const { data, error } = await db.rpc('my_profile_setup');
+      if (error) throw error;
+      if (checkedUser === userId && data?.[0]?.required) location.replace('index.html?setup=1');
+    } catch (error) {
+      if (checkedUser === userId) checkedUser = null;
+      console.warn('Profilopsætning kunne ikke kontrolleres:', error.message);
+    }
+  }, 0);
 });
