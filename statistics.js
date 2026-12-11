@@ -75,24 +75,28 @@ async function loadRoster(){
   if(!roster.some(a=>a.id===selectedPersonId))selectedPersonId=currentPerson.id;
   select.value=selectedPersonId;
 }
+function disciplineLabel(d) {
+  return d.group_name
+    ? `${d.name} · ${d.group_name} · v${d.format_version}${d.active ? '' : ' (historik)'}`
+    : d.name;
+}
 async function loadDisciplines(){
-  const rows=await q(db.from('athlete_disciplines').select('discipline_code').eq('person_id',selectedPersonId));
-  const codes=[...new Set((rows||[]).map(r=>r.discipline_code))];
-  if(!codes.length){disciplines=[];selectedDiscipline=null;$id('disciplinePicker').replaceChildren();throw Error('Der er ikke valgt nogen discipliner under Min profil.');}
-  const defs=await q(db.from('disciplines').select('code,name,active').in('code',codes).eq('active',true).order('name'));
-  disciplines=defs||[];
-  const select=$id('disciplinePicker');select.replaceChildren(...disciplines.map(d=>new Option(d.name,d.code)));
-  if(!disciplines.some(d=>d.code===selectedDiscipline))selectedDiscipline=disciplines[0]?.code||null;
-  select.value=selectedDiscipline;
+  disciplines = await q(db.rpc('statistics_discipline_catalog', { p_athlete: selectedPersonId })) || [];
+  const select = $id('disciplinePicker');
+  select.replaceChildren(...disciplines.map(d => new Option(disciplineLabel(d), d.code)));
+  if (!disciplines.some(d => d.code === selectedDiscipline)) selectedDiscipline = disciplines[0]?.code || null;
+  select.value = selectedDiscipline;
+  if (!selectedDiscipline) throw Error('Der er ikke valgt nogen discipliner under Min profil.');
 }
 async function loadSelected(){
+  $id('newResult').disabled = true;
   if(!selectedPersonId)throw Error('Der er ikke valgt en skytte.');
   await loadDisciplines();
   const code=selectedDiscipline;
   const [classRows,resultRows,segmentRows]=await Promise.all([
     q(db.from('person_shooter_classes').select('shooter_class').eq('person_id',selectedPersonId).limit(1)).catch(()=>[]),
     q(db.from('results').select('id,athlete_person_id,discipline_code,shot_date,shot_time,kind,at_home,duration_minutes,note,status,created_at').eq('athlete_person_id',selectedPersonId).eq('discipline_code',code).eq('status','final').order('shot_date').order('shot_time')),
-    q(db.from('discipline_segments').select('id,discipline_code,segment_order,name,series_count,shots_per_series,time_limit_seconds').eq('discipline_code',code).order('segment_order'))
+    q(db.from('discipline_segments').select('id,discipline_code,segment_order,name,series_count,shots_per_series,time_limit_seconds,max_series_score,score_step').eq('discipline_code',code).order('segment_order'))
   ]);
   shooterClass=classRows?.[0]?.shooter_class||null;segments=segmentRows||[];
   if(!segments.length)throw Error(`Disciplinen ${code} mangler serieopsætning i databasen.`);
@@ -103,12 +107,14 @@ async function loadSelected(){
   for(const s of rows){if(!byResult.has(s.result_id))byResult.set(s.result_id,[]);byResult.get(s.result_id).push(s);}
   results=(resultRows||[]).map(r=>({...r,series:(byResult.get(r.id)||[]).sort((a,b)=>a.segment_id-b.segment_id||a.series_number-b.series_number)}));
   render();
+  $id('newResult').disabled = !disciplines.find(d => d.code === selectedDiscipline)?.can_record;
 }
 function render(){
   const selected=activeRows(),totals=selected.map(resultTotal);
   $id('latest').textContent=fmt(totals.at(-1));$id('average').textContent=fmt(avg(totals));$id('recent').textContent=fmt(avg(totals.slice(-10)));$id('best').textContent=fmt(totals.length?Math.max(...totals):null);
   const discipline=disciplines.find(d=>d.code===selectedDiscipline);
-  $id('classInfo').textContent=`${discipline?.name||selectedDiscipline||''} · ${shooterClass?(classLabels[shooterClass]||shooterClass):'Skydeklasse ikke registreret'}. ${isFifteen(selectedDiscipline)?'Femskudsserier vises omregnet til 10-skudsserier.':''}`;
+  for (const id of ['showEM','showVM']) $id(id).closest('label').hidden = Boolean(discipline?.group_id);
+  $id('classInfo').textContent=`${(discipline && disciplineLabel(discipline))||selectedDiscipline||''} · ${shooterClass?(classLabels[shooterClass]||shooterClass):'Skydeklasse ikke registreret'}. ${isFifteen(selectedDiscipline)?'Femskudsserier vises omregnet til 10-skudsserier.':''}`;
   $id('chartCount').textContent=`Viser ${selected.length} af ${results.length} resultater i valgt periode.`;
   const seriesRoot=$id('seriesStats');seriesRoot.replaceChildren();
   for(const seg of segments){for(let i=1;i<=seg.series_count;i++){
@@ -135,7 +141,7 @@ function drawChart(values){
   const canvas=$id('chart'),w=Math.max(320,canvas.clientWidth||320),h=300,dpr=window.devicePixelRatio||1;
   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
   const c=canvas.getContext('2d');c.scale(dpr,dpr);
-  const category=limits[shooterClass],lines=[];
+  const category=disciplines.find(d=>d.code===selectedDiscipline)?.group_id ? null : limits[shooterClass],lines=[];
   for(const comp of ['EM','VM'])if($id(comp==='EM'?'showEM':'showVM').checked&&category){
     category[comp].forEach((value,i)=>lines.push({comp,value,index:i}));
   }
@@ -157,6 +163,7 @@ function drawChart(values){
     c.strokeStyle='#119f92';c.lineWidth=3;c.beginPath();c.moveTo(x(0),y(b));c.lineTo(x(n-1),y(b+m*(n-1)));c.stroke();
   }
 }
+const maxSeriesScore = segment => Number(segment.max_series_score ?? segment.shots_per_series * 10);
 function buildSeriesInputs(existing=[]){
   const root=$id('seriesInputs');root.replaceChildren();
   for(const seg of segments){
@@ -164,7 +171,7 @@ function buildSeriesInputs(existing=[]){
     const grid=elem('div',null,'series-grid');
     for(let i=1;i<=seg.series_count;i++){
       const label=elem('label',`Serie ${i}`);
-      const input=elem('input');input.type='number';input.min='0';input.max=String(seg.shots_per_series*10);input.step='0.1';input.required=true;
+      const input=elem('input');input.type='number';input.min='0';input.max=String(maxSeriesScore(seg));input.step=String(seg.score_step ?? 0.1);input.required=true;
       input.dataset.segmentId=String(seg.id);input.dataset.seriesNumber=String(i);
       const old=existing.find(s=>s.segment_id===seg.id&&s.series_number===i);if(old)input.value=old.score;
       label.append(input);grid.append(label);
@@ -173,8 +180,10 @@ function buildSeriesInputs(existing=[]){
   }
 }
 function openNew(){
+  const discipline=disciplines.find(d=>d.code===selectedDiscipline);
+  if (!discipline?.can_record) return;
   editingResult=null;correctionMode=false;$id('resultForm').reset();$id('formError').textContent='';
-  $id('editTitle').textContent='Indberet resultat';$id('editorIntro').textContent=`${disciplines.find(d=>d.code===selectedDiscipline)?.name||selectedDiscipline}. Indtast de faktiske point pr. serie.`;
+  $id('editTitle').textContent='Indberet resultat';$id('editorIntro').textContent=`${disciplineLabel(discipline)}. Indtast de faktiske point pr. serie.`;
   $id('shot_date').value=dateToday();$id('correctionReasonWrap').hidden=true;buildSeriesInputs();
   $id('statistics').hidden=true;$id('editor').hidden=false;window.scrollTo(0,0);
 }
@@ -189,16 +198,13 @@ function openCorrection(result){
 }
 async function saveNewResult(){
   const payload={athlete_person_id:selectedPersonId,discipline_code:selectedDiscipline,shot_date:$id('shot_date').value,shot_time:normalizeTime($id('shot_time').value),kind:$id('kind').value,at_home:$id('home').checked,duration_minutes:$id('duration_minutes').value?Number($id('duration_minutes').value):null,note:$id('note').value.trim()||null,status:'draft'};
-  const created=await q(db.from('results').insert(payload).select('id').single());
-  const id=created.id;
   const values=[...$id('seriesInputs').querySelectorAll('input[data-segment-id]')].map(input=>{
     const segment=segments.find(s=>s.id===Number(input.dataset.segmentId));
     const score=Number(input.value);
-    if(!input.value.trim()||!Number.isFinite(score)||score<0||score>segment.shots_per_series*10)throw Error(`Kontrollér serie ${input.dataset.seriesNumber}.`);
-    return {result_id:id,segment_id:Number(input.dataset.segmentId),series_number:Number(input.dataset.seriesNumber),score};
+    if(!input.value.trim()||!Number.isFinite(score)||score<0||score>maxSeriesScore(segment))throw Error(`Kontrollér serie ${input.dataset.seriesNumber}.`);
+    return {segment_id:Number(input.dataset.segmentId),series_number:Number(input.dataset.seriesNumber),score};
   });
-  await q(db.from('result_series').insert(values));
-  await q(db.from('results').update({status:'final'}).eq('id',id));
+  await q(db.rpc('record_discipline_result', {p_result:payload,p_series:values}));
 }
 async function saveCorrections(){
   const reason=$id('correctionReason').value.trim();

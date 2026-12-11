@@ -16,7 +16,7 @@ function renderDisciplinePicker(disciplines, selectedCodes) {
   root.replaceChildren();
   search.value = '';
 
-  for (const {code, name} of disciplines) {
+  for (const {code, name, group_name, format_version} of disciplines) {
     const distance = name.match(/^(\d+)\s*m\b/i)?.[1];
     const group = distance ? Number(distance) : Infinity;
     if (!groups.has(group)) groups.set(group, []);
@@ -25,8 +25,9 @@ function renderDisciplinePicker(disciplines, selectedCodes) {
     check.type = 'checkbox';
     check.value = code;
     check.checked = selected.has(code);
-    label.append(check, document.createTextNode(name));
-    const item = {label, check, name, searchText: (name + ' ' + code).toLocaleLowerCase('da')};
+    const display = group_name ? `${name} · ${group_name} · v${format_version}` : name;
+    label.append(check, document.createTextNode(display));
+    const item = {label, check, name: display, searchText: (display + ' ' + code).toLocaleLowerCase('da')};
     groups.get(group).push(item);
     items.push(item);
   }
@@ -82,9 +83,9 @@ async function loadProfile(){const {data:p,error}=await db.from('people').select
  $('fullName').value=p.full_name||'';$('birthDate').value=p.date_of_birth||'';
  const contact=await one('person_contacts','person_id',p.id,'email,phone,address_line1,postal_code,city');
  $('contactEmail').value=contact?.email||'';$('phone').value=contact?.phone||'';$('address').value=contact?.address_line1||'';$('postcode').value=contact?.postal_code||'';$('city').value=contact?.city||'';
- const {data:ds,error:de}=await db.from('disciplines').select('code,name').eq('active',true).order('name');if(de)throw de;
+ const {data:ds,error:de}=await db.rpc('discipline_catalog');if(de)throw de;
  const {data:ad,error:ae}=await db.from('athlete_disciplines').select('discipline_code').eq('person_id',p.id);if(ae)throw ae;
- renderDisciplinePicker(ds || [], (ad || []).map(d => d.discipline_code));
+ renderDisciplinePicker((ds || []).filter(d => d.selectable), (ad || []).map(d => d.discipline_code));
  const {data:clubs,error:ce}=await db.from('clubs').select('id,name').eq('active',true).order('name');if(ce)throw ce;
  const {data:mine,error:me}=await db.from('person_clubs').select('club_id,is_primary').eq('person_id',p.id);if(me)throw me;
  checks('clubs',clubs||[],(mine||[]).map(x=>x.club_id));$('primaryClub').replaceChildren(new Option('Ingen primær klub',''));
