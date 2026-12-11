@@ -48,11 +48,38 @@ function renderQualificationChoices() {
   }
 }
 
+function showQualificationStatus(personId, category) {
+  const messages = [];
+  const profileLink = $id('qualificationProfileLink');
+  const self = personId === currentPerson?.id;
+  const noPrimaryCountry = nationalContext != null && !nationalContext.country_code;
+  profileLink.hidden = !self || !noPrimaryCountry;
+
+  if (noPrimaryCountry) {
+    messages.push(self
+      ? 'Du mangler en primær klub med registreret land for at se nationale krav.'
+      : 'Skytten mangler en primær klub med registreret land for at se nationale krav.');
+  }
+  if (!category) {
+    messages.push(self
+      ? 'Konkurrenceklassen mangler. Kontrollér fødselsdato og konkurrencekategori under Min profil.'
+      : 'Skyttens konkurrenceklasse er ikke registreret for sæsonen.');
+  }
+  if (!qualificationTargets.length && category) {
+    const discipline = disciplines.find(row => row.code === selectedDiscipline);
+    const selection = [discipline?.name, classLabels[category] || category,
+      competitionSeason.selectedOptions[0]?.textContent].filter(Boolean).join(' · ');
+    messages.push((noPrimaryCountry ? 'Ingen gruppekrav for ' : 'Ingen krav for ') + selection + '.');
+  }
+  $id('qualificationChartStatus').textContent = messages.join(' ');
+}
+
 async function refreshQualifications() {
   const personId = selectedPersonId, code = selectedDiscipline;
   const season = Number(competitionSeason.value);
   const request = ++qualificationRequest;
   qualificationTargets = [];
+  $id('qualificationProfileLink').hidden = true;
   renderQualificationChoices();
   if (!code || !personId || code !== loadedDiscipline) return;
   if (!Number.isInteger(season) || season < 2000 || season > 2100) {
@@ -68,10 +95,7 @@ async function refreshQualifications() {
     if (request !== qualificationRequest || code !== selectedDiscipline || personId !== selectedPersonId) return;
     shooterClass = category;
     qualificationTargets = rows || [];
-    $id('qualificationChartStatus').textContent = !nationalContext?.country_code && personId===currentPerson?.id
-      ? 'Vælg en primær klub med registreret land under Min profil for at se nationale krav.'
-      : qualificationTargets.length ? '' : category ? 'Ingen krav for den valgte disciplin, klasse og sæson.'
-        : 'Ingen klasse registreret for den valgte sæson.';
+    showQualificationStatus(personId, category);
     renderQualificationChoices();
     render();
   } catch (error) {
@@ -163,6 +187,8 @@ async function loadSelected(){
   ++qualificationRequest;
   loadedDiscipline = null;
   qualificationTargets = [];
+  $id('qualificationProfileLink').hidden = true;
+  $id('qualificationChartStatus').textContent = '';
   renderQualificationChoices();
   drawChart([]);
   $id('newResult').disabled = true;

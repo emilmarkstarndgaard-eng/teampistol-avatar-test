@@ -212,6 +212,7 @@ $('addGroupAdminForm')?.addEventListener('submit', async (event) => {
 });
 
 let roster = [];
+let qualificationGroupIds = new Set();
 const membershipLabels = {active:'Aktiv',paused:'På pause',left:'Udmeldt'};
 const roleLabels = {group_admin:'Gruppeadministrator',coach:'Træner',guest_coach:'Gæstetræner',athlete:'Skytte'};
 async function loadRoster(){
@@ -276,7 +277,22 @@ function installExistingPersonForm(){
 
  form.onsubmit=async e=>{e.preventDefault();const groupId=$('rosterGroup').value;if(!groupId||!person.value)return;if(!confirm('Tilføj personen til den valgte gruppe?'))return;b.disabled=true;try{const {error}=await db.rpc('admin_attach_group_person',{p_group_id:groupId,p_person_id:person.value,p_role:role.value});if(error)throw error;await loadRoster();notice('Personen er tilføjet.');}catch(e){notice(e.message,true);}finally{b.disabled=false;}};
 }
+function updateGroupQualificationLink() {
+ const groupId = $('rosterGroup').value;
+ const link = $('groupQualificationLink');
+ link.hidden = !qualificationGroupIds.has(groupId);
+ if (!link.hidden) link.href = 'coach.html?qualificationGroup=' + encodeURIComponent(groupId) + '#qualificationPanel';
+}
+
+async function loadGroupQualificationAccess() {
+ const {data,error} = await db.rpc('qualification_coach_groups');
+ if (error) throw error;
+ qualificationGroupIds = new Set((data || []).map(group => group.group_id));
+ updateGroupQualificationLink();
+}
+
 function renderRoster(){
+ updateGroupQualificationLink();
  const body=$('rosterRows'); body.replaceChildren();
  const rows=roster.filter(r=>r.group_id===$('rosterGroup').value && r.person_id);
  if(!rows.length)emptyRow(body,'Ingen medlemmer.');
@@ -626,6 +642,7 @@ async function start() {
       setupNationalAdmin(capabilities.can_manage_organizations, notice).catch(error => notice(error.message,true));
     }
     await loadRoster();
+    if (roster.length) loadGroupQualificationAccess().catch(error => notice(error.message,true));
     setupGroupDisciplines(roster, notice).catch(error => notice(error.message, true));
     await loadCoachAthletes();
     if (capabilities.can_manage_organizations) {

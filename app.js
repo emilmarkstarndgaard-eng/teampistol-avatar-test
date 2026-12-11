@@ -151,7 +151,7 @@ $('copyProfilePersonId').onclick = async () => {
     setStatus('Person-id er markeret og kan kopieres.');
   }
 };
-async function display(u){user=u;person=null;competitionSetup=null;$('profilePersonIdentity').hidden=true;$('profilePersonId').value='';$('login').hidden=!!u;$('workspace').hidden=true;setStatus('');if(!u)return;try{await loadProfileSetup();await loadProfile();$('workspace').hidden=false;showTab('identity');}catch(err){setStatus('Kunne ikke indlæse profilen: '+err.message);}}
+async function display(u){user=u;person=null;competitionSetup=null;$('profilePersonIdentity').hidden=true;$('profilePersonId').value='';$('login').hidden=!!u;$('workspace').hidden=true;setStatus('');if(!u)return;try{await loadProfileSetup();await loadProfile();$('workspace').hidden=false;showTab(location.hash === '#sport' ? 'sport' : 'identity');}catch(err){setStatus('Kunne ikke indlæse profilen: '+err.message);}}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;$('password').value='';await display(data.user);}catch(err){setStatus('Login mislykkedes: '+err.message);}finally{button.disabled=false;}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab);});
 async function start(){if(SUPABASE_URL.includes('DIT_TESTPROJEKT')||SUPABASE_ANON_KEY.includes('DIN_PUBLISHABLE')){setStatus('Udfyld config.js med testprojektets URL og publishable key.');return;}const {data:{user:u}}=await sb.auth.getUser();await display(u);}
