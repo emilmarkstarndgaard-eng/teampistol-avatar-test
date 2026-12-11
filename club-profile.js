@@ -20,24 +20,42 @@ export async function loadProfileClubs(personId, notice) {
   let timer;
 
   function render() {
-    const all = new Map([...selected,...found.map(row=>[row.id,row])]);
-    results.replaceChildren();
-    for (const [id,club] of all) {
-      const label = elem('label',null,'check');
-      const check = elem('input');
-      check.type = 'checkbox';
-      check.value = id;
-      check.checked = selected.has(id);
-      check.onchange = () => {
-        if (check.checked) selected.set(id,club);
-        else selected.delete(id);
-        if (!selected.has(selectedPrimary)) selectedPrimary = '';
-        renderPrimary();
+    const selection = $('selectedClubs');
+    selection.replaceChildren();
+    for (const [id,club] of selected) {
+      const row = elem('li');
+      const remove = elem('button','Fjern','secondary');
+      remove.type = 'button';
+      remove.setAttribute('aria-label','Fjern ' + club.name);
+      remove.onclick = () => {
+        selected.delete(id);
+        if (selectedPrimary === id) selectedPrimary = '';
+        render();
+        selection.querySelector('button')?.focus();
+        if (!selected.size) document.querySelector('.club-picker summary').focus();
       };
-      label.append(check,document.createTextNode(' ' + labelFor(club)));
-      results.append(label);
+      row.append(elem('span',labelFor(club)),remove);
+      selection.append(row);
     }
-    searchStatus.textContent = found.length ? '' : 'Ingen klubber fundet i kataloget.';
+    $('clubSelectionEmpty').hidden = selected.size > 0;
+    results.replaceChildren();
+    const available = found.filter(club => !selected.has(club.id));
+    for (const club of available.slice(0,8)) {
+      const row = elem('div',null,'club-match');
+      const add = elem('button','Tilføj','secondary');
+      add.type = 'button';
+      add.setAttribute('aria-label','Tilføj ' + club.name);
+      add.onclick = () => {
+        selected.set(club.id,club);
+        render();
+        search.focus();
+      };
+      row.append(elem('span',labelFor(club)),add);
+      results.append(row);
+    }
+    if (search.value.trim().length < 2) searchStatus.textContent = '';
+    else if (!available.length) searchStatus.textContent = found.length ? 'De fundne klubber er allerede valgt.' : 'Ingen klubber fundet i kataloget.';
+    else searchStatus.textContent = available.length > 8 ? 'Skriv mere af navnet for at indsnævre søgningen.' : '';
     renderPrimary();
   }
   function renderPrimary() {
@@ -47,8 +65,9 @@ export async function loadProfileClubs(personId, notice) {
   }
   async function findClubs() {
     const request = ++searchVersion;
+    const query = search.value.trim();
     try {
-      const rows = await q(db.rpc('search_club_directory',{p_query:search.value})) || [];
+      const rows = query.length >= 2 ? await q(db.rpc('search_club_directory',{p_query:query})) || [] : [];
       if (request !== searchVersion) return;
       found = rows;
       render();
@@ -69,6 +88,9 @@ export async function loadProfileClubs(personId, notice) {
   search.oninput = () => {
     ++searchVersion;
     clearTimeout(timer);
+    found = [];
+    results.replaceChildren();
+    searchStatus.textContent = search.value.trim().length >= 2 ? 'Søger …' : '';
     timer = setTimeout(findClubs,200);
   };
   primary.onchange = () => { selectedPrimary = primary.value; };
@@ -96,5 +118,6 @@ export async function loadProfileClubs(personId, notice) {
       requestStatus.textContent = error.message;
     } finally { event.submitter.disabled = false; }
   };
-  await Promise.all([findClubs(),loadRequests()]);
+  render();
+  await loadRequests();
 }
