@@ -1,3 +1,4 @@
+.site-header:not([data-signed-in]) { display: none; }
 .site-header {
   box-sizing: border-box;
   background: #102f4a;
