@@ -1,5 +1,5 @@
-import {$,rpc,init,eventDetail,coachGroups,elem,button,say,setupAccount} from './shared.js';
-init('Praktisk information','events.html');setupAccount();
+import {$,rpc,init,eventDetail,coachGroups,elem,button,say} from './shared.js';
+init('Praktisk information','events.html');
 let event=null,coach=false;
 const labels={meeting:'Mødetid',accommodation:'Overnatning'};
 const day=d=>d?new Intl.DateTimeFormat('da-DK',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Copenhagen'}).format(new Date(d+'T12:00:00Z')):'';

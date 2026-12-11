@@ -1,5 +1,5 @@
-import {$,db,rpc,eventDetail,init,elem,button,say,setupAccount} from './shared.js';
-init('Samlet tilmelding','events.html');setupAccount();
+import {$,db,rpc,eventDetail,init,elem,button,say} from './shared.js';
+init('Samlet tilmelding','events.html');
 let activity=null,sessions=[],already=new Set(),registered=false,waiting=new Set();
 let capacitySnapshot=null;
 document.addEventListener('teampistol:capacity-updated',e=>{capacitySnapshot=e.detail;update();});

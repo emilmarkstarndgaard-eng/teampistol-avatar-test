@@ -1,6 +1,6 @@
-import {$,init,eventDetail,coachGroups,rpc,elem,say,setupAccount} from './shared.js';
+import {$,init,eventDetail,coachGroups,rpc,elem,say} from './shared.js';
 init('Deltagere på aktivitetspas','events.html');
-setupAccount();
+
 const fullDate=d=>new Intl.DateTimeFormat('da-DK',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Copenhagen'}).format(new Date(d+'T12:00:00Z'));
 const time=t=>t?String(t).slice(0,5).replace(':','.'):'Tid ikke fastlagt';
 async function start(){const event=await eventDetail();$('back').href='event.html?id='+encodeURIComponent(event.id);if(!(await coachGroups()).has(event.group_id))throw Error('Denne oversigt er kun tilgængelig for gruppens trænere.');const [sessions,participants]=await Promise.all([rpc('list_activity_sessions',{p_event_id:event.id}),rpc('activity_session_participants',{p_event_id:event.id})]);const root=$('list');root.replaceChildren();if(!sessions?.length){root.append(elem('p','Der er endnu ikke oprettet aktivitetspas.'));return;}for(const s of sessions){const box=elem('section',null,'session-group');const title=s.discipline_name||`${s.distance_m} m træning`;box.append(elem('h2',title));box.append(elem('p',fullDate(s.session_date)+' · '+(s.starts_at?time(s.starts_at)+'–'+time(s.ends_at):'Tid ikke fastlagt')));const people=participants.filter(p=>p.session_id===s.session_id);box.append(elem('p',`${people.length} tilmeldte`,'small'));if(people.length){const ul=elem('ul');for(const person of people)ul.append(elem('li',person.athlete_name));box.append(ul);}else box.append(elem('p','Ingen tilmeldte endnu.'));root.append(box);}}

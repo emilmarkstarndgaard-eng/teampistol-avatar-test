@@ -1,7 +1,5 @@
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import {SUPABASE_URL,SUPABASE_ANON_KEY} from './config.js';
+import {sb, db} from './shared.js';
 const $=id=>document.getElementById(id);
-const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY),db=sb.schema('tp_next');
 let user=null,events=[],current=null,selectedRide=null;
 const msg=s=>$('message').textContent=s;
 async function query(p){const {data,error}=await p;if(error)throw error;return data;}
@@ -28,5 +26,4 @@ $('event').addEventListener('change',()=>refresh().catch(e=>msg(e.message)));
 $('reload').addEventListener('click',()=>act($('reload'),refresh));
 async function display(u){user=u;$('login').hidden=!!u;$('app').hidden=!u;if(!u)return;const p=await query(db.from('people').select('id').eq('auth_user_id',u.id).single());u.personId=p.id;await loadEvents();}
 $('loginForm').addEventListener('submit',e=>{e.preventDefault();act(e.submitter,async()=>{const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await display(data.user);$('password').value='';});});
-$('logout').addEventListener('click',async()=>{await sb.auth.signOut();await display(null);});
 (async()=>{try{const {data:{user:u}}=await sb.auth.getUser();await display(u);}catch(e){msg('Startfejl: '+e.message);}})();

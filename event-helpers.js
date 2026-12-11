@@ -1,7 +1,7 @@
-import {$,db,rpc,init,setupAccount,elem,eventDetail,coachGroups,person} from './shared.js';
+import {$,db,rpc,init,elem,eventDetail,coachGroups,person} from './shared.js';
 
 init('Eventhjælpere','events.html');
-setupAccount();
+
 
 const fields={
   viewParticipants:'can_view_participants',

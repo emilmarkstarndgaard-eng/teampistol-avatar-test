@@ -1,7 +1,5 @@
-import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import {SUPABASE_URL,SUPABASE_ANON_KEY} from './config.js';
+import {sb, db} from './shared.js';
 const $=id=>document.getElementById(id);
-const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY),db=sb.schema('tp_next');
 const BUCKET='tp-event-documents-dev';
 let user=null,events=[],coachGroups=new Set();
 const say=s=>$('message').textContent=s;
@@ -16,5 +14,4 @@ $('eventSelect').addEventListener('change',()=>loadDocuments().catch(e=>say(e.me
 $('refresh').addEventListener('click',()=>loadDocuments().catch(e=>say(e.message)));
 async function display(u){user=u;$('login').hidden=!!u;$('workspace').hidden=!u;say('');if(u){await identity();await loadEvents();}}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;$('password').value='';await display(data.user);}catch(err){say('Loginfejl: '+err.message);}finally{button.disabled=false;}});
-$('logout').addEventListener('click',async()=>{await sb.auth.signOut();await display(null);});
 (async()=>{try{const {data:{user:u}}=await sb.auth.getUser();await display(u);}catch(e){say('Startfejl: '+e.message);}})();

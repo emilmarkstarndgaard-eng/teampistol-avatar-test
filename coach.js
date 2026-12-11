@@ -1,4 +1,4 @@
-import {$,sb,db,q,init,setupAccount,elem,say} from './shared.js';
+import {$,sb,db,q,init,elem,say} from './shared.js';
 init('Atletoversigt','coach.html');
 let roster=[],selected=new Set(),visible=[];
 const key=a=>a.person_id||a.athlete_id||a.id;
@@ -11,5 +11,5 @@ function uniquePeople(){return [...new Map(exportRows().map(a=>[key(a),a])).valu
 $('copy').addEventListener('click',async()=>{try{const emails=[...new Set(uniquePeople().map(a=>String(a.contact_email||'').trim()).filter(Boolean))];if(!emails.length)throw Error('Ingen e-mailadresser at kopiere.');await navigator.clipboard.writeText(emails.join('; '));say(`${emails.length} e-mailadresser kopieret.`);}catch(e){say(e.message);}});
 $('csv').addEventListener('click',()=>{const rows=exportRows();if(!rows.length){say('Ingen atleter at eksportere.');return;}const esc=v=>'"'+String(v??'').replaceAll('"','""')+'"';const fields=['full_name','group_name','is_junior','first_senior_year','years_until_senior','contact_email','contact_phone'];const lines=[['Navn','Gruppe','Junior','Første seniorår','År til senior','E-mail','Telefon'].map(esc).join(','),...rows.map(a=>fields.map(f=>esc(a[f])).join(','))];const url=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=elem('a');a.href=url;a.download='atletoversigt.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 $('allVisible').addEventListener('change',()=>{for(const a of visible){if($('allVisible').checked)selected.add(key(a));else selected.delete(key(a));}render();});$('clear').addEventListener('click',()=>{selected.clear();render();});for(const id of ['statusFilter','groupFilter','search'])$(id).addEventListener(id==='search'?'input':'change',render);$('refresh').addEventListener('click',()=>refresh().catch(e=>say(e.message)));
-async function start(){const {data:{user}}=await sb.auth.getUser();$('login').hidden=!!user;$('dashboard').hidden=!user;if(user){setupAccount(user);await refresh();}}
+async function start(){const {data:{user}}=await sb.auth.getUser();$('login').hidden=!!user;$('dashboard').hidden=!user;if(user){await refresh();}}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();try{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await start();}catch(e){say(e.message);}});start().catch(e=>say(e.message));

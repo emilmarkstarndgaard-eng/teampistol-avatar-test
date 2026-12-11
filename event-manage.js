@@ -1,5 +1,5 @@
-import {$,db,q,rpc,init,eventDetail,coachGroups,elem,say,setupAccount} from './shared.js';
-init('Administrér aktivitet','events.html');setupAccount();
+import {$,db,q,rpc,init,eventDetail,coachGroups,elem,say} from './shared.js';
+init('Administrér aktivitet','events.html');
 let activity,disciplines=[];
 const dayFmt=new Intl.DateTimeFormat('da-DK',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Copenhagen'});
 const keyFmt=new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Europe/Copenhagen'});
