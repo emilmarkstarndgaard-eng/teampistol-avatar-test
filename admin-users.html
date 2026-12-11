@@ -43,7 +43,50 @@
       </div>
     </div>
   </details>
-  <details class="menu-panel" id="groupRosterPanel" hidden open><summary>Medlemmer og roller<small>Administrér gruppeadministratorer, trænere, gæstetrænere og skytter</small></summary><div class="menu-content"><label>Gruppe<select id="rosterGroup"></select></label><div class="table-wrap"><table><thead><tr><th>Person</th><th>Medlemsstatus</th><th>Roller</th><th><span class="sr-only">Handling</span></th></tr></thead><tbody id="rosterRows"></tbody></table></div></div></details>  <details class="menu-panel" id="groupDisciplinePanel" hidden>
+  <details class="menu-panel" id="groupRosterPanel" hidden open><summary>Medlemmer og roller<small>Administrér gruppeadministratorer, trænere, gæstetrænere og skytter</small></summary><div class="menu-content"><label>Gruppe<select id="rosterGroup"></select></label><div class="table-wrap"><table><thead><tr><th>Person</th><th>Medlemsstatus</th><th>Roller</th><th><span class="sr-only">Handling</span></th></tr></thead><tbody id="rosterRows"></tbody></table></div></div></details>  <details class="menu-panel" id="clubCountriesPanel" hidden>
+    <summary>Klubber og lande</summary>
+    <div class="menu-content">
+      <form class="form-grid" id="clubCountryForm">
+        <label>Organisation<select id="clubCountryOrganization"></select></label>
+        <label>Klub<select id="clubCountryClub"></select></label>
+        <label>Klubbens navn<input id="clubCountryName" required minlength="2" maxlength="120"></label>
+        <label>Landekode<input id="clubCountryCode" required pattern="[A-Za-z]{2}" maxlength="2" placeholder="DK"></label>
+        <div class="form-actions"><button class="primary">Gem klub</button></div>
+      </form>
+    </div>
+  </details>
+  <details class="menu-panel" id="nationalTargetsPanel" hidden>
+    <summary>Nationale udtagelseskrav</summary>
+    <div class="menu-content">
+      <form class="form-grid" id="nationalAuthorityForm" hidden>
+        <label>Nationalt forbund<select id="nationalAuthorityOrganization" required></select></label>
+        <label>Landekode<input id="nationalAuthorityCountry" required pattern="[A-Za-z]{2}" maxlength="2" placeholder="DK"></label>
+        <div class="form-actions"><button class="secondary">Registrér udgiver</button></div>
+      </form>
+      <form id="nationalTargetForm">
+        <div class="form-grid">
+          <label>Udgiver<select id="nationalTargetCountry"></select></label>
+          <label>Disciplin<select id="nationalTargetDiscipline"></select></label>
+          <label>Klasse<select id="nationalTargetClass">
+            <option value="dame">Dame</option><option value="herre">Herre</option>
+            <option value="dame_junior">Dame Junior</option><option value="herre_junior">Herre Junior</option>
+          </select></label>
+          <label>Sæson<select id="nationalTargetSeason"></select></label>
+          <label>Konkurrence<select id="nationalTargetCompetition"><option>EM</option><option>VM</option></select></label>
+        </div>
+        <div class="form-grid">
+          <label>Top 8<input id="nationalTop8" type="number" min="0" step="0.1" required></label>
+          <label>Top 15<input id="nationalTop15" type="number" min="0" step="0.1" required></label>
+          <label>Top 30<input id="nationalTop30" type="number" min="0" step="0.1" required></label>
+        </div>
+        <div class="form-actions national-target-actions">
+          <button type="submit" class="primary">Gem nationale krav</button>
+          <button type="button" class="secondary" id="copyNationalPreviousSeason">Kopiér forrige sæson</button>
+        </div>
+      </form>
+    </div>
+  </details>
+  <details class="menu-panel" id="groupDisciplinePanel" hidden>
     <summary>Gruppens discipliner</summary>
     <div class="menu-content">
       <form id="groupDisciplineForm">

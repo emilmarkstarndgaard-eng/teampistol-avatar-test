@@ -87,10 +87,11 @@ async function loadProfile(){const {data:p,error}=await db.from('people').select
  const {data:ds,error:de}=await db.rpc('discipline_catalog');if(de)throw de;
  const {data:ad,error:ae}=await db.from('athlete_disciplines').select('discipline_code').eq('person_id',p.id);if(ae)throw ae;
  renderDisciplinePicker((ds || []).filter(d => d.selectable), (ad || []).map(d => d.discipline_code));
- const {data:clubs,error:ce}=await db.from('clubs').select('id,name').eq('active',true).order('name');if(ce)throw ce;
+ const {data:clubs,error:ce}=await db.from('clubs').select('id,name,country_code').eq('active',true).order('name');if(ce)throw ce;
  const {data:mine,error:me}=await db.from('person_clubs').select('club_id,is_primary').eq('person_id',p.id);if(me)throw me;
- checks('clubs',clubs||[],(mine||[]).map(x=>x.club_id));$('primaryClub').replaceChildren(new Option('Ingen primær klub',''));
- for(const c of clubs||[])$('primaryClub').add(new Option(c.name,c.id));$('primaryClub').value=mine?.find(x=>x.is_primary)?.club_id||'';
+ const namedClubs = (clubs || []).map(c => ({...c,name:c.country_code ? c.name + ' · ' + c.country_code : c.name}));
+ checks('clubs',namedClubs,(mine||[]).map(x=>x.club_id));$('primaryClub').replaceChildren(new Option('Ingen primær klub',''));
+ for(const c of namedClubs)$('primaryClub').add(new Option(c.name,c.id));$('primaryClub').value=mine?.find(x=>x.is_primary)?.club_id||'';
  const share=await one('contact_sharing','person_id',p.id,'share_email,share_phone,share_clubs');$('shareEmail').checked=!!share?.share_email;$('sharePhone').checked=!!share?.share_phone;$('shareClubs').checked=!!share?.share_clubs;
  const year=p.date_of_birth?Number(p.date_of_birth.slice(0,4))+22:null;$('junior').textContent=year?`Første seniorår: ${year}`:'Fødselsdato mangler.';
 }

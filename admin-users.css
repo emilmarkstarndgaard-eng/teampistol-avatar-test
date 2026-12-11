@@ -52,3 +52,5 @@
 .discipline-actions { flex-wrap: wrap; gap: 8px; }
 #disciplinePreviewFields label { margin: 0; }
 #disciplinePreviewFields input { width: 100%; }
+
+.national-target-actions { flex-wrap: wrap; gap: 8px; }
