@@ -80,3 +80,16 @@ header .account button{white-space:nowrap}
 .club-picker { padding: 10px 12px; border: 1px solid #d5e0e9; border-radius: 9px; }
 .club-picker summary { cursor: pointer; font-weight: 650; }
 #clubs { display: block; }
+
+.access-heading, .access-person-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.access-heading h2 { margin: 0; }
+.access-heading button { margin-right: 0; }
+.access-group { margin-top: 20px; }
+.access-group h3 { margin: 0 0 8px; }
+.access-group ul { list-style: none; padding: 0; margin: 0; }
+.access-person { padding: 12px 0; border-top: 1px solid #d5e0e9; overflow-wrap: anywhere; }
+.access-person-heading span { color: #46637b; font-size: .9em; }
+.access-person p { margin: 6px 0 0; }
+.access-person .access-permissions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.access-permissions li { padding: 3px 8px; border-radius: 6px; background: #e8f2f4; color: #174753; font-size: .9em; }
+#accessStatus:empty { display: none; }
