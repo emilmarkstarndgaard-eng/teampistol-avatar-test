@@ -1,2 +1,27 @@
 <!doctype html>
-<html lang="da"><head><title>Bestillingsoversigt · Team Pistol</title><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><link href="style.css" rel="stylesheet"/><link rel="stylesheet" href="navigation.css"></head><body><header class="site-header"><a class="site-brand" href="dashboard.html">performio</a></header><main class="container"><a href="event.html" id="back">← Tilbage til aktivitet</a><h1>Bestillingsoversigt</h1><section class="card" id="coachOvernightOverview"><p id="coachOvernightStatus"></p><div id="coachOvernightNights"></div></section></main><script src="event-overnight-overview.js" type="module"></script><script type="module" src="navigation.js"></script></body></html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bestillingsoversigt · performio</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="overnight-overview.css">
+  <link rel="stylesheet" href="navigation.css">
+</head>
+<body>
+  <header class="site-header"><a class="site-brand" href="dashboard.html">performio</a></header>
+  <main>
+    <a class="booking-back" href="events.html" id="back">← Tilbage til aktivitet</a>
+    <h1>Bestillingsoversigt</h1>
+    <p id="bookingActivity" hidden></p>
+    <p id="coachOvernightStatus" role="status">Henter bestillingsoversigten …</p>
+    <section class="card" id="coachOvernightOverview" hidden>
+      <label>Overnatningsdato<select id="coachOvernightDate"></select></label>
+      <dl class="booking-totals" id="coachOvernightTotals"></dl>
+      <div id="coachOvernightNights"></div>
+    </section>
+  </main>
+  <script type="module" src="event-overnight-overview.js"></script>
+  <script type="module" src="navigation.js"></script>
+</body>
+</html>

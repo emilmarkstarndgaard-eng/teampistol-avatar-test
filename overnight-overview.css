@@ -1,0 +1,20 @@
+.booking-back { display: inline-block; margin-bottom: 6px; color: #176f7a; }
+#bookingActivity { color: #46637b; margin: -4px 0 16px; }
+#coachOvernightStatus:empty { display: none; }
+.booking-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 8px;
+  margin: 16px 0 24px;
+}
+.booking-totals div { padding: 8px 10px; border-radius: 8px; background: #edf5f8; }
+.booking-totals .booking-missing { background: #fff3dc; color: #634200; }
+.booking-totals dd { margin: 4px 0 0; font-size: 1.3rem; font-weight: 750; }
+.booking-category h2 { font-size: 1.1rem; margin: 20px 0 8px; }
+.booking-category ul { list-style: none; padding: 0; }
+.booking-category li { padding: 10px 0; border-top: 1px solid #d5e0e9; overflow-wrap: anywhere; }
+.booking-person-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.booking-person-heading span { font-size: .9rem; color: #46637b; }
+.booking-person-editor { margin-top: 8px; }
+.booking-person-editor summary { color: #176f7a; font-weight: 650; cursor: pointer; }
+.booking-person-editor label { max-width: 22rem; }
