@@ -24,6 +24,8 @@ export async function setupQualifications() {
   let busy = false;
 
   group.replaceChildren(...groups.map(row => new Option(row.group_name,row.group_id)));
+  const requestedGroup = new URLSearchParams(location.search).get('qualificationGroup');
+  if (groups.some(row => row.group_id === requestedGroup)) group.value = requestedGroup;
   season.value = new Date().toLocaleDateString('da-DK', {year:'numeric',timeZone:'Europe/Copenhagen'});
 
   function updateDisciplines() {
@@ -122,4 +124,8 @@ export async function setupQualifications() {
   updateDisciplines();
   panel.hidden = false;
   await run(loadEntries);
+  if (location.hash === '#qualificationPanel') {
+    panel.open = true;
+    panel.scrollIntoView();
+  }
 }
