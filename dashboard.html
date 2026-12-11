@@ -33,8 +33,26 @@
   </section>
   <section class="card" id="upcoming" hidden><h2>Kommende aktiviteter</h2><div id="upcomingList"></div></section>
   <section class="grid" id="tiles" hidden></section>
+  <button id="openRolePreview" type="button" class="secondary" hidden>Vis som</button>
+  <dialog id="rolePreview" aria-labelledby="rolePreviewTitle">
+    <h2 id="rolePreviewTitle">Vis som</h2>
+    <p>Se, hvad en testrolle har adgang til.</p>
+    <form id="rolePreviewForm">
+      <label>Rolle<select id="rolePreviewRole">
+        <option value="athlete">Atlet</option><option value="coach">Træner</option>
+        <option value="guest_coach">Gæstetræner</option><option value="group_admin">Gruppeadministrator</option>
+        <option value="organization_admin">Organisationsadministrator</option>
+      </select></label>
+      <label><span id="rolePreviewScopeLabel">Gruppe</span><select id="rolePreviewScope" required></select></label>
+      <button type="submit">Vis adgang</button>
+      <button id="closeRolePreview" type="button" class="secondary">Tilbage til min konto</button>
+    </form>
+    <p id="rolePreviewStatus" role="status"></p>
+    <dl id="rolePreviewResults"></dl>
+  </dialog>
   <p id="status" role="status" aria-live="polite"></p>
 </main>
 <script type="module" src="dashboard.js"></script>
+<script type="module" src="role-preview.js"></script>
 <script type="module" src="navigation.js"></script></body>
 </html>
