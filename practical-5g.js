@@ -3,7 +3,33 @@ init('Praktisk information','events.html');const eid=new URLSearchParams(locatio
 const status=s=>$('status').textContent=s;const field=(label,type='text',value='')=>{const l=elem('label',label+' '),i=elem('input');i.type=type;i.value=value??'';l.append(i);return [l,i]};const area=(label,value='')=>{const l=elem('label',label+' '),i=elem('textarea');i.value=value??'';l.append(i);return [l,i]};
 function section(title){const d=elem('details');d.className='card';d.append(elem('summary',title));$('sections').append(d);return d;}
 function form(root,fields,submit,caption='Gem'){const f=elem('form');const vals={};for(const [key,label,type,value] of fields){const [l,i]=type==='textarea'?area(label,value):field(label,type==='time'?'text':type,value);i.required=['title','date','start','name'].includes(key);f.append(l);vals[key]=i;}const b=elem('button',caption);b.type='submit';f.append(b);f.addEventListener('submit',async ev=>{ev.preventDefault();b.disabled=true;try{await submit(Object.fromEntries(Object.entries(vals).map(([k,v])=>[k,v.value])));status('Gemt.');await load();}catch(e){status(e.message);}finally{b.disabled=false;}});root.append(f);return f;}
-const fmt=d=>d||'';function card(root,title,lines,del){const d=elem('details');d.append(elem('summary',title));for(const x of lines.filter(Boolean))d.append(elem('p',x));if(editing&&del)d.append(button('Slet',async()=>{if(!confirm('Vil du slette?'))return;await del();await load();}));root.append(d);return d;}
+const maxRoomCapacity = 20;
+const calendarDate = date => new Intl.DateTimeFormat('da-DK', {
+ weekday:'long',day:'numeric',month:'long',timeZone:'UTC'
+}).format(new Date(date+'T12:00:00Z'));
+
+function roomCapacity(value) {
+ const capacity = Number(value);
+ if (!Number.isInteger(capacity) || capacity < 1 || capacity > maxRoomCapacity) {
+  throw Error('Angiv mellem 1 og '+maxRoomCapacity+' pladser.');
+ }
+ return capacity;
+}
+
+function disclosure(root, title) {
+ const details = elem('details',null,'practical-disclosure');
+ details.append(elem('summary',title));
+ root.append(details);
+ return details;
+}
+
+function meetingSummary(root, details, place) {
+ const block = elem('div',null,'practical-meeting');
+ block.append(elem('strong',place),elem('span',calendarDate(details.date)+' kl. '+details.time));
+ root.append(block);
+}
+
+function card(root,title,lines,del){const d=elem('details',null,'practical-entry');d.append(elem('summary',title));for(const x of lines.filter(Boolean))d.append(elem('p',x));if(editing&&del)d.append(button('Slet',async()=>{if(!confirm('Vil du slette?'))return;await del();await load();}));root.append(d);return d;}
 function activityMeeting() {
  const formatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Copenhagen', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -42,17 +68,26 @@ async function meeting() {
   ((a.details?.date||'')+' '+(a.details?.time||'')).localeCompare((b.details?.date||'')+' '+(b.details?.time||''))
  );
  if (!meetings.length) {
-  root.append(elem('p', `${fallback.date} kl. ${fallback.time} · ${fallback.place||'Sted ikke angivet'}`));
-  if (editing) meetingForm(root, fallback);
+  meetingSummary(root, fallback, fallback.place||'Sted ikke angivet');
+  if (editing) meetingForm(disclosure(root,'Angiv en særskilt mødetid'), fallback);
   return;
  }
  for (const row of meetings) {
   const details = {...fallback,...row.details};
   const place = details.place?.trim() || fallback.place || 'Sted ikke angivet';
-  const entry = card(root, `${details.date} kl. ${details.time}`,
-   [place,details.address,row.description],
-   () => rpc('delete_structured_practical_info',{p_id:row.id}));
-  if (editing) meetingForm(entry, {...details,place:details.place||fallback.place}, row);
+  const entry = elem('article',null,'practical-entry');
+  meetingSummary(entry, details, place);
+  for (const line of [details.address,row.description].filter(Boolean)) entry.append(elem('p',line));
+  if (editing) {
+   const editor = disclosure(entry,'Ret mødetid');
+   meetingForm(editor, {...details,place:details.place||fallback.place}, row);
+   editor.append(button('Fjern særskilt mødetid',async()=>{
+    if (!confirm('Vil du fjerne dette mødetidspunkt?')) return;
+    await rpc('delete_structured_practical_info',{p_id:row.id});
+    await load();
+   }));
+  }
+  root.append(entry);
  }
  if (editing) {
   const extra = elem('details');
@@ -61,28 +96,94 @@ async function meeting() {
   root.append(extra);
  }
 }
+function accommodationForm(root, hotel) {
+ form(root, [
+  ['name','Navn','text',hotel?.accommodation_name],
+  ['address','Adresse','text',hotel?.address],
+  ['website','Hjemmeside','url',hotel?.website],
+  ['notes','Bemærkning','textarea',hotel?.notes]
+ ], values => rpc('save_event_accommodation',{
+  p_event_id:eid,...(hotel?{p_accommodation_id:hotel.accommodation_id}:{}),
+  p_name:values.name,p_address:values.address||null,p_website:values.website||null,p_notes:values.notes||null
+ }), hotel?'Gem ændringer':'Opret overnatningssted');
+}
+
+function accommodationCard(root, hotel) {
+ const entry = elem('article',null,'practical-entry');
+ const count = Number(hotel.room_count)||0;
+ const heading = elem('div',null,'practical-entry-heading');
+ heading.append(elem('h4',hotel.accommodation_name),elem('span',count===1?'1 værelse':count+' værelser'));
+ entry.append(heading);
+ if (hotel.address) entry.append(elem('p',hotel.address));
+ if (hotel.notes) entry.append(elem('p',hotel.notes));
+ if (hotel.website) {
+  try {
+   const url = new URL(hotel.website);
+   if (url.protocol==='https:' || url.protocol==='http:') {
+    const link = elem('a','Besøg hjemmeside');
+    link.href = url.href;
+    entry.append(link);
+   }
+  } catch {
+   entry.append(elem('p',hotel.website));
+  }
+ }
+ if (editing) {
+  const create = disclosure(entry,'Tilføj værelse');
+  const roomForm = form(create, [
+   ['number','Værelsesnummer'],['capacity','Antal pladser','number','2'],['code','Værelseskode','password']
+  ], values => rpc('create_event_accommodation_room',{
+   p_event_id:eid,p_accommodation_id:hotel.accommodation_id,p_capacity:roomCapacity(values.capacity),
+   p_room_number:values.number||null,p_access_code:values.code||null
+  }), 'Opret værelse');
+  const capacity = roomForm.querySelector('input[type="number"]');
+  capacity.min = '1';
+  capacity.max = String(maxRoomCapacity);
+  capacity.required = true;
+  const settings = disclosure(entry,'Ret overnatningssted');
+  accommodationForm(settings,hotel);
+  settings.append(button('Slet overnatningssted',async()=>{
+   if (!confirm('Vil du slette overnatningsstedet?')) return;
+   await rpc('delete_event_accommodation',{p_accommodation_id:hotel.accommodation_id});
+   await load();
+  }));
+ }
+ root.append(entry);
+}
+
 async function rooms(){
  const root=section('🏨 Overnatning');
- const hotels=await rpc('list_event_accommodations',{p_event_id:eid});
- for(const h of hotels){const d=card(root,h.accommodation_name,[h.address,h.website,h.notes,`${h.room_count} værelser`],editing?()=>rpc('delete_event_accommodation',{p_accommodation_id:h.accommodation_id}):null);
- if(editing){form(d,[['name','Navn','text',h.accommodation_name],['address','Adresse','text',h.address],['website','Hjemmeside','url',h.website],['notes','Bemærkning','textarea',h.notes]],v=>rpc('save_event_accommodation',{p_event_id:eid,p_accommodation_id:h.accommodation_id,p_name:v.name,p_address:v.address||null,p_website:v.website||null,p_notes:v.notes||null}),'Gem ændringer');}}
- if(editing)form(root,[['name','Overnatningssted'],['address','Adresse'],['website','Hjemmeside','url'],['notes','Bemærkning','textarea']],v=>rpc('save_event_accommodation',{p_event_id:eid,p_name:v.name,p_address:v.address||null,p_website:v.website||null,p_notes:v.notes||null}),'Tilføj overnatningssted');
+ const hotels=(await rpc('list_event_accommodations',{p_event_id:eid}))||[];
+ if (hotels.length || editing) {
+  root.append(elem('h3','Overnatningssteder'));
+  for (const hotel of hotels) accommodationCard(root,hotel);
+  if (editing) {
+   if (!hotels.length) root.append(elem('p','Opret et overnatningssted for at tilføje værelser.'));
+   accommodationForm(disclosure(root,'Tilføj overnatningssted'));
+  }
+ }
  const choices=await rpc('my_overnight_choices',{p_event_id:eid}).catch(()=>[]);
  let nights=choices.map(x=>x.night_date);let booking=[];
  if(editing){booking=await rpc('coach_overnight_booking_details',{p_event_id:eid});for(const n of booking.map(x=>x.night_date))if(!nights.includes(n))nights.push(n);}
  if(!nights.length){root.append(elem('p','Ingen aktive overnatningsnætter.'));if(!hotels.length&&!editing)root.hidden=true;return;}
- const sel=elem('select');for(const n of nights.sort())sel.add(new Option(n,n));root.append(elem('p','Vælg nat'),sel);
+ root.append(elem('h3','Værelser pr. nat'));
+ const sel=elem('select');
+ for(const n of nights.sort())sel.add(new Option(calendarDate(n),n));
+ const nightLabel=elem('label','Vælg nat');
+ nightLabel.append(sel);
+ root.append(nightLabel);
  const list=elem('div');root.append(list);
  async function show(){night=sel.value;list.replaceChildren();const rows=await rpc('list_event_rooms_by_night',{p_event_id:eid,p_night_date:night});
+ if (!rows.length) list.append(elem('p','Der er endnu ingen værelser for denne nat.'));
  for(const r of rows){const d=card(list,`Værelse ${r.room_number||'uden nummer'} · ${r.occupied}/${r.capacity}`,(r.athletes||[]).map(a=>a.name));
  if(r.is_my_room)d.append(button('Vis min kode',async()=>{const mine=await rpc('my_event_room_by_night',{p_event_id:eid,p_night_date:night});const code=elem('p','Kode: '+(mine?.[0]?.access_code||'Ingen kode'));d.append(code,button('Skjul kode',()=>code.remove()));}));
  if(editing){const edit=elem('div');edit.hidden=true;
- const num=field('Værelsesnummer','text',r.room_number||'');const cap=field('Kapacitet','number',String(r.capacity));cap[1].min='1';cap[1].max='5';
+ const num=field('Værelsesnummer','text',r.room_number||'');const cap=field('Kapacitet','number',String(r.capacity));cap[1].min='1';cap[1].max=String(maxRoomCapacity);
  const codeMode=elem('select');for(const [v,t] of [['keep','Behold kode'],['replace','Erstat kode'],['clear','Fjern kode']])codeMode.add(new Option(t,v));const code=field('Ny kode','password');code[0].hidden=true;codeMode.addEventListener('change',()=>code[0].hidden=codeMode.value!=='replace');
  const hotel=elem('select');hotel.add(new Option('Uden overnatningssted',''));for(const h of hotels)hotel.add(new Option(h.accommodation_name,h.accommodation_id));
  // Current room's hotel is not returned by list_event_rooms_by_night, so this is a deliberate explicit selection.
  edit.append(num[0],cap[0],elem('p','Værelseskode'),codeMode,code[0],elem('p','Overnatningssted'),hotel);
- edit.append(button('Gem værelse',async()=>{const n=Number(cap[1].value);if(!Number.isInteger(n)||n<1||n>5)throw Error('Kapacitet skal være 1-5.');
+ edit.append(button('Gem værelse',async()=>{const n=roomCapacity(cap[1].value);
  await rpc('update_event_room_preserving_code',{p_room_id:r.room_id,p_capacity:n,p_room_number:num[1].value||null,p_code_action:codeMode.value,p_new_code:codeMode.value==='replace'?code[1].value:null});
  await rpc('assign_room_to_accommodation',{p_room_id:r.room_id,p_accommodation_id:hotel.value||null});await load();}));
  d.append(button('Rediger værelse',()=>{edit.hidden=!edit.hidden;}),edit);
@@ -93,7 +194,6 @@ async function rooms(){
  d.append(button('Slet værelse',async()=>{if(!confirm('Slet værelset og dets tildelinger?'))return;await rpc('delete_event_room',{p_room_id:r.room_id});await load();}));}}
  }
  sel.addEventListener('change',()=>show().catch(e=>status(e.message)));
- if(editing)form(root,[['capacity','Kapacitet (1-5)','number','2'],['number','Værelsesnummer'],['code','Kode']],async v=>{if(!Number.isInteger(+v.capacity)||+v.capacity<1||+v.capacity>5)throw Error('Kapacitet skal være 1-5.');await rpc('create_event_room',{p_event_id:eid,p_capacity:+v.capacity,p_room_number:v.number||null,p_access_code:v.code||null});},'Tilføj værelse');
  await show();
 }
 async function travel(){const root=section('🚗 Rejse');const rows=await rpc('list_event_travel_legs',{p_event_id:eid});for(const r of rows)card(root,`${r.origin} → ${r.destination}`,[`${r.departure_date} ${r.departure_time}`,r.arrival_date?`${r.arrival_date} ${r.arrival_time}`:'',r.notes],()=>rpc('delete_event_travel_leg',{p_leg_id:r.id}));if(editing)form(root,[['mode','Transportmiddel','text','train'],['date','Afgangsdato','date'],['start','Afgangstid','time'],['from','Afgangssted'],['to','Destination'],['dtz','Afgangstidszone','text','Europe/Copenhagen'],['adate','Ankomstdato','date'],['atime','Ankomsttid','time'],['atz','Ankomsttidszone','text','Europe/Copenhagen'],['notes','Bemærkning','textarea']],v=>rpc('save_event_travel_leg_with_timezones',{p_event_id:eid,p_transport_mode:v.mode,p_departure_date:v.date,p_departure_time:v.start,p_departure_timezone:v.dtz,p_origin:v.from,p_destination:v.to,p_arrival_date:v.adate||null,p_arrival_time:v.atime||null,p_arrival_timezone:v.atz,p_notes:v.notes||null,p_visibility:'group'}),'Tilføj rejseetape');if(!rows.length&&!editing)root.hidden=true;}

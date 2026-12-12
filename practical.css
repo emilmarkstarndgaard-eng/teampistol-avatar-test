@@ -1,0 +1,41 @@
+#sections > details > summary {
+  cursor: pointer;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.practical-entry {
+  border: 1px solid #d5e0e9;
+  border-radius: 10px;
+  padding: 14px;
+  margin-block: 12px;
+  overflow-wrap: anywhere;
+}
+.practical-entry > summary,
+.practical-disclosure > summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.practical-entry-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+.practical-entry-heading h4 { margin: 0; font-size: 1rem; }
+.practical-entry-heading span { color: #48606e; }
+.practical-disclosure {
+  padding: 10px 0;
+  margin-top: 8px;
+  color: #175f69;
+}
+.practical-disclosure[open] { color: inherit; }
+.practical-meeting {
+  display: grid;
+  gap: 4px;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-top: 12px;
+  background: #e9f3f5;
+  overflow-wrap: anywhere;
+}
