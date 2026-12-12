@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Trænerinteraktioner · performio</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="navigation.css">
+</head>
+<body>
+  <header class="site-header"><a class="site-brand" href="dashboard.html">performio</a></header>
+  <main>
+    <a class="button" href="coach.html">← Tilbage til atletoversigten</a>
+    <h1>Trænerinteraktioner</h1>
+    <p id="interactionAthlete" hidden></p>
+    <button id="newInteraction" type="button" hidden>Ny interaktion</button>
+    <form class="card" id="interactionForm" hidden>
+      <h2 id="interactionFormTitle">Ny interaktion</h2>
+      <label>Type
+        <select id="interactionKind" required>
+          <option value="instruction">Instruktion</option>
+          <option value="coaching">Coaching</option>
+          <option value="conversation">Samtale</option>
+        </select>
+      </label>
+      <label>Dato<input id="interactionDate" type="date" required></label>
+      <label>Beskrivelse<textarea id="interactionDescription" required maxlength="5000" rows="5"></textarea></label>
+      <button type="submit">Gem</button>
+      <button id="cancelInteraction" type="button" class="secondary">Annuller</button>
+    </form>
+    <p id="status" role="status"></p>
+    <div id="interactionList"></div>
+  </main>
+  <script type="module" src="coach-interactions.js"></script>
+  <script type="module" src="navigation.js"></script>
+</body>
+</html>
