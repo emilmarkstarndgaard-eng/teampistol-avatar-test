@@ -1,10 +1,66 @@
 import {init,eventDetail,coachGroups,rpc,elem,button,sb,$} from './shared.js';
-init('Praktisk information','events.html');const eid=new URLSearchParams(location.search).get('id');let editing=false,night=null;
+init('Praktisk information','events.html');const eid=new URLSearchParams(location.search).get('id');let editing=false,night=null,activity=null;
 const status=s=>$('status').textContent=s;const field=(label,type='text',value='')=>{const l=elem('label',label+' '),i=elem('input');i.type=type;i.value=value??'';l.append(i);return [l,i]};const area=(label,value='')=>{const l=elem('label',label+' '),i=elem('textarea');i.value=value??'';l.append(i);return [l,i]};
 function section(title){const d=elem('details');d.className='card';d.append(elem('summary',title));$('sections').append(d);return d;}
 function form(root,fields,submit,caption='Gem'){const f=elem('form');const vals={};for(const [key,label,type,value] of fields){const [l,i]=type==='textarea'?area(label,value):field(label,type==='time'?'text':type,value);i.required=['title','date','start','name'].includes(key);f.append(l);vals[key]=i;}const b=elem('button',caption);b.type='submit';f.append(b);f.addEventListener('submit',async ev=>{ev.preventDefault();b.disabled=true;try{await submit(Object.fromEntries(Object.entries(vals).map(([k,v])=>[k,v.value])));status('Gemt.');await load();}catch(e){status(e.message);}finally{b.disabled=false;}});root.append(f);return f;}
 const fmt=d=>d||'';function card(root,title,lines,del){const d=elem('details');d.append(elem('summary',title));for(const x of lines.filter(Boolean))d.append(elem('p',x));if(editing&&del)d.append(button('Slet',async()=>{if(!confirm('Vil du slette?'))return;await del();await load();}));root.append(d);return d;}
-async function meeting(){const root=section('📍 Mødetid');const rows=await rpc('list_structured_practical_info',{p_event_id:eid});const list=(rows||[]).filter(r=>r.category==='meeting');for(const r of list){const d=r.details||{};card(root,'Mødetid',[d.date,d.time,d.place,d.address,r.description],()=>rpc('delete_structured_practical_info',{p_id:r.id}));}if(editing)form(root,[['date','Dato','date'],['start','Tid (HH:mm)','time'],['name','Mødested'],['description','Bemærkning','textarea']],async v=>rpc('save_structured_practical_info',{p_event_id:eid,p_category:'meeting',p_details:{date:v.date,time:v.start,place:v.name},p_description:v.description||null,p_visibility:'group'}),'Tilføj mødetid');if(!list.length&&!editing)root.hidden=true;}
+function activityMeeting() {
+ const formatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Copenhagen', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+ });
+ const parts = Object.fromEntries(
+  formatter.formatToParts(new Date(activity.starts_at)).map(({type,value}) => [type,value])
+ );
+ return {date: parts.year+'-'+parts.month+'-'+parts.day, time: parts.hour+':'+parts.minute, place: activity.location};
+}
+
+function meetingForm(root, details, row) {
+ const fields = [
+  ['date','Dato','date',details.date],
+  ['start','Tid (HH:mm)','time',details.time],
+  ['place','Mødested','text',details.place],
+  ['description','Bemærkning','textarea',row?.description]
+ ];
+ form(root, fields, values => {
+  const {date,start,place,description} = values;
+  if (row) return rpc('update_structured_meeting', {
+   p_event_id:eid,p_id:row.id,p_date:date,p_time:start,p_place:place,p_description:description
+  });
+  return rpc('save_structured_practical_info', {
+   p_event_id:eid,p_category:'meeting',p_details:{date,time:start,place},
+   p_description:description.trim()||null,p_visibility:'group'
+  });
+ }, 'Gem mødetid');
+}
+
+async function meeting() {
+ const root = section('📍 Mødetid');
+ const fallback = activityMeeting();
+ const rows = await rpc('list_structured_practical_info', {p_event_id:eid});
+ const meetings = (rows||[]).filter(row => row.category==='meeting').sort((a,b) =>
+  ((a.details?.date||'')+' '+(a.details?.time||'')).localeCompare((b.details?.date||'')+' '+(b.details?.time||''))
+ );
+ if (!meetings.length) {
+  root.append(elem('p', `${fallback.date} kl. ${fallback.time} · ${fallback.place||'Sted ikke angivet'}`));
+  if (editing) meetingForm(root, fallback);
+  return;
+ }
+ for (const row of meetings) {
+  const details = {...fallback,...row.details};
+  const place = details.place?.trim() || fallback.place || 'Sted ikke angivet';
+  const entry = card(root, `${details.date} kl. ${details.time}`,
+   [place,details.address,row.description],
+   () => rpc('delete_structured_practical_info',{p_id:row.id}));
+  if (editing) meetingForm(entry, {...details,place:details.place||fallback.place}, row);
+ }
+ if (editing) {
+  const extra = elem('details');
+  extra.append(elem('summary','Tilføj et mødetidspunkt'));
+  meetingForm(extra, fallback);
+  root.append(extra);
+ }
+}
 async function rooms(){
  const root=section('🏨 Overnatning');
  const hotels=await rpc('list_event_accommodations',{p_event_id:eid});
@@ -81,10 +137,10 @@ editToggle.addEventListener('click', async () => {
 });
 
 async function start() {
- const event = await eventDetail();
+ activity = await eventDetail();
  $('back').href = 'event.html?id=' + encodeURIComponent(eid);
  await load();
- editToggle.hidden = !(await coachGroups()).has(event.group_id);
+ editToggle.hidden = !(await coachGroups()).has(activity.group_id);
 }
 
 start().catch(error => status(error.message));
