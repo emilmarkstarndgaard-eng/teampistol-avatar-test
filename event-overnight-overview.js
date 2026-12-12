@@ -6,9 +6,9 @@ const datePicker = $('coachOvernightDate');
 const body = $('coachOvernightNights');
 const status = $('coachOvernightStatus');
 const categories = [
-  {value:'yes', label:'Bestilles fælles', subtotal:'staying_together'},
-  {value:'unknown', label:'Mangler svar', subtotal:'unanswered'},
-  {value:'no', label:'Bestiller selv', subtotal:'staying_independently'}
+  {value:'yes', label:'Fælles overnatning', subtotal:'staying_together'},
+  {value:'no', label:'Egen overnatning', subtotal:'staying_independently'},
+  {value:'unknown', label:'Mangler svar', subtotal:'unanswered'}
 ];
 const dateLabel = new Intl.DateTimeFormat('da-DK',{
   weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'
@@ -60,11 +60,12 @@ function participant(row, nightDate) {
   const summary = elem('summary','Redigér svar');
   summary.setAttribute('aria-label','Redigér svar for ' + row.athlete_name);
   const form = elem('form');
-  const label = elem('label','Trænerens valg');
+  const label = elem('label','Overnatning');
   const select = elem('select');
-  select.add(new Option('Brug deltagerens svar',''));
-  select.add(new Option('Bestilles fælles','yes'));
-  select.add(new Option('Bestiller selv','no'));
+  for (const {value,label} of categories) {
+    if (value !== 'unknown') select.add(new Option(label,value));
+  }
+  select.add(new Option('Følg deltagerens svar',''));
   select.value = overridden ? row.effective_response : '';
   const save = elem('button','Gem svar');
   save.type = 'submit';
