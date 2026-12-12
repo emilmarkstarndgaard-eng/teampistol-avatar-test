@@ -104,3 +104,11 @@ button:disabled{opacity:.55;cursor:not-allowed}
 #groupQualificationChoices { display: flex; flex-wrap: wrap; gap: 6px 12px; }
 #groupQualificationChoices label { margin: 0; }
 #qualificationChartStatus:empty { display: none; }
+
+.report-entry #statistics > :not(.controls),
+.report-entry #periodMenu,
+.report-entry #refresh,
+.report-entry #advancedFilters,
+.report-entry #classInfo {
+  display: none;
+}

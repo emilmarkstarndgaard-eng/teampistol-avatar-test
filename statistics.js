@@ -1,6 +1,12 @@
 import { $, sb, db, q, init, elem, say, person } from './shared.js';
 
-init('Statistik','statistics.html');
+const reportEntry = new URLSearchParams(location.search).get('report')==='1';
+init(reportEntry?'Indberet resultat':'Statistik','statistics.html');
+if (reportEntry) {
+ document.body.classList.add('report-entry');
+ $('pageTitle').textContent = 'Indberet resultat';
+ $('statisticsIntro').hidden = true;
+}
 
 const classLabels={dame:'Dame',herre:'Herre',dame_junior:'Dame Junior',herre_junior:'Herre Junior'};
 const colors=['#c83d42','#259b63','#273746'];
@@ -173,13 +179,13 @@ function disciplineLabel(d) {
 async function loadDisciplines(personId, request){
   const catalog = await q(db.rpc('statistics_discipline_catalog', { p_athlete: personId })) || [];
   if (request !== statisticsRequest) return false;
-  disciplines = catalog;
+  disciplines = reportEntry ? catalog.filter(row=>row.can_record) : catalog;
   const select = $id('disciplinePicker');
   select.replaceChildren(...disciplines.map(d => new Option(disciplineLabel(d), d.code)));
   if (!disciplines.some(d => d.code === selectedDiscipline)) selectedDiscipline = disciplines[0]?.code || null;
   select.value = selectedDiscipline;
-  if (!selectedDiscipline) throw Error('Der er ikke valgt nogen discipliner under Min profil.');
-  return true;
+  if (!selectedDiscipline && !reportEntry) throw Error('Der er ikke valgt nogen discipliner under Min profil.');
+  return Boolean(selectedDiscipline);
 }
 async function loadSelected(){
   const request = ++statisticsRequest;
@@ -190,14 +196,32 @@ async function loadSelected(){
   $id('qualificationProfileLink').hidden = true;
   $id('qualificationChartStatus').textContent = '';
   renderQualificationChoices();
-  drawChart([]);
+  if (!reportEntry) drawChart([]);
+  else setStatus('');
   $id('newResult').disabled = true;
   if(!personId)throw Error('Der er ikke valgt en skytte.');
-  if (!await loadDisciplines(personId, request)) return;
+  if (!await loadDisciplines(personId, request)) {
+    if (reportEntry && request===statisticsRequest) setStatus(personId===currentPerson.id
+      ? 'Vælg en disciplin under Min profil for at kunne indberette et resultat.'
+      : 'Der er ingen discipliner, du kan indberette for denne skytte.');
+    return;
+  }
   const code=selectedDiscipline;
+  const segmentQuery = db.from('discipline_segments')
+    .select('id,discipline_code,segment_order,name,series_count,shots_per_series,time_limit_seconds,max_series_score,score_step')
+    .eq('discipline_code',code).order('segment_order');
+  if (reportEntry) {
+    const rows = await q(segmentQuery);
+    if (request!==statisticsRequest) return;
+    if (!rows?.length) throw Error('Disciplinen mangler serieopsætning.');
+    segments = rows;
+    loadedDiscipline = code;
+    $id('newResult').disabled = false;
+    return;
+  }
   const [resultRows,segmentRows]=await Promise.all([
     q(db.from('results').select('id,athlete_person_id,discipline_code,shot_date,shot_time,kind,at_home,duration_minutes,note,status,created_at').eq('athlete_person_id',personId).eq('discipline_code',code).eq('status','final').order('shot_date').order('shot_time')),
-    q(db.from('discipline_segments').select('id,discipline_code,segment_order,name,series_count,shots_per_series,time_limit_seconds,max_series_score,score_step').eq('discipline_code',code).order('segment_order'))
+    q(segmentQuery)
   ]);
   if(request !== statisticsRequest) return;
   if(!segmentRows?.length)throw Error(`Disciplinen ${code} mangler serieopsætning i databasen.`);
@@ -319,9 +343,11 @@ function buildSeriesInputs(existing=[]){
 }
 function openNew(){
   const discipline=disciplines.find(d=>d.code===selectedDiscipline);
-  if (!discipline?.can_record) return;
+  if (!discipline?.can_record || loadedDiscipline!==selectedDiscipline) return;
   editingResult=null;correctionMode=false;$id('resultForm').reset();$id('formError').textContent='';
-  $id('editTitle').textContent='Indberet resultat';$id('editorIntro').textContent=`${disciplineLabel(discipline)}. Indtast de faktiske point pr. serie.`;
+  const shooter = reportEntry ? roster.find(row=>row.id===selectedPersonId)?.name : '';
+  $id('editTitle').textContent='Indberet resultat';
+  $id('editorIntro').textContent=[shooter,disciplineLabel(discipline),'Indtast point pr. serie.'].filter(Boolean).join(' · ');
   $id('shot_date').value=dateToday();$id('correctionReasonWrap').hidden=true;buildSeriesInputs();
   $id('statistics').hidden=true;$id('editor').hidden=false;window.scrollTo(0,0);
 }
@@ -371,6 +397,10 @@ async function start(){
   $id('login').hidden=!!user;$id('statistics').hidden=!user;
   if(!user)return;
   currentPerson=await person();await loadRoster();await loadSelected();
+  if (!reportEntry) return;
+  if (roster.length===1 && disciplines.length===1 && !$id('newResult').disabled) openNew();
+  else if (roster.length>1) $id('athletePicker').focus();
+  else if (disciplines.length>1) $id('disciplinePicker').focus();
 }
 $id('loginForm').addEventListener('submit',async e=>{e.preventDefault();try{const {error}=await sb.auth.signInWithPassword({email:$id('email').value.trim(),password:$id('password').value});if(error)throw error;await start();}catch(err){say(err.message);}});
 $id('athletePicker').addEventListener('change',async e=>{selectedPersonId=e.target.value;try{selectedDiscipline=null;await loadSelected();}catch(err){say('Statistik kunne ikke hentes: '+err.message);}});
@@ -400,5 +430,5 @@ $id('resultForm').addEventListener('submit',async e=>{
   }catch(err){$id('formError').textContent='Kunne ikke gemme: '+err.message;}
   finally{$id('saveResult').disabled=false;}
 });
-window.addEventListener('resize',()=>{if(!$id('statistics').hidden)drawChart(activeRows().map(resultTotal));});
+window.addEventListener('resize',()=>{if(!reportEntry&&!$id('statistics').hidden)drawChart(activeRows().map(resultTotal));});
 start().catch(e=>say('Statistik kunne ikke indlæses: '+e.message));
