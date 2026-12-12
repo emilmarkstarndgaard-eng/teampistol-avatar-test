@@ -1,27 +1,25 @@
+import {activityDates,fillActivityDateSelect,use24HourInput} from './activity-dates.js';
 import {$,db,q,rpc,init,eventDetail,coachGroups,elem,say} from './shared.js';
 init('Administrér aktivitet','events.html');
 let activity,disciplines=[];
 const dayFmt=new Intl.DateTimeFormat('da-DK',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Copenhagen'});
-const keyFmt=new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Europe/Copenhagen'});
-const dayKey=d=>keyFmt.format(d);
 const clock=t=>t?String(t).slice(0,5).replace(':','.'):'Tid ikke fastlagt';
-function daysBetween(start,end){const first=dayKey(new Date(start)),last=dayKey(new Date(end));const result=[];let d=new Date(first+'T12:00:00Z');for(let n=0;n<366;n++){const key=d.toISOString().slice(0,10);if(key>last)break;result.push(key);d.setUTCDate(d.getUTCDate()+1);}if(!result.length||result.at(-1)!==last)throw Error('Aktivitetens datointerval er ugyldigt eller for langt.');return result;}
 function option(value,text){const o=elem('option',text);o.value=value;return o;}
 function field(label,control){const wrap=elem('label');wrap.append(document.createTextNode(label),control);return wrap;}
 function timeSelect(){const select=elem('select');select.append(option('','Vælg tid'));for(let hour=0;hour<24;hour++)for(let minute=0;minute<60;minute+=15){const t=`${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`;select.append(option(t,t));}return select;}
 function renderDays(sessions){const root=$('days');root.replaceChildren();const isCompetition=activity.event_type==='competition';const isTraining=['camp','training'].includes(activity.event_type);
  if(!isCompetition&&!isTraining){root.append(elem('p','Denne aktivitetstype bruger ikke skydetider eller samlinger.'));return;}
- for(const date of daysBetween(activity.starts_at,activity.ends_at)){
+ for(const date of activityDates(activity)){
   const card=elem('section',null,'day-card');card.append(elem('h3',dayFmt.format(new Date(date+'T12:00:00Z'))));
   const existing=sessions.filter(s=>s.session_date===date);
   if(existing.length){for(const item of existing){
     const title=isCompetition?(item.discipline_name||item.discipline_code):`${item.distance_m} m samling`;
     const entry=elem('div',null,'entry');entry.append(elem('strong',`${title} · ${item.starts_at?clock(item.starts_at)+'–'+clock(item.ends_at):'Tid ikke fastlagt'} · ${item.registered||0} tilmeldte`));
     const edit=elem('button','Rediger');edit.type='button';const remove=elem('button','Slet');remove.type='button';
-    const form=elem('form');form.hidden=true;const newDate=elem('input');newDate.type='date';newDate.value=item.session_date;
+    const form=elem('form');form.hidden=true;const newDate=elem('select');newDate.required=true;fillActivityDateSelect(newDate,activity,item.session_date);
     const discipline=elem('select');if(isCompetition){for(const d of disciplines)discipline.append(option(d.code,d.name));discipline.value=item.discipline_code;}else{for(const m of [10,25,50])discipline.append(option(String(m),m+' m samling'));discipline.value=String(item.distance_m);}
-    const start=elem('input');start.type='time';start.value=item.starts_at?String(item.starts_at).slice(0,5):'';
-    const end=elem('input');end.type='time';end.value=item.ends_at?String(item.ends_at).slice(0,5):'';
+    const start=use24HourInput(elem('input'));start.value=item.starts_at?String(item.starts_at).slice(0,5):'';
+    const end=use24HourInput(elem('input'));end.value=item.ends_at?String(item.ends_at).slice(0,5):'';
     const cap=elem('input');cap.type='number';cap.min='1';cap.value=item.capacity??'';cap.placeholder='Ubegrænset';
     const note=elem('input');note.maxLength=200;note.value=item.label||'';
     form.append(field('Dato',newDate),field(isCompetition?'Disciplin':'Samling',discipline),field('Start',start),field('Slut',end),field('Kapacitet (tom = uændret)',cap),field('Bemærkning',note));
@@ -65,12 +63,45 @@ function parseDanishDateTime(text){if(!text)return null;const match=/^(\d{2})-(\
  for(let offset=-60;offset<=180;offset+=60){const candidate=new Date(Date.UTC(y,m-1,d,h,mi)-offset*60000);const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Copenhagen',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23',hour12:false}).format(candidate);if(parts===local)matches.push(candidate.toISOString());}
  if(matches.length!==1)throw Error('Tidspunktet er ugyldigt eller tvetydigt ved sommertidsskift. Vælg et andet klokkeslæt.');return matches[0];}
 function proposedDates(){const start=parseDanishDateTime($('basicStart').value),end=parseDanishDateTime($('basicEnd').value);if(!start||!end||end<=start)throw Error('Slutdato skal være efter startdato.');return [start,end];}
+function chooseMovedDates(rows,proposedActivity) {
+ if (!rows.length) return Promise.resolve({});
+ const dialog=elem('dialog');
+ dialog.style.width='min(36rem, calc(100% - 2rem))';
+ const form=elem('form');
+ form.method='dialog';
+ form.append(elem('h2','Vælg nye datoer'));
+ const controls=rows.map(row=>{
+  const select=elem('select');
+  select.required=true;
+  fillActivityDateSelect(select,proposedActivity);
+  const name=row.discipline_name||row.distance_m+' m samling';
+  form.append(field(`${name} · ${row.session_day} · ${row.signed_up} tilmeldte`,select));
+  return [row.session_id,select];
+ });
+ const save=elem('button','Fortsæt');
+ save.value='save';
+ const cancel=elem('button','Annuller');
+ cancel.type='button';
+ cancel.addEventListener('click',()=>dialog.close());
+ form.append(save,cancel);
+ dialog.append(form);
+ document.body.append(dialog);
+ return new Promise(resolve=>{
+  dialog.addEventListener('close',()=>{
+   resolve(dialog.returnValue==='save' ? Object.fromEntries(controls.map(([id,select])=>[id,select.value])) : null);
+   dialog.remove();
+  },{once:true});
+  dialog.showModal();
+ });
+}
+
 $('basics').addEventListener('submit',async ev=>{ev.preventDefault();const button=ev.submitter||$('basics').querySelector('button[type="submit"]');button.disabled=true;try{
  const [startISO,endISO]=proposedDates(),deadline=parseDanishDateTime($('basicDeadline').value);
  if(deadline&&deadline>startISO)throw Error('Tilmeldingsfristen skal være før aktivitetens start.');
  const changed=startISO!==new Date(activity.starts_at).toISOString()||endISO!==new Date(activity.ends_at).toISOString();
- let mapping={};if(changed){const affected=await rpc('preview_event_date_change',{p_event_id:activity.id,p_starts_at:startISO,p_ends_at:endISO});const first=dayKey(new Date(startISO)),last=dayKey(new Date(endISO));
- for(const row of affected||[]){if(!row.outside_new_period)continue;const proposed=prompt(`Ny dato for ${row.discipline_name||row.distance_m+' m samling'} (nuværende ${row.session_day}; ${row.signed_up} tilmeldte). Format ÅÅÅÅ-MM-DD.`,first);if(proposed===null)throw Error('Gemning annulleret.');if(!/^\d{4}-\d{2}-\d{2}$/.test(proposed)||proposed<first||proposed>last)throw Error('Datoen skal ligge i aktivitetsperioden.');mapping[row.session_id]=proposed;}
+ let mapping={};if(changed){const affected=await rpc('preview_event_date_change',{p_event_id:activity.id,p_starts_at:startISO,p_ends_at:endISO});const proposedActivity={starts_at:startISO,ends_at:endISO};
+ mapping=await chooseMovedDates((affected||[]).filter(row=>row.outside_new_period),proposedActivity);
+ if(mapping===null)return;
  if(!confirm(`Gem alle oplysninger og flyt ${Object.keys(mapping).length} skydetider eller samlinger?`))return;
  // Date update and basics update are separate existing RPC calls, not atomic.
  await rpc('update_event_dates_with_sessions',{p_event_id:activity.id,p_starts_at:startISO,p_ends_at:endISO,p_session_dates:mapping});}
@@ -84,4 +115,4 @@ $('openRegistration').addEventListener('click',()=>setRegistration('open'));
 $('closeRegistration').addEventListener('click',()=>setRegistration('closed'));
 $('select').addEventListener('click',async()=>{try{const id=$('athlete').value.trim();if(!id)throw Error('Angiv person-ID.');await rpc('coach_select_athlete',{p_event_id:activity.id,p_athlete_id:id});say('Atleten er udtaget. Udtagelsen er endnu ikke offentliggjort.');}catch(e){say(e.message);}});
 $('publish').addEventListener('click',async()=>{if(!confirm('Vil du offentliggøre udtagelserne?'))return;try{await rpc('publish_event_selection',{p_event_id:activity.id});say('Udtagelserne er offentliggjort.');}catch(e){say(e.message);}});
-(async()=>{try{activity=await eventDetail();if(!(await coachGroups()).has(activity.group_id))throw Error('Kun gruppetrænere kan administrere aktiviteten.');$('back').href='event.html?id='+encodeURIComponent(activity.id);if($('title'))$('title').textContent=activity.title;updateRegistrationState();$('basicTitle').value=activity.title||'';$('basicDescription').value=activity.description||'';try{$('basicLocation').value=(await rpc('get_event_location',{p_event_id:activity.id}))||'';}catch(error){console.warn('Sted kunne ikke hentes',error);$('basicLocation').value='';}$('basicStart').value=localDatetime(activity.starts_at);$('basicEnd').value=localDatetime(activity.ends_at);$('basicDeadline').value=localDatetime(activity.registration_deadline);const days=daysBetween(activity.starts_at,activity.ends_at);if($('dates'))$('dates').textContent=days.length===1?dayFmt.format(new Date(days[0]+'T12:00:00Z')):`${dayFmt.format(new Date(days[0]+'T12:00:00Z'))} til ${dayFmt.format(new Date(days.at(-1)+'T12:00:00Z'))}`;try{disciplines=await q(db.from('disciplines').select('code,name').eq('active',true).order('name'));}catch(error){console.warn('Discipliner kunne ikke hentes',error);disciplines=[];}await reload();}catch(e){if($('days'))$('days').replaceChildren();say('Kunne ikke åbne administrationen: '+e.message);}})();
+(async()=>{try{activity=await eventDetail();if(!(await coachGroups()).has(activity.group_id))throw Error('Kun gruppetrænere kan administrere aktiviteten.');$('back').href='event.html?id='+encodeURIComponent(activity.id);if($('title'))$('title').textContent=activity.title;updateRegistrationState();$('basicTitle').value=activity.title||'';$('basicDescription').value=activity.description||'';try{$('basicLocation').value=(await rpc('get_event_location',{p_event_id:activity.id}))||'';}catch(error){console.warn('Sted kunne ikke hentes',error);$('basicLocation').value='';}$('basicStart').value=localDatetime(activity.starts_at);$('basicEnd').value=localDatetime(activity.ends_at);$('basicDeadline').value=localDatetime(activity.registration_deadline);const days=activityDates(activity);if($('dates'))$('dates').textContent=days.length===1?dayFmt.format(new Date(days[0]+'T12:00:00Z')):`${dayFmt.format(new Date(days[0]+'T12:00:00Z'))} til ${dayFmt.format(new Date(days.at(-1)+'T12:00:00Z'))}`;try{disciplines=await q(db.from('disciplines').select('code,name').eq('active',true).order('name'));}catch(error){console.warn('Discipliner kunne ikke hentes',error);disciplines=[];}await reload();}catch(e){if($('days'))$('days').replaceChildren();say('Kunne ikke åbne administrationen: '+e.message);}})();

@@ -57,7 +57,7 @@ function selectedRow(){return rows.find(r=>r.person_id===$('person').value)||nul
 function formatDate(value){
   return new Date(value).toLocaleString('da-DK',{
     hourCycle:'h23',day:'2-digit',month:'2-digit',year:'numeric',
-    hour:'2-digit',minute:'2-digit'
+    hour:'2-digit',minute:'2-digit',hourCycle:'h23'
   });
 }
 

@@ -1,8 +1,9 @@
+import {DANISH_ZONE as danishZone, activityDates, activityDateOptions, localTravelInstant, use24HourInput} from './activity-dates.js';
 import {init,eventDetail,coachGroups,rpc,elem,button,sb,$} from './shared.js';
 init('Praktisk information','events.html');const eid=new URLSearchParams(location.search).get('id');let editing=false,night=null,activity=null;
 const status=s=>$('status').textContent=s;const field=(label,type='text',value='')=>{const l=elem('label',label+' '),i=elem('input');i.type=type;i.value=value??'';l.append(i);return [l,i]};const area=(label,value='')=>{const l=elem('label',label+' '),i=elem('textarea');i.value=value??'';l.append(i);return [l,i]};
 function section(title){const d=elem('details');d.className='card';d.append(elem('summary',title));$('sections').append(d);return d;}
-function form(root,fields,submit,caption='Gem'){const f=elem('form');const vals={};for(const [key,label,type,value] of fields){const [l,i]=Array.isArray(type)?selectField(label,type,value):type==='textarea'?area(label,value):field(label,type==='time'?'text':type,value);i.required=['title','date','start','name','mode','from','to'].includes(key);i.name=key;f.append(l);vals[key]=i;}const b=elem('button',caption);b.type='submit';f.append(b);f.addEventListener('submit',async ev=>{ev.preventDefault();b.disabled=true;try{await submit(Object.fromEntries(Object.entries(vals).map(([k,v])=>[k,v.value])));status('Gemt.');await load();}catch(e){status(e.message);}finally{b.disabled=false;}});root.append(f);return f;}
+function form(root,fields,submit,caption='Gem'){const f=elem('form');const vals={};for(const [key,label,type,value] of fields){const [l,i]=Array.isArray(type)?selectField(label,type,value):type==='textarea'?area(label,value):field(label,type==='time'?'text':type,value);if(type==='time')use24HourInput(i);i.required=['title','date','start','name','mode','from','to'].includes(key);i.name=key;f.append(l);vals[key]=i;}const b=elem('button',caption);b.type='submit';f.append(b);f.addEventListener('submit',async ev=>{ev.preventDefault();b.disabled=true;try{await submit(Object.fromEntries(Object.entries(vals).map(([k,v])=>[k,v.value])));status('Gemt.');await load();}catch(e){status(e.message);}finally{b.disabled=false;}});root.append(f);return f;}
 const maxRoomCapacity = 20;
 const calendarDate = date => new Intl.DateTimeFormat('da-DK', {
  weekday:'long',day:'numeric',month:'long',timeZone:'UTC'
@@ -43,7 +44,7 @@ function activityMeeting() {
 
 function meetingForm(root, details, row) {
  const fields = [
-  ['date','Dato','date',details.date],
+  ['date','Dato',[['','Vælg dato'],...activityDateOptions(activity)],details.date||''],
   ['start','Tid (HH:mm)','time',details.time],
   ['place','Mødested','text',details.place],
   ['description','Bemærkning','textarea',row?.description]
@@ -165,6 +166,8 @@ async function rooms(){
  const choices=await rpc('my_overnight_choices',{p_event_id:eid}).catch(()=>[]);
  let nights=choices.map(x=>x.night_date);let booking=[];
  if(editing){booking=await rpc('coach_overnight_booking_details',{p_event_id:eid});for(const n of booking.map(x=>x.night_date))if(!nights.includes(n))nights.push(n);}
+ const availableNights = new Set(activityDates(activity).slice(0,-1));
+ nights = nights.filter(nightDate => availableNights.has(nightDate));
  if(!nights.length){root.append(elem('p','Ingen aktive overnatningsnætter.'));if(!hotels.length&&!editing)root.hidden=true;return;}
  root.append(elem('h3','Værelser pr. nat'));
  const sel=elem('select');
@@ -196,7 +199,6 @@ async function rooms(){
  sel.addEventListener('change',()=>show().catch(e=>status(e.message)));
  await show();
 }
-const danishZone = 'Europe/Copenhagen';
 const transportModes = [['car','Bil'],['bus','Bus'],['train','Tog'],['flight','Fly'],['ferry','Færge']];
 const zoneLabels = new Map([
  ['Europe/Copenhagen','Danmark · København'],['Europe/London','Storbritannien · London'],
@@ -215,49 +217,16 @@ function selectField(label, options, value) {
  return [wrapper,select];
 }
 
-function dateKey(instant) {
- return new Intl.DateTimeFormat('sv-SE',{
-  timeZone:danishZone,year:'numeric',month:'2-digit',day:'2-digit'
- }).format(new Date(instant));
-}
-
-function eventDateOptions() {
- const first = new Date(dateKey(activity.starts_at)+'T00:00:00Z');
- const last = dateKey(activity.ends_at);
- const options = [];
- for (const date = first; date.toISOString().slice(0,10) <= last; date.setUTCDate(date.getUTCDate()+1)) {
-  const key = date.toISOString().slice(0,10);
-  options.push([key,calendarDate(key)]);
- }
- return options;
-}
-
-function localTravelInstant(date,time,zone) {
- if (!date || !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time) || !zone) return null;
- const wallTime = Date.parse(date+'T'+time+':00Z');
- const formatter = new Intl.DateTimeFormat('sv-SE',{
-  timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',
-  hour:'2-digit',minute:'2-digit',hourCycle:'h23'
- });
- const wallAt = instant => Date.parse(formatter.format(instant).replace(' ','T')+':00Z');
- const candidates = [-1,0,1].map(day => {
-  const sample = wallTime + day*86400000;
-  return wallTime - (wallAt(sample)-sample);
- }).filter(candidate => wallAt(candidate)===wallTime);
- // Use the later occurrence when the clock is set back.
- return candidates.length ? Math.max(...candidates) : null;
-}
-
 function danishArrival(date,time,zone) {
  const instant = localTravelInstant(date,time,zone);
  if (instant===null) return '';
  return new Intl.DateTimeFormat('da-DK',{
-  timeZone:danishZone,dateStyle:'long',timeStyle:'short'
+  timeZone:danishZone,dateStyle:'long',timeStyle:'short',hourCycle:'h23'
  }).format(instant);
 }
 
 function travelForm(root) {
- const dates = eventDateOptions();
+ const dates = activityDateOptions(activity);
  const zones = [...zoneLabels, ...(Intl.supportedValuesOf?.('timeZone')||[])
   .filter(zone => !zoneLabels.has(zone))
   .map(zone => [zone,zone.replaceAll('_',' ').replaceAll('/',' · ')])];
@@ -322,7 +291,7 @@ async function travel() {
  if (editing) travelForm(root);
  if (!rows.length&&!editing) root.hidden=true;
 }
-async function program(){const root=section('📅 Program');const rows=await rpc('list_event_program_combined',{p_event_id:eid});for(const r of rows)card(root,`${r.program_date} ${r.starts_at?.slice(0,5)||''} · ${r.title}`,[r.location,r.description],r.source_type==='manual'?()=>rpc('delete_event_program_item',{p_item_id:r.item_id}):()=>rpc('remove_session_from_program',{p_event_id:eid,p_session_id:r.session_id}));if(editing){form(root,[['date','Dato','date'],['start','Start','time'],['end','Slut','time'],['title','Titel'],['location','Sted'],['description','Beskrivelse','textarea']],v=>rpc('save_event_program_item',{p_event_id:eid,p_program_date:v.date,p_starts_at:v.start,p_ends_at:v.end||null,p_title:v.title,p_location:v.location||null,p_description:v.description||null,p_visibility:'group'}),'Tilføj programpunkt');form(root,[['session','Eksisterende samlings-ID']],v=>rpc('add_session_to_program',{p_event_id:eid,p_session_id:v.session}),'Tilknyt samling');}if(!rows.length&&!editing)root.hidden=true;}
+async function program(){const root=section('📅 Program');const rows=await rpc('list_event_program_combined',{p_event_id:eid});for(const r of rows)card(root,`${r.program_date} ${r.starts_at?.slice(0,5)||''} · ${r.title}`,[r.location,r.description],r.source_type==='manual'?()=>rpc('delete_event_program_item',{p_item_id:r.item_id}):()=>rpc('remove_session_from_program',{p_event_id:eid,p_session_id:r.session_id}));if(editing){form(root,[['date','Dato',[['','Vælg dato'],...activityDateOptions(activity)]],['start','Start','time'],['end','Slut','time'],['title','Titel'],['location','Sted'],['description','Beskrivelse','textarea']],v=>rpc('save_event_program_item',{p_event_id:eid,p_program_date:v.date,p_starts_at:v.start,p_ends_at:v.end||null,p_title:v.title,p_location:v.location||null,p_description:v.description||null,p_visibility:'group'}),'Tilføj programpunkt');form(root,[['session','Eksisterende samlings-ID']],v=>rpc('add_session_to_program',{p_event_id:eid,p_session_id:v.session}),'Tilknyt samling');}if(!rows.length&&!editing)root.hidden=true;}
 async function documents(){const root=section('📄 Dokumenter');const rows=await rpc('list_practical_documents',{p_event_id:eid});for(const r of rows){const d=card(root,r.title,[r.category,r.description],()=>rpc('remove_event_document',{p_document_id:r.document_id}));d.append(button('Åbn PDF',async()=>{const {data,error}=await sb.storage.from('tp-event-documents-dev').createSignedUrl(r.storage_path,60);if(error)throw error;const a=elem('a','Åbn dokument i ny fane');a.href=data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';d.append(a);}));}if(editing){const wrap=elem('div');wrap.append(elem('h3','Upload PDF'));const input=elem('input');input.type='file';input.accept='application/pdf';const title=field('Titel')[1],cat=elem('select');for(const [v,t] of [['competition','Stævneinformation'],['program','Program'],['travel','Rejse'],['accommodation','Overnatning'],['other','Andet']])cat.add(new Option(t,v));wrap.append(input,elem('p','Titel'),title,cat,button('Upload',async()=>{const file=input.files?.[0];if(!file||file.type!=='application/pdf'||file.size>5242880)throw Error('Vælg en PDF på højst 5 MB.');const docid=crypto.randomUUID(),path=eid+'/'+docid+'.pdf';const {error}=await sb.storage.from('tp-event-documents-dev').upload(path,file,{contentType:'application/pdf',upsert:false});if(error)throw error;await rpc('register_event_document',{p_event_id:eid,p_document_id:docid,p_title:title.value,p_visibility:'participants'});await rpc('update_event_document_details',{p_document_id:docid,p_title:title.value,p_category:cat.value,p_description:null,p_visibility:'participants'});await load();}));root.append(wrap);}if(!rows.length&&!editing)root.hidden=true;}
 
 const editToggle = $('editPractical');

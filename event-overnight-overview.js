@@ -1,3 +1,4 @@
+import {activityDates} from './activity-dates.js';
 import { $, rpc, eventDetail, coachGroups, elem } from './shared.js';
 
 const eventId = new URLSearchParams(location.search).get('id');
@@ -13,6 +14,7 @@ const categories = [
 const dateLabel = new Intl.DateTimeFormat('da-DK',{
   weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'
 });
+let selectableNights;
 let nights = [];
 let people = [];
 let saving = false;
@@ -104,7 +106,7 @@ async function loadNights() {
     rpc('coach_overnight_booking_overview',{p_event_id:eventId}),
     rpc('coach_overnight_booking_details',{p_event_id:eventId})
   ]);
-  nights = [...(totals || [])].sort((a,b)=>a.night_date.localeCompare(b.night_date));
+  nights = (totals || []).filter(night=>selectableNights.has(night.night_date)).sort((a,b)=>a.night_date.localeCompare(b.night_date));
   people = details || [];
   const previous = datePicker.value;
   datePicker.replaceChildren(...nights.map(n=>new Option(dateLabel.format(new Date(n.night_date + 'T12:00:00Z')),n.night_date)));
@@ -131,6 +133,7 @@ async function start() {
   }
   $('bookingActivity').textContent = event.title || '';
   $('bookingActivity').hidden = !event.title;
+  selectableNights = new Set(activityDates(event).slice(0,-1));
   await loadNights();
 }
 
