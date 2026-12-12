@@ -130,6 +130,7 @@ $('publishActivity').addEventListener('click',async()=>{
   await rpc('publish_group_event',{p_event_id:activity.id});
   activity = await eventDetail();
   updateRegistrationState();
+  await loadSelectionAthletes();
   say('Aktiviteten er offentliggjort. Du kan nu åbne tilmeldingen.');
  } catch (error) {
   say('Kunne ikke offentliggøre aktiviteten: '+error.message);
@@ -155,6 +156,63 @@ async function setRegistration(status) {
 }
 $('openRegistration').addEventListener('click',()=>setRegistration('open'));
 $('closeRegistration').addEventListener('click',()=>setRegistration('closed'));
-$('select').addEventListener('click',async()=>{try{const id=$('athlete').value.trim();if(!id)throw Error('Angiv person-ID.');await rpc('coach_select_athlete',{p_event_id:activity.id,p_athlete_id:id});say('Atleten er udtaget. Udtagelsen er endnu ikke offentliggjort.');}catch(e){say(e.message);}});
-$('publish').addEventListener('click',async()=>{if(!confirm('Vil du offentliggøre udtagelserne?'))return;try{await rpc('publish_event_selection',{p_event_id:activity.id});say('Udtagelserne er offentliggjort.');}catch(e){say(e.message);}});
-(async()=>{try{activity=await eventDetail();if(!(await coachGroups()).has(activity.group_id))throw Error('Kun gruppetrænere kan administrere aktiviteten.');$('back').href='event.html?id='+encodeURIComponent(activity.id);if($('title'))$('title').textContent=activity.title;updateRegistrationState();$('basicTitle').value=activity.title||'';$('basicDescription').value=activity.description||'';try{$('basicLocation').value=(await rpc('get_event_location',{p_event_id:activity.id}))||'';}catch(error){console.warn('Sted kunne ikke hentes',error);$('basicLocation').value='';}$('basicStart').value=localDatetime(activity.starts_at);$('basicEnd').value=localDatetime(activity.ends_at);$('basicDeadline').value=localDatetime(activity.registration_deadline);const days=activityDates(activity);if($('dates'))$('dates').textContent=days.length===1?dayFmt.format(new Date(days[0]+'T12:00:00Z')):`${dayFmt.format(new Date(days[0]+'T12:00:00Z'))} til ${dayFmt.format(new Date(days.at(-1)+'T12:00:00Z'))}`;try{disciplines=await q(db.from('disciplines').select('code,name').eq('active',true).order('name'));}catch(error){console.warn('Discipliner kunne ikke hentes',error);disciplines=[];}await reload();}catch(e){if($('days'))$('days').replaceChildren();say('Kunne ikke åbne administrationen: '+e.message);}})();
+function selectionAllowed() {
+ return ['draft','selected'].includes(activity?.visibility);
+}
+
+function updateSelectionActions() {
+ const allowed = selectionAllowed();
+ $('athlete').disabled = !allowed || $('athlete').options.length < 2;
+ $('select').disabled = $('athlete').disabled || !$('athlete').value;
+ $('publish').disabled = !allowed;
+}
+
+async function loadSelectionAthletes() {
+ const picker = $('athlete');
+ picker.replaceChildren(new Option('Vælg skytte',''));
+ updateSelectionActions();
+ $('selectionStatus').textContent = selectionAllowed() ? '' : 'Udtagelse er tilgængelig for kladder og aktiviteter med udtagelse.';
+ if (!selectionAllowed()) return;
+ try {
+  const roster = await q(db.rpc('my_coach_roster')
+   .select('athlete_id,full_name').eq('group_id',activity.group_id).order('full_name'));
+  for (const athlete of roster||[]) picker.add(new Option(athlete.full_name,athlete.athlete_id));
+  if (picker.options.length < 2) $('selectionStatus').textContent = 'Der er ingen aktive skytter i gruppen.';
+ } catch (error) {
+  $('selectionStatus').textContent = 'Kunne ikke hente skytterne: '+error.message;
+ } finally {
+  updateSelectionActions();
+ }
+}
+
+$('athlete').addEventListener('change',updateSelectionActions);
+$('select').addEventListener('click',async()=>{
+ const picker = $('athlete');
+ const id = picker.value;
+ if (!selectionAllowed() || !id) return;
+ picker.disabled = $('select').disabled = $('publish').disabled = true;
+ try {
+  await rpc('coach_select_athlete',{p_event_id:activity.id,p_athlete_id:id});
+  $('selectionStatus').textContent = picker.selectedOptions[0].text+' er udtaget. Udtagelsen er endnu ikke offentliggjort.';
+  picker.value = '';
+ } catch(error) {
+  $('selectionStatus').textContent = 'Kunne ikke udtage skytten: '+error.message;
+ } finally {
+  updateSelectionActions();
+ }
+});
+$('publish').addEventListener('click',async()=>{
+ if (!selectionAllowed() || !confirm('Offentliggør udtagelserne og gør aktiviteten synlig for de udtagne skytter?')) return;
+ $('athlete').disabled = $('select').disabled = $('publish').disabled = true;
+ try {
+  await rpc('publish_event_selection',{p_event_id:activity.id});
+  activity=await eventDetail();
+  updateRegistrationState();
+  $('selectionStatus').textContent='Udtagelserne er offentliggjort.';
+ } catch(error) {
+  $('selectionStatus').textContent='Kunne ikke offentliggøre udtagelserne: '+error.message;
+ } finally {
+  updateSelectionActions();
+ }
+});
+(async()=>{try{activity=await eventDetail();if(!(await coachGroups()).has(activity.group_id))throw Error('Kun gruppetrænere kan administrere aktiviteten.');$('back').href='event.html?id='+encodeURIComponent(activity.id);if($('title'))$('title').textContent=activity.title;updateRegistrationState();$('basicTitle').value=activity.title||'';$('basicDescription').value=activity.description||'';try{$('basicLocation').value=(await rpc('get_event_location',{p_event_id:activity.id}))||'';}catch(error){console.warn('Sted kunne ikke hentes',error);$('basicLocation').value='';}$('basicStart').value=localDatetime(activity.starts_at);$('basicEnd').value=localDatetime(activity.ends_at);$('basicDeadline').value=localDatetime(activity.registration_deadline);const days=activityDates(activity);if($('dates'))$('dates').textContent=days.length===1?dayFmt.format(new Date(days[0]+'T12:00:00Z')):`${dayFmt.format(new Date(days[0]+'T12:00:00Z'))} til ${dayFmt.format(new Date(days.at(-1)+'T12:00:00Z'))}`;try{disciplines=await q(db.from('disciplines').select('code,name').eq('active',true).order('name'));}catch(error){console.warn('Discipliner kunne ikke hentes',error);disciplines=[];}await Promise.all([reload(),loadSelectionAthletes()]);}catch(e){if($('days'))$('days').replaceChildren();say('Kunne ikke åbne administrationen: '+e.message);}})();
