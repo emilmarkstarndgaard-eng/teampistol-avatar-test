@@ -2,7 +2,7 @@ import {init,eventDetail,coachGroups,rpc,elem,button,sb,$} from './shared.js';
 init('Praktisk information','events.html');const eid=new URLSearchParams(location.search).get('id');let editing=false,night=null,activity=null;
 const status=s=>$('status').textContent=s;const field=(label,type='text',value='')=>{const l=elem('label',label+' '),i=elem('input');i.type=type;i.value=value??'';l.append(i);return [l,i]};const area=(label,value='')=>{const l=elem('label',label+' '),i=elem('textarea');i.value=value??'';l.append(i);return [l,i]};
 function section(title){const d=elem('details');d.className='card';d.append(elem('summary',title));$('sections').append(d);return d;}
-function form(root,fields,submit,caption='Gem'){const f=elem('form');const vals={};for(const [key,label,type,value] of fields){const [l,i]=type==='textarea'?area(label,value):field(label,type==='time'?'text':type,value);i.required=['title','date','start','name'].includes(key);f.append(l);vals[key]=i;}const b=elem('button',caption);b.type='submit';f.append(b);f.addEventListener('submit',async ev=>{ev.preventDefault();b.disabled=true;try{await submit(Object.fromEntries(Object.entries(vals).map(([k,v])=>[k,v.value])));status('Gemt.');await load();}catch(e){status(e.message);}finally{b.disabled=false;}});root.append(f);return f;}
+function form(root,fields,submit,caption='Gem'){const f=elem('form');const vals={};for(const [key,label,type,value] of fields){const [l,i]=Array.isArray(type)?selectField(label,type,value):type==='textarea'?area(label,value):field(label,type==='time'?'text':type,value);i.required=['title','date','start','name','mode','from','to'].includes(key);i.name=key;f.append(l);vals[key]=i;}const b=elem('button',caption);b.type='submit';f.append(b);f.addEventListener('submit',async ev=>{ev.preventDefault();b.disabled=true;try{await submit(Object.fromEntries(Object.entries(vals).map(([k,v])=>[k,v.value])));status('Gemt.');await load();}catch(e){status(e.message);}finally{b.disabled=false;}});root.append(f);return f;}
 const maxRoomCapacity = 20;
 const calendarDate = date => new Intl.DateTimeFormat('da-DK', {
  weekday:'long',day:'numeric',month:'long',timeZone:'UTC'
@@ -196,7 +196,132 @@ async function rooms(){
  sel.addEventListener('change',()=>show().catch(e=>status(e.message)));
  await show();
 }
-async function travel(){const root=section('🚗 Rejse');const rows=await rpc('list_event_travel_legs',{p_event_id:eid});for(const r of rows)card(root,`${r.origin} → ${r.destination}`,[`${r.departure_date} ${r.departure_time}`,r.arrival_date?`${r.arrival_date} ${r.arrival_time}`:'',r.notes],()=>rpc('delete_event_travel_leg',{p_leg_id:r.id}));if(editing)form(root,[['mode','Transportmiddel','text','train'],['date','Afgangsdato','date'],['start','Afgangstid','time'],['from','Afgangssted'],['to','Destination'],['dtz','Afgangstidszone','text','Europe/Copenhagen'],['adate','Ankomstdato','date'],['atime','Ankomsttid','time'],['atz','Ankomsttidszone','text','Europe/Copenhagen'],['notes','Bemærkning','textarea']],v=>rpc('save_event_travel_leg_with_timezones',{p_event_id:eid,p_transport_mode:v.mode,p_departure_date:v.date,p_departure_time:v.start,p_departure_timezone:v.dtz,p_origin:v.from,p_destination:v.to,p_arrival_date:v.adate||null,p_arrival_time:v.atime||null,p_arrival_timezone:v.atz,p_notes:v.notes||null,p_visibility:'group'}),'Tilføj rejseetape');if(!rows.length&&!editing)root.hidden=true;}
+const danishZone = 'Europe/Copenhagen';
+const transportModes = [['car','Bil'],['bus','Bus'],['train','Tog'],['flight','Fly'],['ferry','Færge']];
+const zoneLabels = new Map([
+ ['Europe/Copenhagen','Danmark · København'],['Europe/London','Storbritannien · London'],
+ ['Europe/Paris','Frankrig · Paris'],['Europe/Berlin','Tyskland · Berlin'],
+ ['Europe/Oslo','Norge · Oslo'],['Europe/Stockholm','Sverige · Stockholm'],
+ ['Europe/Helsinki','Finland · Helsinki'],['Atlantic/Reykjavik','Island · Reykjavik'],
+ ['America/New_York','USA · New York'],['Asia/Tokyo','Japan · Tokyo'],['UTC','UTC']
+]);
+
+function selectField(label, options, value) {
+ const wrapper = elem('label',label+' ');
+ const select = elem('select');
+ for (const [key,text] of options) select.add(new Option(text,key));
+ select.value = value ?? '';
+ wrapper.append(select);
+ return [wrapper,select];
+}
+
+function dateKey(instant) {
+ return new Intl.DateTimeFormat('sv-SE',{
+  timeZone:danishZone,year:'numeric',month:'2-digit',day:'2-digit'
+ }).format(new Date(instant));
+}
+
+function eventDateOptions() {
+ const first = new Date(dateKey(activity.starts_at)+'T00:00:00Z');
+ const last = dateKey(activity.ends_at);
+ const options = [];
+ for (const date = first; date.toISOString().slice(0,10) <= last; date.setUTCDate(date.getUTCDate()+1)) {
+  const key = date.toISOString().slice(0,10);
+  options.push([key,calendarDate(key)]);
+ }
+ return options;
+}
+
+function localTravelInstant(date,time,zone) {
+ if (!date || !/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time) || !zone) return null;
+ const wallTime = Date.parse(date+'T'+time+':00Z');
+ const formatter = new Intl.DateTimeFormat('sv-SE',{
+  timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',
+  hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+ });
+ const wallAt = instant => Date.parse(formatter.format(instant).replace(' ','T')+':00Z');
+ const candidates = [-1,0,1].map(day => {
+  const sample = wallTime + day*86400000;
+  return wallTime - (wallAt(sample)-sample);
+ }).filter(candidate => wallAt(candidate)===wallTime);
+ // Use the later occurrence when the clock is set back.
+ return candidates.length ? Math.max(...candidates) : null;
+}
+
+function danishArrival(date,time,zone) {
+ const instant = localTravelInstant(date,time,zone);
+ if (instant===null) return '';
+ return new Intl.DateTimeFormat('da-DK',{
+  timeZone:danishZone,dateStyle:'long',timeStyle:'short'
+ }).format(instant);
+}
+
+function travelForm(root) {
+ const dates = eventDateOptions();
+ const zones = [...zoneLabels, ...(Intl.supportedValuesOf?.('timeZone')||[])
+  .filter(zone => !zoneLabels.has(zone))
+  .map(zone => [zone,zone.replaceAll('_',' ').replaceAll('/',' · ')])];
+ const editor = form(root,[
+  ['mode','Transportmiddel',transportModes,'train'],
+  ['date','Afgangsdato',dates,dates[0]?.[0]],
+  ['start','Afgangstid','time'],
+  ['from','Afgangssted'],['to','Destination'],
+  ['dtz','Afgangstidszone',zones,danishZone],
+  ['adate','Ankomstdato',[['','Vælg dato'],...dates]],
+  ['atime','Ankomsttid','time'],
+  ['atz','Ankomsttidszone',zones,danishZone],
+  ['notes','Bemærkning','textarea']
+ ], async values => {
+  if (localTravelInstant(values.date,values.start,values.dtz)===null) {
+   throw Error('Angiv et gyldigt afgangstidspunkt i den valgte tidszone.');
+  }
+  if ((values.adate||values.atime) && localTravelInstant(values.adate,values.atime,values.atz)===null) {
+   throw Error('Angiv både ankomstdato og et gyldigt ankomsttidspunkt i den valgte tidszone.');
+  }
+  return rpc('save_event_travel_leg_with_timezones',{
+   p_event_id:eid,p_transport_mode:values.mode,p_departure_date:values.date,
+   p_departure_time:values.start,p_departure_timezone:values.dtz,p_origin:values.from,p_destination:values.to,
+   p_arrival_date:values.adate||null,p_arrival_time:values.atime||null,p_arrival_timezone:values.atz,
+   p_notes:values.notes||null,p_visibility:'group'
+  });
+ },'Tilføj rejseetape');
+
+ const {adate:arrivalDate,atime:arrivalTime,atz:arrivalZone} = editor.elements;
+ const preview = elem('p');
+ preview.setAttribute('aria-live','polite');
+ editor.insertBefore(preview,arrivalZone.parentElement.nextSibling);
+ editor.addEventListener('input',()=>{
+  const date = arrivalDate.value;
+  const time = arrivalTime.value;
+  const converted = danishArrival(date,time,arrivalZone.value);
+  preview.textContent = converted ? 'Ankomst i dansk tid: '+converted
+   : date&&time ? 'Ankomsttidspunktet findes ikke i den valgte tidszone.' : '';
+ });
+}
+
+async function travel() {
+ const root = section('🚗 Rejse');
+ const rows = await rpc('list_event_travel_legs_with_timezones',{p_event_id:eid});
+ const modes = new Map(transportModes);
+ for (const row of rows) {
+  const arrivalTime = row.arrival_time?.slice(0,5);
+  const localArrival = row.arrival_date && arrivalTime;
+  const danishTime = localArrival && row.arrival_timezone && row.arrival_timezone!==danishZone
+   ? danishArrival(row.arrival_date,arrivalTime,row.arrival_timezone) : '';
+  const zoneName = zone => zoneLabels.get(zone)||zone;
+  card(root,`${row.origin} → ${row.destination}`,[
+   modes.get(row.transport_mode),
+   `Afgang: ${calendarDate(row.departure_date)} kl. ${row.departure_time.slice(0,5)}`+
+    (row.departure_timezone ? ' · '+zoneName(row.departure_timezone) : ''),
+   localArrival ? `Ankomst: ${calendarDate(row.arrival_date)} kl. ${arrivalTime}`+
+    (row.arrival_timezone ? ' · '+zoneName(row.arrival_timezone) : '') : '',
+   danishTime ? 'Ankomst i dansk tid: '+danishTime : '',
+   row.notes
+  ],()=>rpc('delete_event_travel_leg',{p_leg_id:row.id}));
+ }
+ if (editing) travelForm(root);
+ if (!rows.length&&!editing) root.hidden=true;
+}
 async function program(){const root=section('📅 Program');const rows=await rpc('list_event_program_combined',{p_event_id:eid});for(const r of rows)card(root,`${r.program_date} ${r.starts_at?.slice(0,5)||''} · ${r.title}`,[r.location,r.description],r.source_type==='manual'?()=>rpc('delete_event_program_item',{p_item_id:r.item_id}):()=>rpc('remove_session_from_program',{p_event_id:eid,p_session_id:r.session_id}));if(editing){form(root,[['date','Dato','date'],['start','Start','time'],['end','Slut','time'],['title','Titel'],['location','Sted'],['description','Beskrivelse','textarea']],v=>rpc('save_event_program_item',{p_event_id:eid,p_program_date:v.date,p_starts_at:v.start,p_ends_at:v.end||null,p_title:v.title,p_location:v.location||null,p_description:v.description||null,p_visibility:'group'}),'Tilføj programpunkt');form(root,[['session','Eksisterende samlings-ID']],v=>rpc('add_session_to_program',{p_event_id:eid,p_session_id:v.session}),'Tilknyt samling');}if(!rows.length&&!editing)root.hidden=true;}
 async function documents(){const root=section('📄 Dokumenter');const rows=await rpc('list_practical_documents',{p_event_id:eid});for(const r of rows){const d=card(root,r.title,[r.category,r.description],()=>rpc('remove_event_document',{p_document_id:r.document_id}));d.append(button('Åbn PDF',async()=>{const {data,error}=await sb.storage.from('tp-event-documents-dev').createSignedUrl(r.storage_path,60);if(error)throw error;const a=elem('a','Åbn dokument i ny fane');a.href=data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';d.append(a);}));}if(editing){const wrap=elem('div');wrap.append(elem('h3','Upload PDF'));const input=elem('input');input.type='file';input.accept='application/pdf';const title=field('Titel')[1],cat=elem('select');for(const [v,t] of [['competition','Stævneinformation'],['program','Program'],['travel','Rejse'],['accommodation','Overnatning'],['other','Andet']])cat.add(new Option(t,v));wrap.append(input,elem('p','Titel'),title,cat,button('Upload',async()=>{const file=input.files?.[0];if(!file||file.type!=='application/pdf'||file.size>5242880)throw Error('Vælg en PDF på højst 5 MB.');const docid=crypto.randomUUID(),path=eid+'/'+docid+'.pdf';const {error}=await sb.storage.from('tp-event-documents-dev').upload(path,file,{contentType:'application/pdf',upsert:false});if(error)throw error;await rpc('register_event_document',{p_event_id:eid,p_document_id:docid,p_title:title.value,p_visibility:'participants'});await rpc('update_event_document_details',{p_document_id:docid,p_title:title.value,p_category:cat.value,p_description:null,p_visibility:'participants'});await load();}));root.append(wrap);}if(!rows.length&&!editing)root.hidden=true;}
 
