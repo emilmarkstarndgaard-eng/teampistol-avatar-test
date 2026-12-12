@@ -109,8 +109,50 @@ $('basics').addEventListener('submit',async ev=>{ev.preventDefault();const butto
  await rpc('save_event_location',{p_event_id:activity.id,p_location:$('basicLocation').value.trim()||null});activity=await eventDetail();await reload();$('basicSaveStatus').textContent='Alle grundlæggende oplysninger er gemt.';say('Alle grundlæggende oplysninger er gemt.');
  }catch(e){$('basicSaveStatus').textContent='Kunne ikke gemme: '+e.message;say('Kunne ikke gemme alle oplysninger: '+e.message);}finally{button.disabled=false;}});
 
-function updateRegistrationState(){const open=activity.registration_status==='open';if($('registrationState'))$('registrationState').textContent=open?'Status: Åben for tilmelding':'Status: Lukket for tilmelding';$('openRegistration').disabled=open;$('closeRegistration').disabled=!open;}
-async function setRegistration(status){if(!activity)return;if(!confirm(status==='closed'?'Luk tilmeldingen? Eksisterende tilmeldinger bevares.':'Åbn tilmeldingen for nye tilmeldinger?'))return;const btn=$(status==='closed'?'closeRegistration':'openRegistration');btn.disabled=true;try{await rpc('set_event_registration_status',{p_event_id:activity.id,p_status:status});activity=await eventDetail();updateRegistrationState();say(status==='closed'?'Tilmeldingen er lukket.':'Tilmeldingen er åbnet.');}catch(err){say('Kunne ikke ændre tilmelding: '+err.message);}finally{updateRegistrationState();}}
+function updateRegistrationState() {
+ const draft = activity.visibility==='draft';
+ const published = activity.visibility==='open';
+ const open = published && activity.registration_status==='open';
+ $('publicationState').textContent = draft ? 'Aktiviteten er en kladde.'
+  : published ? 'Aktiviteten er offentliggjort.' : '';
+ $('publishActivity').hidden = !draft;
+ $('registrationState').textContent = open ? 'Åben for tilmelding' : 'Lukket for tilmelding';
+ $('openRegistration').disabled = !published || open;
+ $('closeRegistration').disabled = !open;
+}
+
+$('publishActivity').addEventListener('click',async()=>{
+ if (!activity || activity.visibility!=='draft') return;
+ if (!confirm('Offentliggør aktiviteten for gruppen? Tilmeldingen åbnes separat.')) return;
+ const publish = $('publishActivity');
+ publish.disabled = true;
+ try {
+  await rpc('publish_group_event',{p_event_id:activity.id});
+  activity = await eventDetail();
+  updateRegistrationState();
+  say('Aktiviteten er offentliggjort. Du kan nu åbne tilmeldingen.');
+ } catch (error) {
+  say('Kunne ikke offentliggøre aktiviteten: '+error.message);
+ } finally {
+  publish.disabled = false;
+ }
+});
+
+async function setRegistration(status) {
+ if (!activity || activity.visibility!=='open') return;
+ if (!confirm(status==='closed'?'Luk tilmeldingen? Eksisterende tilmeldinger bevares.':'Åbn tilmeldingen for nye tilmeldinger?')) return;
+ const button=$(status==='closed'?'closeRegistration':'openRegistration');
+ button.disabled=true;
+ try {
+  await rpc('set_event_registration_status',{p_event_id:activity.id,p_status:status});
+  activity=await eventDetail();
+  say(status==='closed'?'Tilmeldingen er lukket.':'Tilmeldingen er åbnet.');
+ } catch(error) {
+  say('Kunne ikke ændre tilmelding: '+error.message);
+ } finally {
+  updateRegistrationState();
+ }
+}
 $('openRegistration').addEventListener('click',()=>setRegistration('open'));
 $('closeRegistration').addEventListener('click',()=>setRegistration('closed'));
 $('select').addEventListener('click',async()=>{try{const id=$('athlete').value.trim();if(!id)throw Error('Angiv person-ID.');await rpc('coach_select_athlete',{p_event_id:activity.id,p_athlete_id:id});say('Atleten er udtaget. Udtagelsen er endnu ikke offentliggjort.');}catch(e){say(e.message);}});
