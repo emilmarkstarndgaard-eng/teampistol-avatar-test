@@ -5,9 +5,28 @@ const day=d=>new Date(d+'T12:00:00Z').toLocaleDateString('da-DK',{weekday:'short
 const clock=t=>t?String(t).slice(0,5):'Tid ikke fastlagt';
 function describe(s,type){const name=type==='competition'?(s.discipline_name||'Skydetid'):`${s.distance_m} m samling`;return `${name} · ${day(s.session_date)}${s.starts_at?' · '+clock(s.starts_at):''}`;}
 let items=[];
+function renderSummary(isCoachView) {
+ const summary = $('participantSummary');
+ const total = items.length;
+ summary.append(elem('strong', total === 1 ? '1 deltager i alt' : `${total} deltagere i alt`));
+ if (isCoachView && total) {
+  const shooters = items.filter(person => person.shooter && !person.coach).length;
+  const coaches = items.filter(person => person.coach && !person.shooter).length;
+  const both = items.filter(person => person.coach && person.shooter).length;
+  const roles = [
+   shooters && (shooters === 1 ? '1 kun som skytte' : `${shooters} kun som skytter`),
+   coaches && (coaches === 1 ? '1 kun som træner' : `${coaches} kun som trænere`),
+   both && `${both} som både skytte og træner`
+  ].filter(Boolean);
+  if (roles.length) summary.append(elem('p', roles.join(' · ')));
+ }
+ summary.hidden = false;
+}
 function render(){const root=$('list');root.replaceChildren();const filter=$('participantFilter')?.value||'all';const visible=items.filter(x=>filter==='all'||(filter==='coach'&&x.coach)||(filter==='shooter'&&x.shooter)||(filter==='waitlisted'&&x.status==='waitlisted'));
- $('participantCount').textContent=`${visible.length} af ${items.length} personer`;
- if(!visible.length){root.append(elem('p','Ingen deltagere i dette filter.'));return;}
+ const count = $('participantCount');
+ count.hidden = filter === 'all';
+ count.textContent = filter === 'all' ? '' : `Viser ${visible.length} af ${items.length} deltagere`;
+ if(!visible.length){root.append(elem('p',filter==='all'?'Ingen deltagere at vise.':'Ingen deltagere i dette filter.'));return;}
  for(const r of visible){const card=elem('article',null,'item');const roles=[r.coach?'Træner':null,r.shooter?'Skytte':null].filter(Boolean).join(' + ');
  card.append(elem('h3',r.name),elem('p','Deltager som: '+roles));if(r.status)card.append(elem('p','Skyttestatus: '+statusName(r.status)));
  const dates=[...new Set([...(r.shooterDays||[]),...(r.coachDays||[])])].sort();if(dates.length)card.append(elem('p','Dage: '+dates.map(day).join(', ')));
@@ -17,8 +36,9 @@ function csv(){const quote=v=>'"'+String(v??'').replaceAll('"','""')+'"';const r
 async function load(){const e=await eventDetail();$('back').href='event.html?id='+encodeURIComponent(e.id);const coach=(await coachGroups()).has(e.group_id);const records=await rpc('visible_participant_shooting_times',{p_event_id:e.id});const byId=new Map((records||[]).map(r=>[r.person_id,r]));
  if(coach){const all=await rpc('coach_event_all_participants',{p_event_id:e.id});items=(all||[]).map(r=>({name:r.display_name,coach:r.participates_as_coach,shooter:r.participates_as_shooter,status:r.shooter_registration_status,coachDays:r.coach_days||[],shooterDays:r.shooter_days||[],times:byId.get(r.person_id)?.shooting_times||[],eventType:e.event_type}));
  const waiting=await rpc('coach_shooting_waitlist',{p_event_id:e.id});if(waiting?.length){const box=elem('details');box.className='card';box.append(elem('summary','Venteliste til skydetider og samlinger'));for(const w of waiting)box.append(elem('p',`${w.queue_position}. ${w.athlete_name} · ${w.discipline_name||w.distance_m+' m'} · ${day(w.session_date)}`));$('waitlist').append(box);}
- $('participantFilter').hidden=false;$('participantExport').hidden=false;
+ $('participantControls').hidden=false;
  }else{items=(records||[]).map(r=>({name:r.display_name,coach:false,shooter:true,status:r.registration_status,coachDays:[],shooterDays:[],times:r.shooting_times||[],eventType:e.event_type}));}
+ renderSummary(coach);
  render();}
 $('participantFilter').addEventListener('change',render);$('participantExport').addEventListener('click',csv);
 load().catch(e=>say('Deltageroversigten kunne ikke indlæses: '+e.message));
