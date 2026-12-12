@@ -4,6 +4,7 @@ const reportEntry = new URLSearchParams(location.search).get('report')==='1';
 init(reportEntry?'Indberet resultat':'Statistik','statistics.html');
 if (reportEntry) {
  document.body.classList.add('report-entry');
+ $('reportHome').hidden = false;
  $('pageTitle').textContent = 'Indberet resultat';
  $('statisticsIntro').hidden = true;
 }
