@@ -291,7 +291,53 @@ async function travel() {
  if (editing) travelForm(root);
  if (!rows.length&&!editing) root.hidden=true;
 }
-async function program(){const root=section('📅 Program');const rows=await rpc('list_event_program_combined',{p_event_id:eid});for(const r of rows)card(root,`${r.program_date} ${r.starts_at?.slice(0,5)||''} · ${r.title}`,[r.location,r.description],r.source_type==='manual'?()=>rpc('delete_event_program_item',{p_item_id:r.item_id}):()=>rpc('remove_session_from_program',{p_event_id:eid,p_session_id:r.session_id}));if(editing){form(root,[['date','Dato',[['','Vælg dato'],...activityDateOptions(activity)]],['start','Start','time'],['end','Slut','time'],['title','Titel'],['location','Sted'],['description','Beskrivelse','textarea']],v=>rpc('save_event_program_item',{p_event_id:eid,p_program_date:v.date,p_starts_at:v.start,p_ends_at:v.end||null,p_title:v.title,p_location:v.location||null,p_description:v.description||null,p_visibility:'group'}),'Tilføj programpunkt');form(root,[['session','Eksisterende samlings-ID']],v=>rpc('add_session_to_program',{p_event_id:eid,p_session_id:v.session}),'Tilknyt samling');}if(!rows.length&&!editing)root.hidden=true;}
+function programSessionLabel(session) {
+ const name = session.discipline_name || session.discipline_code ||
+  (session.distance_m ? session.distance_m+' m samling' : 'Aktivitetspas');
+ const start = session.starts_at?.slice(0,5);
+ const end = session.ends_at?.slice(0,5);
+ const time = start ? 'kl. '+start+(end?'–'+end:'') : 'Tid ikke fastlagt';
+ return [name,session.label,calendarDate(session.session_date),time].filter(Boolean).join(' · ');
+}
+
+async function program() {
+ const root = section('📅 Program');
+ const rows = await rpc('list_event_program_combined',{p_event_id:eid});
+ for (const row of rows) {
+  const remove = row.source_type==='manual'
+   ? () => rpc('delete_event_program_item',{p_item_id:row.item_id})
+   : () => rpc('remove_session_from_program',{p_event_id:eid,p_session_id:row.session_id});
+  card(root,`${row.program_date} ${row.starts_at?.slice(0,5)||''} · ${row.title}`,[row.location,row.description],remove);
+ }
+ if (!editing) {
+  root.hidden = !rows.length;
+  return;
+ }
+
+ form(root,[
+  ['date','Dato',[['','Vælg dato'],...activityDateOptions(activity)]],
+  ['start','Start','time'],['end','Slut','time'],['title','Titel'],
+  ['location','Sted'],['description','Beskrivelse','textarea']
+ ],values=>rpc('save_event_program_item',{
+  p_event_id:eid,p_program_date:values.date,p_starts_at:values.start,p_ends_at:values.end||null,
+  p_title:values.title,p_location:values.location||null,p_description:values.description||null,p_visibility:'group'
+ }),'Tilføj programpunkt');
+
+ const sessions = await rpc('list_activity_sessions',{p_event_id:eid});
+ const linked = new Set(rows.map(row=>row.session_id));
+ const available = (sessions||[]).filter(session=>!linked.has(session.session_id));
+ root.append(elem('h3','Tilføj et eksisterende aktivitetspas'));
+ if (!available.length) {
+  root.append(elem('p',sessions?.length
+   ? 'Alle aktivitetens pas er allerede i programmet.'
+   : 'Der er endnu ingen aktivitetspas at tilføje.'));
+  return;
+ }
+ const options = [['','Vælg aktivitetspas'],...available.map(session=>[session.session_id,programSessionLabel(session)])];
+ const picker = form(root,[['session','Aktivitetspas',options]],
+  values=>rpc('add_session_to_program',{p_event_id:eid,p_session_id:values.session}),'Tilføj til programmet');
+ picker.elements.session.required = true;
+}
 async function documents(){const root=section('📄 Dokumenter');const rows=await rpc('list_practical_documents',{p_event_id:eid});for(const r of rows){const d=card(root,r.title,[r.category,r.description],()=>rpc('remove_event_document',{p_document_id:r.document_id}));d.append(button('Åbn PDF',async()=>{const {data,error}=await sb.storage.from('tp-event-documents-dev').createSignedUrl(r.storage_path,60);if(error)throw error;const a=elem('a','Åbn dokument i ny fane');a.href=data.signedUrl;a.target='_blank';a.rel='noopener noreferrer';d.append(a);}));}if(editing){const wrap=elem('div');wrap.append(elem('h3','Upload PDF'));const input=elem('input');input.type='file';input.accept='application/pdf';const title=field('Titel')[1],cat=elem('select');for(const [v,t] of [['competition','Stævneinformation'],['program','Program'],['travel','Rejse'],['accommodation','Overnatning'],['other','Andet']])cat.add(new Option(t,v));wrap.append(input,elem('p','Titel'),title,cat,button('Upload',async()=>{const file=input.files?.[0];if(!file||file.type!=='application/pdf'||file.size>5242880)throw Error('Vælg en PDF på højst 5 MB.');const docid=crypto.randomUUID(),path=eid+'/'+docid+'.pdf';const {error}=await sb.storage.from('tp-event-documents-dev').upload(path,file,{contentType:'application/pdf',upsert:false});if(error)throw error;await rpc('register_event_document',{p_event_id:eid,p_document_id:docid,p_title:title.value,p_visibility:'participants'});await rpc('update_event_document_details',{p_document_id:docid,p_title:title.value,p_category:cat.value,p_description:null,p_visibility:'participants'});await load();}));root.append(wrap);}if(!rows.length&&!editing)root.hidden=true;}
 
 const editToggle = $('editPractical');
