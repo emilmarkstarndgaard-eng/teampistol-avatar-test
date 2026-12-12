@@ -1,5 +1,5 @@
 import { $, rpc, eventDetail, coachGroups, elem, date, person } from './shared.js';
-import { activityDateKey, readDateTime, use24HourInput } from './activity-dates.js';
+import { activityDateKey, DANISH_ZONE, localTravelInstant } from './activity-dates.js';
 
 const labels = {
   pending:'Afventer svar', confirmed:'Bekræftet', declined:'Deltager ikke', expired:'Svarfrist udløbet'
@@ -23,7 +23,27 @@ function field(label,control) {
   return wrapper;
 }
 
-async function renderCoach(event) {
+const localClock = new Intl.DateTimeFormat('sv-SE',{
+  timeZone:DANISH_ZONE,hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+});
+const deadlineFormat = new Intl.DateTimeFormat('da-DK',{
+  timeZone:DANISH_ZONE,dateStyle:'long',timeStyle:'short',hourCycle:'h23'
+});
+
+function deadlineOptions(startsAt) {
+  const localStart = new Date(activityDateKey(startsAt)+'T00:00:00Z');
+  const clock = localClock.format(new Date(startsAt));
+  const options = new Map();
+  const now = Date.now();
+  for (let days=1;days<=30;days++) {
+    localStart.setUTCDate(localStart.getUTCDate()-1);
+    const instant = localTravelInstant(localStart.toISOString().slice(0,10),clock);
+    if (instant!==null && instant>now) options.set(String(days),new Date(instant).toISOString());
+  }
+  return options;
+}
+
+async function renderCoach(event,previousDays) {
   const [roster,invites,participants] = await Promise.all([
     rpc('my_coach_roster'),
     rpc('event_preregistration_status',{p_event_id:event.id}),
@@ -48,25 +68,36 @@ async function renderCoach(event) {
   const picker = elem('select');
   picker.required = true;
   picker.replaceChildren(new Option('Vælg skytte',''),...available.map(row=>new Option(row.full_name,row.athlete_id)));
-  const day = elem('input');
-  day.type = 'date';
-  day.required = true;
-  day.min = activityDateKey(Date.now());
-  day.max = activityDateKey(event.starts_at);
-  const time = use24HourInput(elem('input'));
-  time.required = true;
+  const deadlines = deadlineOptions(event.starts_at);
+  if (!deadlines.size) {
+    notice('Der er ingen ledig svarfrist mindst én dag før start.');
+    return;
+  }
+  const deadline = elem('select');
+  deadline.replaceChildren(...[...deadlines.keys()].map(days=>
+    new Option(days==='1'?'1 dag før start':days+' dage før start',days)
+  ));
+  deadline.value = deadlines.has(previousDays) ? previousDays
+    : [...deadlines.keys()].filter(days=>Number(days)<=7).at(-1) || deadlines.keys().next().value;
+  const preview = elem('p');
+  preview.setAttribute('aria-live','polite');
+  const showDeadline = () => {
+    preview.textContent = 'Svar senest '+deadlineFormat.format(new Date(deadlines.get(deadline.value)))+' dansk tid.';
+  };
+  deadline.addEventListener('change',showDeadline);
+  showDeadline();
   const submit = elem('button','Forhåndstilmeld skytte');
   submit.type = 'submit';
-  form.append(field('Skytte',picker),field('Svarfrist, dato',day),field('Svarfrist, dansk tid',time),submit);
+  form.append(field('Skytte',picker),field('Svarfrist',deadline),preview,submit);
   form.onsubmit = async ev=>{
     ev.preventDefault();
     submit.disabled = true;
     try {
-      await rpc('coach_preregister_athlete',{p_event_id:event.id,p_person_id:picker.value,p_reply_by:readDateTime(day,time)});
-      const previousDeadline = [day.value,time.value];
-      await renderCoach(event);
-      const inputs = root.querySelectorAll('input');
-      if (inputs.length) [inputs[0].value,inputs[1].value] = previousDeadline;
+      const days = deadline.value;
+      const replyBy = deadlines.get(days);
+      if (Date.parse(replyBy)<=Date.now()) throw Error('Svarfristen er udløbet. Vælg en frist tættere på start.');
+      await rpc('coach_preregister_athlete',{p_event_id:event.id,p_person_id:picker.value,p_reply_by:replyBy});
+      await renderCoach(event,days);
       notice('Skytten er forhåndstilmeldt og har fået en notifikation.');
     } catch (error) {
       notice(error.message);
