@@ -135,7 +135,7 @@ $('publishActivity').addEventListener('click',async()=>{
  } catch (error) {
   say('Kunne ikke offentliggøre aktiviteten: '+error.message);
  } finally {
-  publish.disabled = false;
+  updateSelectionActions();
  }
 });
 
@@ -156,63 +156,115 @@ async function setRegistration(status) {
 }
 $('openRegistration').addEventListener('click',()=>setRegistration('open'));
 $('closeRegistration').addEventListener('click',()=>setRegistration('closed'));
+let selections = [];
+let selectionRoster = [];
+let selectionBusy = false;
+let selectionsLoaded = false;
+
 function selectionAllowed() {
  return ['draft','selected'].includes(activity?.visibility);
 }
 
 function updateSelectionActions() {
- const allowed = selectionAllowed();
- $('athlete').disabled = !allowed || $('athlete').options.length < 2;
- $('select').disabled = $('athlete').disabled || !$('athlete').value;
- $('publish').disabled = !allowed;
+ const picker = $('athlete');
+ const enabled = selectionAllowed() && selectionsLoaded && !selectionBusy;
+ const hasPending = selections.some(row=>!row.published);
+ picker.disabled = !enabled || picker.options.length<2;
+ $('select').disabled = picker.disabled || !picker.value;
+ $('publish').disabled = !enabled || !hasPending;
+ $('publishActivity').disabled = selectionBusy || (selectionAllowed() && (!selectionsLoaded || hasPending));
+ $('publicationHint').textContent = activity.visibility==='draft' && hasPending
+  ? 'Gå til Udtagelser for at offentliggøre aktiviteten for de udtagne skytter.' : '';
+ for (const button of $('selectedAthletes').querySelectorAll('button')) button.disabled = !enabled;
+}
+
+function renderSelections() {
+ const picker = $('athlete');
+ const rosterIds = new Set(selections.map(row=>row.person_id));
+ const available = selectionRoster.filter(row=>!rosterIds.has(row.athlete_id));
+ picker.replaceChildren(new Option('Vælg skytte',''),...available.map(row=>new Option(row.full_name,row.athlete_id)));
+
+ const root = $('selectedAthletes');
+ root.replaceChildren();
+ const pending = selections.filter(row=>!row.published);
+ const published = selections.filter(row=>row.published);
+ for (const [heading,rows,canRemove] of [['Gemt som kladde',pending,true],['Offentliggjort',published,false]]) {
+  if (!rows.length) continue;
+  const list = elem('ul');
+  for (const row of rows) {
+   const item = elem('li');
+   item.append(elem('span',row.full_name));
+   if (canRemove) {
+    const remove = elem('button','Fjern','secondary');
+    remove.type = 'button';
+    remove.setAttribute('aria-label','Fjern '+row.full_name+' fra udtagelsen');
+    remove.addEventListener('click',()=>changeSelection(
+     'coach_remove_pending_selection',{p_athlete_id:row.person_id},row.full_name+' er fjernet fra kladden.'
+    ));
+    item.append(' ',remove);
+   }
+   list.append(item);
+  }
+  root.append(elem('h3',heading+' ('+rows.length+')'),list);
+ }
+ if (!selections.length) root.append(elem('p','Der er endnu ingen udtagne skytter.'));
+ if (!available.length) root.append(elem('p',selectionRoster.length
+  ? 'Alle aktive skytter i gruppen er allerede udtaget.'
+  : 'Der er ingen aktive skytter i gruppen.'));
+ updateSelectionActions();
 }
 
 async function loadSelectionAthletes() {
- const picker = $('athlete');
- picker.replaceChildren(new Option('Vælg skytte',''));
+ selectionsLoaded = false;
  updateSelectionActions();
- $('selectionStatus').textContent = selectionAllowed() ? '' : 'Udtagelse er tilgængelig for kladder og aktiviteter med udtagelse.';
- if (!selectionAllowed()) return;
+ if (!selectionAllowed()) {
+  $('selectionStatus').textContent = 'Udtagelse er tilgængelig for kladder og aktiviteter med udtagelse.';
+  return;
+ }
  try {
-  const roster = await q(db.rpc('my_coach_roster')
-   .select('athlete_id,full_name').eq('group_id',activity.group_id).order('full_name'));
-  for (const athlete of roster||[]) picker.add(new Option(athlete.full_name,athlete.athlete_id));
-  if (picker.options.length < 2) $('selectionStatus').textContent = 'Der er ingen aktive skytter i gruppen.';
+  const [roster,saved] = await Promise.all([
+   q(db.rpc('my_coach_roster').select('athlete_id,full_name').eq('group_id',activity.group_id).order('full_name')),
+   rpc('coach_event_selections',{p_event_id:activity.id})
+  ]);
+  selectionRoster = roster||[];
+  selections = saved||[];
+  selectionsLoaded = true;
+  renderSelections();
  } catch (error) {
-  $('selectionStatus').textContent = 'Kunne ikke hente skytterne: '+error.message;
+  $('selectionStatus').textContent = 'Kunne ikke hente udtagelserne: '+error.message;
  } finally {
+  updateSelectionActions();
+ }
+}
+
+async function changeSelection(action,args,success) {
+ if (selectionBusy || !selectionAllowed() || !selectionsLoaded) return;
+ selectionBusy = true;
+ updateSelectionActions();
+ try {
+  await rpc(action,{p_event_id:activity.id,...args});
+  if (action==='publish_event_selection') {
+   activity = await eventDetail();
+   updateRegistrationState();
+  }
+  $('selectionStatus').textContent = success;
+  await loadSelectionAthletes();
+ } catch(error) {
+  $('selectionStatus').textContent = 'Kunne ikke ændre udtagelsen: '+error.message;
+ } finally {
+  selectionBusy = false;
   updateSelectionActions();
  }
 }
 
 $('athlete').addEventListener('change',updateSelectionActions);
-$('select').addEventListener('click',async()=>{
+$('select').addEventListener('click',()=>{
  const picker = $('athlete');
- const id = picker.value;
- if (!selectionAllowed() || !id) return;
- picker.disabled = $('select').disabled = $('publish').disabled = true;
- try {
-  await rpc('coach_select_athlete',{p_event_id:activity.id,p_athlete_id:id});
-  $('selectionStatus').textContent = picker.selectedOptions[0].text+' er udtaget. Udtagelsen er endnu ikke offentliggjort.';
-  picker.value = '';
- } catch(error) {
-  $('selectionStatus').textContent = 'Kunne ikke udtage skytten: '+error.message;
- } finally {
-  updateSelectionActions();
- }
+ if (!picker.value) return;
+ changeSelection('coach_select_athlete',{p_athlete_id:picker.value},picker.selectedOptions[0].text+' er gemt i kladden.');
 });
-$('publish').addEventListener('click',async()=>{
- if (!selectionAllowed() || !confirm('Offentliggør udtagelserne og gør aktiviteten synlig for de udtagne skytter?')) return;
- $('athlete').disabled = $('select').disabled = $('publish').disabled = true;
- try {
-  await rpc('publish_event_selection',{p_event_id:activity.id});
-  activity=await eventDetail();
-  updateRegistrationState();
-  $('selectionStatus').textContent='Udtagelserne er offentliggjort.';
- } catch(error) {
-  $('selectionStatus').textContent='Kunne ikke offentliggøre udtagelserne: '+error.message;
- } finally {
-  updateSelectionActions();
- }
+$('publish').addEventListener('click',()=>{
+ if (!confirm('Offentliggør kladden og gør aktiviteten synlig for de udtagne skytter?')) return;
+ changeSelection('publish_event_selection',{},'Udtagelserne er offentliggjort.');
 });
 (async()=>{try{activity=await eventDetail();if(!(await coachGroups()).has(activity.group_id))throw Error('Kun gruppetrænere kan administrere aktiviteten.');$('back').href='event.html?id='+encodeURIComponent(activity.id);if($('title'))$('title').textContent=activity.title;updateRegistrationState();$('basicTitle').value=activity.title||'';$('basicDescription').value=activity.description||'';try{$('basicLocation').value=(await rpc('get_event_location',{p_event_id:activity.id}))||'';}catch(error){console.warn('Sted kunne ikke hentes',error);$('basicLocation').value='';}$('basicStart').value=localDatetime(activity.starts_at);$('basicEnd').value=localDatetime(activity.ends_at);$('basicDeadline').value=localDatetime(activity.registration_deadline);const days=activityDates(activity);if($('dates'))$('dates').textContent=days.length===1?dayFmt.format(new Date(days[0]+'T12:00:00Z')):`${dayFmt.format(new Date(days[0]+'T12:00:00Z'))} til ${dayFmt.format(new Date(days.at(-1)+'T12:00:00Z'))}`;try{disciplines=await q(db.from('disciplines').select('code,name').eq('active',true).order('name'));}catch(error){console.warn('Discipliner kunne ikke hentes',error);disciplines=[];}await Promise.all([reload(),loadSelectionAthletes()]);}catch(e){if($('days'))$('days').replaceChildren();say('Kunne ikke åbne administrationen: '+e.message);}})();
