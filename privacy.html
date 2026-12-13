@@ -4,15 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Privatliv og kontakt · performio</title>
+  <title>Privatlivspolitik · performio</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="navigation.css">
 </head>
 <body>
   <header class="site-header"><a class="site-brand" href="dashboard.html">performio</a></header>
   <main>
-    <h1>Privatliv og kontakt</h1>
-    <p id="privacyPageStatus" role="status">Henter kontaktoplysninger…</p>
+    <h1>Privatlivspolitik</h1>
+    <section class="card" aria-labelledby="platformPrivacyTitle">
+      <h2 id="platformPrivacyTitle">Sådan behandler Performio dine oplysninger</h2>
+      <p>Performio drives af Emil Strandgaard, Trørød Kollegiet 14E, 2950 Vedbæk. Performio bruger oplysninger om din konto og dit login til at give dig adgang til platformen og hjælpe dig, hvis du har brug for support. Performio bruger Supabase til login og opbevaring af data. Der tages i øjeblikket ingen sikkerhedskopier af Performios database.</p>
+      <p>Kontakt Emil på <a href="mailto:emstrander@gmail.com">emstrander@gmail.com</a>, hvis du har spørgsmål om Performios behandling af dine oplysninger.</p>
+    </section>
+    <section class="card" aria-labelledby="organisationPrivacyTitle">
+      <h2 id="organisationPrivacyTitle">Oplysninger fra din gruppe eller organisation</h2>
+      <p>Den gruppe eller organisation, der er dataansvarlig, informerer dig om, hvilke oplysninger den registrerer om dig i Performio, hvorfor den bruger dem, og hvem du kan kontakte. Det gælder også, hvis gruppen opretter dig uden en brugerkonto.</p>
+    </section>
+    <p id="privacyPageStatus" role="status" hidden></p>
     <section class="card" id="privacyContact" hidden aria-labelledby="privacyGroupName">
       <h2 id="privacyGroupName"></h2>
       <p>Kontakt den dataansvarlige, hvis du har spørgsmål om gruppens behandling af dine personoplysninger.</p>
@@ -37,14 +46,10 @@
     </section>
     <section class="card" aria-labelledby="privacyRightsTitle">
       <h2 id="privacyRightsTitle">Dine rettigheder</h2>
-      <p>Du kan kontakte gruppen for at bede om indsigt eller rettelse. Afhængigt af behandlingen kan du også bede om sletning eller begrænsning, gøre indsigelse, trække et samtykke tilbage eller bede om at få oplysninger udleveret. Du kan klage til <a href="https://www.datatilsynet.dk/borger/klage-til-datatilsynet">Datatilsynet</a>.</p>
+      <p>Du kan kontakte den dataansvarlige gruppe eller organisation om dine medlems- og træningsoplysninger. Kontakt Performio om dine konto- og loginoplysninger. Du kan bede om indsigt og rettelse. Afhængigt af behandlingen kan du også bede om sletning eller begrænsning, gøre indsigelse, trække et samtykke tilbage eller bede om at få oplysninger udleveret. Du kan klage til <a href="https://www.datatilsynet.dk/borger/klage-til-datatilsynet">Datatilsynet</a>.</p>
       <p>For at anmode om sletning af hele din Performio-profil på tværs af grupper kan du skrive til Emil Strandgaard på <a href="mailto:emstrander@gmail.com">emstrander@gmail.com</a>. Emil kontakter dig direkte for at verificere anmodningen.</p>
     </section>
-    <section class="card" aria-labelledby="platformPrivacyTitle">
-      <h2 id="platformPrivacyTitle">Om Performio</h2>
-      <p>Performio drives af Emil Strandgaard, Trørød Kollegiet 14E, 2950 Vedbæk. Kontakt <a href="mailto:emstrander@gmail.com">emstrander@gmail.com</a> om platformens behandling af dine oplysninger. Performio bruger Supabase til at levere login og opbevare data. Der tages i øjeblikket ingen sikkerhedskopier af Performios database.</p>
-    </section>
   </main>
-  <script type="module" src="privacy.js"></script>
+  <script type="module" src="privacy.js?v=general-policy-1"></script>
 </body>
 </html>

@@ -5,10 +5,13 @@ const teamPistolGroupId = '10000000-0000-4000-8000-000000000001';
 async function showPrivacyContact() {
   const status = $('privacyPageStatus');
   const group = new URLSearchParams(location.search).get('group');
-  if (!group || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(group)) {
+  if (!group) return;
+  status.hidden = false;
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(group)) {
     status.textContent = 'Brug privatlivslinket fra din gruppe for at se gruppens oplysninger.';
     return;
   }
+  status.textContent = 'Henter gruppens kontaktoplysninger…';
   try {
     const [contact] = await q(sb.schema('public').rpc('public_group_privacy_contact', { p_group_id: group }));
     if (!contact) {
