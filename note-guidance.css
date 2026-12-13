@@ -1,0 +1,40 @@
+.note-guidance > details {
+  width: max-content;
+}
+.note-guidance summary {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.note-guidance summary::-webkit-details-marker {
+  display: none;
+}
+.note-guidance summary span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: #176f7a;
+  font-weight: 700;
+}
+.note-guidance .note-guidance-text {
+  display: none;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #173047;
+  background: #e9f3f5;
+}
+.note-guidance details[open] + .note-guidance-text {
+  display: block;
+}
+@media (hover: hover) {
+  .note-guidance:has(summary:hover) .note-guidance-text,
+  .note-guidance .note-guidance-text:hover {
+    display: block;
+  }
+}
