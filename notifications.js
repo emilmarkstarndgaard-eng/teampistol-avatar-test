@@ -10,7 +10,10 @@ for(const n of list){const box=document.createElement('article');box.className='
 const eventId = eventLinks.get(n.id);
 if(eventId){const link=document.createElement('a');link.className='button';link.href='registration.html?id='+encodeURIComponent(eventId);link.textContent='Gå til tilmeldingen';box.append(link);}
 if(!n.read_at){const button=document.createElement('button');button.type='button';button.textContent='Markér som læst';button.addEventListener('click',async()=>{button.disabled=true;try{await rpc('mark_my_notification_read',{p_notification_id:n.id});await refresh();status('Beskeden er markeret som læst.');}catch(e){status('Kunne ikke opdatere: '+e.message);button.disabled=false;}});box.append(button);}root.append(box);}}
-async function refresh(){const [rows,links] = await Promise.all([rpc('my_notifications'),rpc('my_preregistration_notification_links')]);
+async function refresh(){const [rows,links] = await Promise.all([rpc('my_notifications'),rpc('my_preregistration_notification_links').catch(error=>{
+  console.warn('Aktivitetslinks kunne ikke indlæses:',error.message);
+  return [];
+ })]);
  notifications=rows;
  eventLinks = new Map(links.map(row=>[row.id,row.event_id]));
  render();}

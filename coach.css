@@ -8,3 +8,32 @@
 }
 #qualificationPanel form { border-top: 1px solid #d5e0e9; margin-top: 8px; }
 #qualificationStatus:empty { display: none; }
+
+@media (max-width: 760px) {
+  .roster-table { display: block; min-width: 0; }
+  .roster-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .roster-table tbody { display: grid; gap: 12px; }
+  .roster-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 14px;
+    border: 1px solid #d5e0e9;
+    border-radius: 10px;
+  }
+  .roster-table td { grid-column: 1 / -1; padding: 2px 0; border: 0; overflow-wrap: anywhere; }
+  .roster-table td[data-label]:not(.roster-name)::before {
+    content: attr(data-label) " ";
+    color: #52687a;
+    margin-right: 6px;
+  }
+  .roster-table td.roster-name { grid-row: 1; grid-column: 1; font-weight: 750; }
+  .roster-table td.roster-select { grid-row: 1; grid-column: 2; }
+  .roster-table td button { margin-left: 6px; }
+}

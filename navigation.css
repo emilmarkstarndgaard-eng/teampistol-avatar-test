@@ -29,6 +29,12 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+.site-header .site-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
 .site-header .site-links a, .site-header button {
   box-sizing: border-box;
   border: 2px solid transparent;

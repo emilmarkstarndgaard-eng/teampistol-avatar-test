@@ -1,12 +1,37 @@
-import {$,init,eventDetail,coachGroups,elem,date,say} from './shared.js';
-init('Stævnedetaljer','events.html');
-$('back').href='events.html';
-async function load(){const e=await eventDetail();$('detail').append(elem('h2',e.title),elem('p',`${date(e.starts_at)} til ${date(e.ends_at)}`),elem('p',e.location||'Sted ikke angivet'),elem('p',e.description||''),elem('p','Tilmeldingsfrist: '+date(e.registration_deadline)));const links=[['Tilmelding','registration.html'],['Deltagere','event-participants.html'],['Transport','event-transport.html'],['Praktisk information','event-practical.html'],['Dokumenter','event-documents.html']];for(const [name,path] of links){const a=elem('a',null,'tile');a.href=path+'?id='+encodeURIComponent(e.id);a.append(elem('h2',name),elem('p','Åbn '+name.toLowerCase()));$('links').append(a);}const bookingTile=$('bookingTile');
- $('links').append(bookingTile);
- const coach=(await coachGroups()).has(e.group_id);
- bookingTile.href='event-overnight.html?id='+encodeURIComponent(e.id);
- bookingTile.hidden=!coach;
- $('coach').hidden=!coach;
- $('manage').href='event-manage.html?id='+encodeURIComponent(e.id);
+import { $, init, eventDetail, coachGroups, elem, date, say } from './shared.js';
+
+init('Aktivitetsdetaljer','events.html');
+$('back').href = 'events.html';
+
+const links = [
+  ['Tilmelding','registration.html'],['Deltagere','event-participants.html'],
+  ['Transport','event-transport.html'],['Praktisk information','event-practical.html'],
+  ['Dokumenter','event-documents.html']
+];
+
+async function load() {
+  const event = await eventDetail();
+  const detail = $('detail');
+  const id = encodeURIComponent(event.id);
+  detail.append(elem('h2',event.title),elem('p',`${date(event.starts_at)} til ${date(event.ends_at)}`));
+  if (event.location) detail.append(elem('p',event.location));
+  if (event.description) detail.append(elem('p',event.description));
+  if (event.registration_deadline) detail.append(elem('p','Tilmeldingsfrist: '+date(event.registration_deadline)));
+
+  const root = $('links');
+  for (const [name,path] of links) {
+    const tile = elem('a',null,'tile');
+    tile.href = path+'?id='+id;
+    tile.append(elem('h2',name));
+    root.append(tile);
+  }
+  const booking = $('bookingTile');
+  root.append(booking);
+  const coach = (await coachGroups()).has(event.group_id);
+  booking.href = 'event-overnight.html?id='+id;
+  booking.hidden = !coach;
+  $('manage').href = 'event-manage.html?id='+id;
+  $('coach').hidden = !coach;
 }
-load().catch(e=>say(e.message));
+
+load().catch(error=>say('Aktiviteten kunne ikke indlæses: '+error.message));

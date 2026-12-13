@@ -425,10 +425,15 @@ $id('newResult').addEventListener('click',openNew);
 $id('back').addEventListener('click',closeEditor);$id('cancel').addEventListener('click',closeEditor);
 $id('resultForm').addEventListener('submit',async e=>{
   e.preventDefault();$id('saveResult').disabled=true;$id('formError').textContent='';
+  let saved=false;
   try{
     if(correctionMode)await saveCorrections();else await saveNewResult();
+    saved=true;
     closeEditor();await loadSelected();say(correctionMode?'Rettelsen er gemt som en ny resultatversion.':'Resultatet er indberettet.');
-  }catch(err){$id('formError').textContent='Kunne ikke gemme: '+err.message;}
+  }catch(err){
+    if (saved) say('Resultatet er gemt. Oversigten kunne ikke opdateres.');
+    else $id('formError').textContent='Kunne ikke gemme: '+err.message;
+  }
   finally{$id('saveResult').disabled=false;}
 });
 window.addEventListener('resize',()=>{if(!reportEntry&&!$id('statistics').hidden)drawChart(activeRows().map(resultTotal));});
