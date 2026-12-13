@@ -21,7 +21,7 @@ Deno.serve(async (request) => {
   const { error: anonymizationError } = await db.rpc("anonymize_expired_event_participation");
   if (anonymizationError) return reply(500, { error: "Event participation could not be anonymized" });
 
-  const site = Deno.env.get("RETENTION_REVIEW_SITE_URL");
+  const site = Deno.env.get("RETENTION_REVIEW_SITE_URL") ?? "https://performio.dk/";
   const from = Deno.env.get("PRIVACY_NOTICE_FROM");
   const resendKey = Deno.env.get("PRIVACY_NOTICE_RESEND_API_KEY");
   const base = site && URL.canParse(site) ? new URL(site) : null;

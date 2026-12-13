@@ -50,7 +50,7 @@ Deno.serve(async (request) => {
   if (lookupError) return respond({ error: "Kontaktoplysningerne kunne ikke hentes." }, 500);
   if (!contact) return respond({ error: "Du har ikke adgang til skytten i gruppen." }, 403);
 
-  const base = Deno.env.get("PRIVACY_NOTICE_SITE_URL") ?? "https://emilmarkstarndgaard-eng.github.io/teampistol-avatar-test/";
+  const base = Deno.env.get("PRIVACY_NOTICE_SITE_URL") ?? "https://performio.dk/";
   const from = Deno.env.get("PRIVACY_NOTICE_FROM");
   const apiKey = Deno.env.get("PRIVACY_NOTICE_RESEND_API_KEY");
   let policyUrl: URL | undefined;

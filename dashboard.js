@@ -48,6 +48,37 @@ async function showRoleTiles() {
  }
 }
 $('login').addEventListener('submit',async e=>{e.preventDefault();try{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;if(new URLSearchParams(location.search).get('retention')==='1'){location.replace('admin-users.html#retentionPanel');return;}await show();}catch(err){say(err.message);}});
+$('showForgot').addEventListener('click', () => {
+ $('forgotEmail').value = $('email').value.trim();
+ $('login').hidden = true;
+ $('forgotForm').hidden = false;
+ say('');
+ $('forgotEmail').focus();
+});
+$('cancelForgot').addEventListener('click', () => {
+ $('forgotForm').hidden = true;
+ $('login').hidden = false;
+ say('');
+ $('email').focus();
+});
+$('forgotForm').addEventListener('submit', async event => {
+ event.preventDefault();
+ const button = $('sendReset');
+ if (button.disabled) return;
+ button.disabled = $('cancelForgot').disabled = true;
+ say('Anmoder om nulstillingslink…');
+ try {
+  const {error} = await sb.auth.resetPasswordForEmail($('forgotEmail').value.trim(), {
+   redirectTo: 'https://performio.dk/reset.html'
+  });
+  if (error) throw error;
+  say('Hvis kontoen findes, modtager du en mail med et link til at nulstille adgangskoden.');
+ } catch {
+  say('Nulstillingslinket kunne ikke anmodes. Prøv igen senere.');
+ } finally {
+  button.disabled = $('cancelForgot').disabled = false;
+ }
+});
 show().catch(e=>say(e.message));
 
 async function showGroups(personId) {
