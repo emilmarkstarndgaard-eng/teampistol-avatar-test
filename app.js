@@ -182,6 +182,34 @@ function renderAccess(rows) {
   $('accessGroups').replaceChildren(...sections);
 }
 
+function renderGuestChoices(choices) {
+  const root = $('guestConsentChoices');
+  root.replaceChildren();
+  if (!choices.length) root.append(elem('p','Du har ingen tilknyttede gæstetrænere.'));
+  for (const guest of choices) {
+    const row = elem('div',null,'item');
+    row.append(elem('strong',guest.guest_name + ' · ' + guest.group_name));
+    const action = guest.approved ? 'Fjern adgang' : 'Godkend adgang til resultater';
+    const button = elem('button',action);
+    button.type = 'button';
+    button.setAttribute('aria-label',action + ' for ' + guest.guest_name + ' i ' + guest.group_name);
+    button.addEventListener('click',async () => {
+      button.disabled = true;
+      const {error} = await db.rpc('set_my_guest_result_consent',{
+        p_group_id:guest.group_id,p_guest_id:guest.guest_id,p_allow:!guest.approved
+      });
+      if (error) {
+        $('accessStatus').textContent = 'Adgangen kunne ikke ændres. ' + error.message;
+        button.disabled = false;
+        return;
+      }
+      await loadAccess();
+    });
+    row.append(document.createElement('br'),button);
+    root.append(row);
+  }
+}
+
 async function loadAccess() {
   const request = ++accessRequest;
   const button = $('refreshAccess');
@@ -189,11 +217,17 @@ async function loadAccess() {
   button.disabled = true;
   status.textContent = 'Henter adgangsoversigten …';
   try {
-    const {data,error} = await db.rpc('my_access_overview');
+    const [{data,error}, choices] = await Promise.all([
+      db.rpc('my_access_overview'),
+      db.rpc('my_guest_result_choices')
+    ]);
     if (request !== accessRequest) return;
     if (error) throw error;
+    if (choices.error) throw choices.error;
+    const guests = choices.data || [];
     const rows = data || [];
     renderAccess(rows);
+    renderGuestChoices(guests);
     accessLoaded = true;
     status.textContent = rows.length ? '' : 'Der er ingen registrerede træneradgange via dine grupper.';
   } catch (error) {
@@ -217,7 +251,7 @@ $('copyProfilePersonId').onclick = async () => {
     setStatus('Performio-id er markeret og kan kopieres.');
   }
 };
-async function display(u){user=u;person=null;competitionSetup=null;accessLoaded=false;++accessRequest;$('accessGroups').replaceChildren();$('accessStatus').textContent='';$('refreshAccess').disabled=false;$('profilePersonIdentity').hidden=true;$('profilePersonIdentity').open=false;$('profilePersonId').value='';$('login').hidden=!!u;$('workspace').hidden=true;setStatus('');if(!u)return;try{await loadProfileSetup();await loadProfile();$('workspace').hidden=false;showTab(location.hash === '#sport' ? 'sport' : 'identity');}catch(err){setStatus('Kunne ikke indlæse profilen: '+err.message);}}
+async function display(u){user=u;person=null;competitionSetup=null;accessLoaded=false;++accessRequest;$('accessGroups').replaceChildren();$('guestConsentChoices').replaceChildren();$('accessStatus').textContent='';$('refreshAccess').disabled=false;$('profilePersonIdentity').hidden=true;$('profilePersonIdentity').open=false;$('profilePersonId').value='';$('login').hidden=!!u;$('workspace').hidden=true;setStatus('');if(!u)return;try{await loadProfileSetup();await loadProfile();$('workspace').hidden=false;showTab(location.hash === '#sport' ? 'sport' : 'identity');}catch(err){setStatus('Kunne ikke indlæse profilen: '+err.message);}}
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;try{const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;$('password').value='';await display(data.user);}catch(err){setStatus('Login mislykkedes: '+err.message);}finally{button.disabled=false;}});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showTab(b.dataset.tab);});
 async function start(){if(SUPABASE_URL.includes('DIT_TESTPROJEKT')||SUPABASE_ANON_KEY.includes('DIN_PUBLISHABLE')){setStatus('Udfyld config.js med testprojektets URL og publishable key.');return;}const {data:{user:u}}=await sb.auth.getUser();await display(u);}

@@ -6,14 +6,16 @@ const clock=t=>t?String(t).slice(0,5):'Tid ikke fastlagt';
 function describe(s,type){const name=type==='competition'?(s.discipline_name||'Skydetid'):`${s.distance_m} m samling`;return `${name} · ${day(s.session_date)}${s.starts_at?' · '+clock(s.starts_at):''}`;}
 let items=[];
 let separateConfirmed = new Set();
-function renderSummary(isCoachView) {
+function renderSummary(isCoachView, anonymousCount) {
  const summary = $('participantSummary');
- const total = items.length;
+ const participants = items.filter(person => person.coach || person.status !== 'waitlisted');
+ const total = participants.length + anonymousCount;
  summary.append(elem('strong', total === 1 ? '1 deltager i alt' : `${total} deltagere i alt`));
- if (isCoachView && total) {
-  const shooters = items.filter(person => person.shooter && !person.coach).length;
-  const coaches = items.filter(person => person.coach && !person.shooter).length;
-  const both = items.filter(person => person.coach && person.shooter).length;
+ if (anonymousCount) summary.append(elem('p', `${anonymousCount} anonymiserede i deltagerantallet.`));
+ if (isCoachView && participants.length) {
+  const shooters = participants.filter(person => person.shooter && !person.coach).length;
+  const coaches = participants.filter(person => person.coach && !person.shooter).length;
+  const both = participants.filter(person => person.coach && person.shooter).length;
   const roles = [
    shooters && (shooters === 1 ? '1 kun som skytte' : `${shooters} kun som skytter`),
    coaches && (coaches === 1 ? '1 kun som træner' : `${coaches} kun som trænere`),
@@ -53,7 +55,8 @@ async function load(){const e=await eventDetail();$('back').href='event.html?id=
  root.hidden = !preregistrations.length;
  separateConfirmed = confirmed;
  }else{items=(records||[]).map(r=>({name:r.display_name,coach:false,shooter:true,status:r.registration_status,coachDays:[],shooterDays:[],times:r.shooting_times||[],eventType:e.event_type}));}
- renderSummary(coach);
+ const anonymousCount = await rpc('event_anonymous_participant_count', { p_event_id: e.id });
+ renderSummary(coach, anonymousCount);
  render();}
 $('participantFilter').addEventListener('change',render);$('participantExport').addEventListener('click',csv);
 load().catch(e=>say('Deltageroversigten kunne ikke indlæses: '+e.message));

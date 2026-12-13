@@ -47,7 +47,7 @@ async function showRoleTiles() {
   }
  }
 }
-$('login').addEventListener('submit',async e=>{e.preventDefault();try{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await show();}catch(err){say(err.message);}});
+$('login').addEventListener('submit',async e=>{e.preventDefault();try{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;if(new URLSearchParams(location.search).get('retention')==='1'){location.replace('admin-users.html#retentionPanel');return;}await show();}catch(err){say(err.message);}});
 show().catch(e=>say(e.message));
 
 async function showGroups(personId) {

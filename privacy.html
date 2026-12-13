@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Privatliv og kontakt · performio</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="navigation.css">
+</head>
+<body>
+  <header class="site-header"><a class="site-brand" href="dashboard.html">performio</a></header>
+  <main>
+    <h1>Privatliv og kontakt</h1>
+    <p id="privacyPageStatus" role="status">Henter kontaktoplysninger…</p>
+    <section class="card" id="privacyContact" hidden aria-labelledby="privacyGroupName">
+      <h2 id="privacyGroupName"></h2>
+      <p>Kontakt den dataansvarlige, hvis du har spørgsmål om gruppens behandling af dine personoplysninger.</p>
+      <address id="privacyAddress" style="white-space: pre-line; overflow-wrap: anywhere"></address>
+      <p><a id="privacyEmail" style="overflow-wrap: anywhere"></a></p>
+    </section>
+    <section class="card" id="groupPrivacyPolicy" hidden aria-labelledby="groupPolicyTitle">
+      <h2 id="groupPolicyTitle">Sådan bruger gruppen dine oplysninger</h2>
+      <h3>Medlemskab, træning og aktiviteter</h3>
+      <p>Gruppen bruger dit navn, dine kontaktoplysninger og dit gruppetilhørsforhold til medlemsadministration og kontakt. Oplysningerne kommer fra dig, fra gruppens medlemsliste eller fra gruppens trænere og administratorer. Gruppen bruger din postadresse, hvis den har behov for at sende dig information pr. brev. Du kan være registreret uden en brugerkonto.</p>
+      <p>Gruppen bruger også aktivitetsoplysninger til tilmelding og praktisk planlægning. Det kan omfatte deltagelse, transport og overnatning. Trænerne kan se dine resultater for at følge din udvikling, også under et pauseret medlemskab.</p>
+      <div id="teamPistolPrivacy" hidden>
+        <h3>Medlemsaftalen og kontingent i Team Pistol</h3>
+        <p>Team Pistol bruger medlemsaftalen som grundlag for den behandling, der er nødvendig for medlemsadministration og medlemsforløbet. Én gang om året videregiver trænerteamet dit navn, din e-mailadresse og din postadresse til Dansk Skytte Union – Skydesport Danmark. Unionen er selvstændigt dataansvarlig for sin behandling i forbindelse med opkrævningen. <a href="https://skytteunion.dk">Dansk Skytte Union – Skydesport Danmark</a></p>
+      </div>
+      <h3>Trænernoter og atletaftaler</h3>
+      <p>Trænere kan efter behov skrive interne noter om instruktion, coaching og samtaler for at koordinere træningen og følge op på aftaler. Gruppens trænere kan se atletaftalen og dens tidligere versioner, også under en pause, så længe de har deres trænerrolle og aftalen opbevares.</p>
+      <p>Du kan godkende, at en tilknyttet gæstetræner ser dine resultater, og særskilt give adgang til den senest godkendte atletaftale. Hvis du fjerner resultatadgangen, ophører begge adgange.</p>
+      <h3>Opbevaring</h3>
+      <p>Ved 12 måneders pause gennemgås dit medlemskab med henblik på at afslutte tilknytningen og slette gruppens atletaftaler og interne noter. Din egen profil og dine egne resultater bevares, når tilknytningen til én gruppe ophører.</p>
+      <p>Det samlede deltagerantal bevares. Når dit medlemskab er ophørt, og der er gået mindst to år siden aktiviteten sluttede, anonymiserer Performio de registrerede oplysninger om din deltagelse.</p>
+    </section>
+    <section class="card" aria-labelledby="privacyRightsTitle">
+      <h2 id="privacyRightsTitle">Dine rettigheder</h2>
+      <p>Du kan kontakte gruppen for at bede om indsigt eller rettelse. Afhængigt af behandlingen kan du også bede om sletning eller begrænsning, gøre indsigelse, trække et samtykke tilbage eller bede om at få oplysninger udleveret. Du kan klage til <a href="https://www.datatilsynet.dk/borger/klage-til-datatilsynet">Datatilsynet</a>.</p>
+      <p>For at anmode om sletning af hele din Performio-profil på tværs af grupper kan du skrive til Emil Strandgaard på <a href="mailto:emstrander@gmail.com">emstrander@gmail.com</a>. Emil kontakter dig direkte for at verificere anmodningen.</p>
+    </section>
+    <section class="card" aria-labelledby="platformPrivacyTitle">
+      <h2 id="platformPrivacyTitle">Om Performio</h2>
+      <p>Performio drives af Emil Strandgaard, Trørød Kollegiet 14E, 2950 Vedbæk. Kontakt <a href="mailto:emstrander@gmail.com">emstrander@gmail.com</a> om platformens behandling af dine oplysninger. Performio bruger Supabase til at levere login og opbevare data. Der tages i øjeblikket ingen sikkerhedskopier af Performios database.</p>
+    </section>
+  </main>
+  <script type="module" src="privacy.js"></script>
+</body>
+</html>

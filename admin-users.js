@@ -1,3 +1,5 @@
+import { setupGroupRetention } from './group-retention.js';
+import { setupGroupPrivacy } from './group-privacy.js';
 import { setupNationalAdmin } from './national-admin.js';
 import { setupGroupDisciplines } from './group-disciplines.js';
 import { sb, db, person as currentPerson } from './shared.js';
@@ -629,7 +631,10 @@ async function start() {
   try {
     const { data: sessionData, error: sessionError } = await sb.auth.getSession();
     if (sessionError) throw sessionError;
-    if (!sessionData.session) { location.href = 'dashboard.html'; return; }
+    if (!sessionData.session) {
+      location.href = location.hash === '#retentionPanel' ? 'dashboard.html?retention=1' : 'dashboard.html';
+      return;
+    }
     const { data, error } = await db.rpc('my_admin_capabilities');
     if (error) throw error;
     capabilities = Array.isArray(data) ? data[0] : data;
@@ -643,6 +648,8 @@ async function start() {
     }
     await loadRoster();
     if (roster.length) loadGroupQualificationAccess().catch(error => notice(error.message,true));
+    setupGroupPrivacy(roster);
+    setupGroupRetention().catch(error => notice(error.message,true));
     setupGroupDisciplines(roster, notice).catch(error => notice(error.message, true));
     await loadCoachAthletes();
     if (capabilities.can_manage_organizations) {

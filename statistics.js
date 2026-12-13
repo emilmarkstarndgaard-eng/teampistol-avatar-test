@@ -162,7 +162,7 @@ function normalizeTime(value){
 
 async function loadRoster(){
   let coachRows=[];
-  try{coachRows=await q(db.rpc('my_coach_roster'))||[];}catch(e){coachRows=[];}
+  try{coachRows=await q(db.rpc(reportEntry ? 'my_coach_roster' : 'my_statistics_athletes'))||[];}catch(e){coachRows=[];}
   const map=new Map();
   map.set(currentPerson.id,{id:currentPerson.id,name:currentPerson.full_name+' (mig)'});
   for(const a of coachRows){const id=a.athlete_id||a.person_id;if(id)map.set(id,{id,name:a.full_name});}

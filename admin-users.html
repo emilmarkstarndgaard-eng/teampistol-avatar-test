@@ -114,6 +114,44 @@
       </form>
     </div>
   </details>
+  <details class="menu-panel" id="retentionPanel" hidden>
+    <summary>Sletningssager<small>Gennemgå medlemskaber, der har været på pause i mindst 12 måneder</small></summary>
+    <div class="menu-content">
+      <p>Godkendelse afslutter medlemskabet og sletter gruppens atletaftale, versionshistorik og interne trænernoter. Profil, egne resultater og aktivitetshistorik bevares.</p>
+      <button class="secondary" type="button" id="reloadRetention">Opdater oversigten</button>
+      <p id="retentionStatus" role="status"></p>
+      <div id="retentionCases"></div>
+      <section class="subpanel" aria-labelledby="profileDeletionTitle">
+        <h3 id="profileDeletionTitle">Hele Performio-profiler</h3>
+        <p>Registrér anmodningen, når du har kontaktet personen og bekræftet ønsket.</p>
+        <form id="profileDeletionLookup">
+          <label>Performio-id<input id="profileDeletionId" maxlength="36" required></label>
+          <button type="submit" class="secondary">Find profil</button>
+        </form>
+        <form id="profileDeletionVerify" hidden>
+          <p id="profileDeletionName"></p>
+          <label><input id="profileDeletionConfirmed" type="checkbox" required> Jeg har bekræftet anmodningen direkte med personen.</label>
+          <button type="submit">Registrér verificeret anmodning</button>
+        </form>
+        <p id="profileDeletionStatus" role="status"></p>
+        <ul id="profileDeletionRequests"></ul>
+      </section>
+    </div>
+  </details>
+  <details class="menu-panel" id="groupPrivacyPanel" hidden>
+    <summary>Privatliv og kontakt<small>Angiv kontaktoplysninger til gruppens privatlivsside</small></summary>
+    <div class="menu-content">
+      <label>Gruppe<select id="privacyGroup"></select></label>
+      <p id="privacyStatus" role="status"></p>
+      <form id="groupPrivacyForm" class="form-grid compact" hidden>
+        <label>Dataansvarliges fulde navn<input name="controller" required maxlength="160"></label>
+        <label>Postadresse<textarea name="address" required maxlength="500" rows="3"></textarea></label>
+        <label>Gruppe-e-mail<input name="email" type="email" required maxlength="254"></label>
+        <div class="form-actions"><button class="button primary" type="submit">Gem kontaktoplysninger</button>
+          <a id="groupPrivacyLink" href="privacy.html" hidden>Åbn offentlig kontaktside</a></div>
+      </form>
+    </div>
+  </details>
   <details class="menu-panel" id="groupDisciplinePanel" hidden>
     <summary>Gruppens discipliner</summary>
     <div class="menu-content">
@@ -185,5 +223,5 @@
     <div id="rosterEditorRoles"></div>
   </div>
 </dialog>
-<script type="module" src="admin-users.js?v=caa68de848"></script>
+<script type="module" src="admin-users.js?v=profile-deletion-2"></script>
 <script type="module" src="navigation.js"></script></body></html>
