@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Stævnekalender · performio</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="navigation.css">
+  <style>
+    .activity-calendar {
+      display: block;
+      width: 100%;
+      height: clamp(460px, 72vh, 720px);
+      border: 0;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header"><a class="site-brand" href="dashboard.html">performio</a></header>
+  <main>
+    <a class="button" href="dashboard.html">← Tilbage til forsiden</a>
+    <h1>Stævnekalender</h1>
+    <section class="card">
+      <p>Brug en Google-konto med adgang til den delte kalender.</p>
+      <a class="button" href="https://calendar.google.com/calendar/u/0/r?cid=MGViZjFkMmY4ZTU2NTIxYTI2MWM1NmE2MThjZWQ4YjhlMzg0MGFhZTZkYjgxMTNiYWIyOGIxYjU5ODZhODZkN0Bncm91cC5jYWxlbmRhci5nb29nbGUuY29t" target="_blank" rel="noopener noreferrer">Åbn i Google Kalender</a>
+      <iframe class="activity-calendar" src="https://calendar.google.com/calendar/embed?src=0ebf1d2f8e56521a261c56a618ced8b8e3840aae6db8113bab28b1b5986a86d7%40group.calendar.google.com&amp;ctz=Europe%2FCopenhagen&amp;hl=da&amp;mode=MONTH&amp;showTitle=0" title="Team Pistols stævnekalender" loading="lazy"></iframe>
+    </section>
+  </main>
+  <script type="module" src="navigation.js"></script>
+</body>
+</html>
