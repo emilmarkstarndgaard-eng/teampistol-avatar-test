@@ -7,7 +7,7 @@ const activityStatus = {
   closed:'Lukket', completed:'Afsluttet'
 };
 const dateFormat = new Intl.DateTimeFormat('da-DK',{
-  dateStyle:'medium',timeStyle:'short',hourCycle:'h23',timeZone:'Europe/Copenhagen'
+  dateStyle:'long',timeStyle:'short',hourCycle:'h23',timeZone:'Europe/Copenhagen'
 });
 
 async function load() {

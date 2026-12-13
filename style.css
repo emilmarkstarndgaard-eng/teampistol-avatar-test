@@ -41,7 +41,13 @@ header .account button{white-space:nowrap}
 }
 #disciplineCount { margin-left: 8px; color: #46637b; font-size: .9em; font-weight: 500; }
 .discipline-picker form { padding: 0 14px 14px; }
-.discipline-picker fieldset { margin: 0 0 12px; }
+.discipline-group {
+  border: 1px solid #d5e0e9;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+.discipline-group > .discipline-options { padding: 0 14px 12px; }
+.discipline-group-count { margin-left: 8px; color: #46637b; font-size: .9em; font-weight: 500; }
 .discipline-picker [hidden] { display: none; }
 .discipline-options {
   display: grid;

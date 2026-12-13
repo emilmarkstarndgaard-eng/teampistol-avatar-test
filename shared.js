@@ -14,6 +14,9 @@ export async function person(){const user=await session();return q(db.from('peop
 export async function coachGroups(){const p=await person();const [roles,members]=await Promise.all([q(db.from('group_role_grants').select('group_id,role').eq('person_id',p.id)),q(db.from('group_memberships').select('group_id,status').eq('person_id',p.id))]);const active=new Set(members.filter(m=>m.status==='active').map(m=>m.group_id));return new Set(roles.filter(r=>active.has(r.group_id)&&['coach','group_admin'].includes(r.role)).map(r=>r.group_id));}
 export async function eventDetail(){const id=eventId();if(!id)throw Error('Stævne-ID mangler. Åbn stævnet fra oversigten.');return q(db.from('events').select('*').eq('id',id).single());}
 export function init(title,active){document.title='Team Pistol · '+title;const back=$('back');if(back)back.href=active==='events.html'?(eventId()?'event.html?id='+encodeURIComponent(eventId()):'events.html'):'dashboard.html';}
-export function date(s){return s?new Date(s).toLocaleString('da-DK',{hourCycle:'h23'}):'–';}
+const displayDateTime = new Intl.DateTimeFormat('da-DK',{
+  dateStyle:'long',timeStyle:'short',hourCycle:'h23',timeZone:'Europe/Copenhagen'
+});
+export function date(value){return value ? displayDateTime.format(new Date(value)) : '–';}
 export function checkboxGroup(root,values,selected=[]){root.replaceChildren();for(const [value,label] of values){const l=elem('label');const c=elem('input');c.type='checkbox';c.value=value;c.checked=selected.includes(value);l.append(c,document.createTextNode(' '+label));root.append(l);}}
 export function chosen(root){return [...root.querySelectorAll('input:checked')].map(x=>x.value);}

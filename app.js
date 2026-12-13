@@ -34,16 +34,17 @@ function renderDisciplinePicker(disciplines, selectedCodes) {
 
   const sections = [];
   for (const distance of [...groups.keys()].sort((a, b) => a - b)) {
-    const fieldset = document.createElement('fieldset');
-    const legend = document.createElement('legend');
-    legend.textContent = Number.isFinite(distance) ? distance + ' m' : 'Øvrige discipliner';
-    const choices = document.createElement('div');
-    choices.className = 'discipline-options';
+    const section = elem('details',null,'discipline-group');
+    const title = Number.isFinite(distance) ? distance + ' m' : 'Øvrige discipliner';
+    const summary = elem('summary',title);
+    const count = elem('span',null,'discipline-group-count');
+    summary.append(count);
+    const choices = elem('div',null,'discipline-options');
     const entries = groups.get(distance);
     choices.append(...entries.map(item => item.label));
-    fieldset.append(legend, choices);
-    root.append(fieldset);
-    sections.push({fieldset, entries});
+    section.append(summary,choices);
+    root.append(section);
+    sections.push({section,entries,count});
   }
 
   function showSelected() {
@@ -55,21 +56,33 @@ function renderDisciplinePicker(disciplines, selectedCodes) {
     }));
     $('disciplineSelectionEmpty').hidden = selection.length > 0;
     $('disciplineCount').textContent = selection.length + ' valgt';
+    for (const {entries,count} of sections) {
+      const chosen = entries.filter(item=>item.check.checked).length;
+      count.textContent = chosen ? chosen + ' valgt' : '';
+    }
   }
 
+  let openBeforeSearch = null;
   search.oninput = () => {
-    const terms = search.value.toLocaleLowerCase('da').trim().split(/\s+/);
+    const query = search.value.toLocaleLowerCase('da').trim();
+    const terms = query ? query.split(/\s+/) : [];
+    if (query && !openBeforeSearch) {
+      openBeforeSearch = new Set(sections.filter(row=>row.section.open).map(row=>row.section));
+    }
     let matches = 0;
-    for (const {fieldset, entries} of sections) {
+    for (const {section,entries} of sections) {
       let visible = 0;
       for (const item of entries) {
         const match = terms.every(term => item.searchText.includes(term));
         item.label.hidden = !match;
         if (match) visible++;
       }
-      fieldset.hidden = !visible;
+      section.hidden = !visible;
+      if (query) section.open = Boolean(visible);
+      else if (openBeforeSearch) section.open = openBeforeSearch.has(section);
       matches += visible;
     }
+    if (!query) openBeforeSearch = null;
     $('disciplineSearchEmpty').hidden = matches > 0;
   };
   root.onchange = showSelected;
