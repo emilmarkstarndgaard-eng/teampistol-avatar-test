@@ -1,0 +1,28 @@
+name: Daglig sletningskontrol
+
+on:
+  schedule:
+    - cron: '15 6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: performio-retention-digest
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: ${{ vars.RETENTION_JOB_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PROJECT_URL: ${{ vars.RETENTION_SUPABASE_URL }}
+      RETENTION_SECRET: ${{ secrets.RETENTION_JOB_SECRET }}
+    steps:
+      - name: Kontrollér sletningsfrister og send oversigt
+        run: |
+          test -n "$PROJECT_URL" && test -n "$RETENTION_SECRET" || exit 1
+          curl --silent --show-error --fail --retry 2 --max-time 25 \
+            -X POST -H "x-retention-job-secret: $RETENTION_SECRET" \
+            "${PROJECT_URL%/}/functions/v1/tp-retention-digest"
