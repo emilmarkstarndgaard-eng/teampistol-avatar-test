@@ -1,4 +1,3 @@
-import { openPrivacyNotice } from './coach-privacy-notice.js';
 import { setupQualifications } from './qualification-coach.js';
 import {$,sb,db,q,init,elem,say} from './shared.js';
 init('Atletoversigt','coach.html');
@@ -19,11 +18,7 @@ const link=elem('a','Vis');
 link.href='coach-interactions.html?'+new URLSearchParams({group:a.group_id,athlete:id});
 link.setAttribute('aria-label','Vis trænerinteraktioner for '+a.full_name+' i '+a.group_name);
 interactions.append(link);tr.append(interactions);
-const privacy=elem('td');privacy.dataset.label='Privatliv';
-const preview=elem('button','Privatlivsbesked');preview.type='button';
-preview.setAttribute('aria-label','Privatlivsbesked til '+a.full_name+' i '+a.group_name);
-preview.addEventListener('click',()=>openPrivacyNotice(a.group_id,id));
-privacy.append(preview);tr.append(privacy);for(const cell of tr.children)cell.setAttribute('role','cell');tbody.append(tr);}
+for(const cell of tr.children)cell.setAttribute('role','cell');tbody.append(tr);}
 $('count').textContent=`Viser ${visible.length} af ${roster.length} gruppetilknytninger.`;$('selectedCount').textContent=`${selected.size} atleter valgt`;$('allVisible').checked=visible.length>0&&visible.every(a=>selected.has(key(a)));$('allVisible').indeterminate=visible.some(a=>selected.has(key(a)))&&!$('allVisible').checked;}
 function exportRows(){return selected.size?roster.filter(a=>selected.has(key(a))):visible;}
 async function refresh(){roster=await q(db.rpc('my_coach_roster'));roster=roster||[];const ids=new Set(roster.map(key));selected=new Set([...selected].filter(id=>ids.has(id)));const old=$('groupFilter').value;$('groupFilter').replaceChildren(new Option('Alle grupper','all'));for(const [id,name] of new Map(roster.map(a=>[a.group_id,a.group_name])))$('groupFilter').add(new Option(name,id));$('groupFilter').value=[...$('groupFilter').options].some(o=>o.value===old)?old:'all';render();}

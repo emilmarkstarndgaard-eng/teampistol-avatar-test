@@ -150,6 +150,14 @@
         <div class="form-actions"><button class="button primary" type="submit">Gem kontaktoplysninger</button>
           <a id="groupPrivacyLink" href="privacy.html" hidden>Åbn offentlig kontaktside</a></div>
       </form>
+      <details class="subpanel" id="groupPrivacyDraftPanel" hidden>
+        <summary>Udkast til gruppens privatlivspolitik</summary>
+        <p>Udfyld felterne i kantede parenteser, og tilpas teksten til gruppens praksis, før I deler den.</p>
+        <label for="groupPrivacyDraft">Privatlivspolitik til kopiering</label>
+        <textarea id="groupPrivacyDraft" readonly rows="12"></textarea>
+        <button type="button" class="secondary" id="copyGroupPrivacyDraft">Kopiér udkast</button>
+        <p id="groupPrivacyDraftStatus" role="status"></p>
+      </details>
     </div>
   </details>
   <details class="menu-panel" id="groupDisciplinePanel" hidden>
@@ -223,5 +231,5 @@
     <div id="rosterEditorRoles"></div>
   </div>
 </dialog>
-<script type="module" src="admin-users.js?v=profile-deletion-2"></script>
+<script type="module" src="admin-users.js?v=group-policy-draft-1"></script>
 <script type="module" src="navigation.js"></script></body></html>

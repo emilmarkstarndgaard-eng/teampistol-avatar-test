@@ -37,18 +37,3 @@
   .roster-table td.roster-select { grid-row: 1; grid-column: 2; }
   .roster-table td button { margin-left: 6px; }
 }
-
-#privacyNoticeDialog {
-  width: min(42rem, calc(100% - 2rem));
-  max-height: calc(100% - 2rem);
-  border: 1px solid #dae4ed;
-  border-radius: 12px;
-  padding: 1.25rem;
-  color: inherit;
-  overflow-wrap: anywhere;
-}
-#privacyNoticeDialog::backdrop { background: rgb(16 47 74 / 55%); }
-#privacyNoticeDialog dt { font-weight: 700; }
-#privacyNoticeDialog dd { margin: 0 0 .5rem; }
-#privacyNoticeMessage { white-space: pre-wrap; }
-#privacyNoticeDialog form { display: inline; }
