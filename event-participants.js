@@ -1,7 +1,7 @@
 import {$,rpc,init,elem,say,coachGroups,eventDetail,date} from './shared.js';
 init('Deltagere','events.html');
 const statusName=s=>({registered:'Tilmeldt',selected:'Udtaget',waitlisted:'Venteliste',cancelled:'Afmeldt'}[s]||s||'Ukendt');
-const day=d=>new Date(d+'T12:00:00Z').toLocaleDateString('da-DK',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
+const day=d=>new Date(d+'T12:00:00Z').toLocaleDateString('da-DK',{weekday:'short',day:'numeric',month:'long',timeZone:'UTC'});
 const clock=t=>t?String(t).slice(0,5):'Tid ikke fastlagt';
 function describe(s,type){const name=type==='competition'?(s.discipline_name||'Skydetid'):`${s.distance_m} m samling`;return `${name} · ${day(s.session_date)}${s.starts_at?' · '+clock(s.starts_at):''}`;}
 let items=[];

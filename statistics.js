@@ -1,3 +1,4 @@
+import {formatDate} from './display-dates.js';
 import { $, sb, db, q, init, elem, say, person } from './shared.js';
 
 const reportEntry = new URLSearchParams(location.search).get('report')==='1';
@@ -267,7 +268,7 @@ function render(){
   const history=$id('history');history.replaceChildren();
   for(const r of [...selected].reverse()){
     const tr=elem('tr');
-    const cells=[r.shot_date,r.shot_time?.slice(0,5)||''];
+    const cells=[formatDate(r.shot_date),r.shot_time?.slice(0,5)||''];
     for(const v of cells)tr.append(elem('td',v));
     const seriesCell=elem('td',null,'series-summary');
     for(const seg of segments){const part=r.series.filter(s=>s.segment_id===seg.id);const label=elem('div');label.textContent=`${part.map(s=>fmt(displayScore(s.score))).join(' · ')}`;seriesCell.append(label);}

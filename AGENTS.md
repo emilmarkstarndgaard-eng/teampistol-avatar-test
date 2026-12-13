@@ -13,6 +13,7 @@ Gør Performio så overskueligt og brugervenligt som muligt. Brugeren skal hurti
 - **Genbrug kendte mønstre.** Genbrug projektets knapper, formularer og statusvisninger, så samme handling ser ud og fungerer ens på tværs af sider.
 
 - **Begræns datovalg under aktiviteter.** Brug en menu med datoerne fra aktivitetens start- til slutdato. Begræns valgene yderligere, hvor f.eks. kun aktive overnatningsnætter kan vælges. Aktivitetens egen periode og frister har selvstændige datofelter.
+- **Skriv månedsnavnet i viste datoer.** Brug fx 1. januar 2027. Bevar standardværdier i datofelter og maskinlæsbare formater i dataudveksling.
 - **Brug 24-timersformat.** Vis og indtast klokkeslæt i 24-timersformat på alle sider.
 
 Ved ændringer i brugerfladen skal du kontrollere den vigtigste arbejdsgang på mobil- og desktopbredde. Kontrollér også relevante tomme tilstande, fejlbeskeder og visning for de berørte roller.

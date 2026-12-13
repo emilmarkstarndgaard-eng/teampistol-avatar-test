@@ -1,3 +1,4 @@
+import {formatDate} from './display-dates.js';
 import {$,sb,person,coachGroups,init,elem,say,q,db} from './shared.js';
 init('Forside','dashboard.html');
 const homeTiles = [
@@ -81,5 +82,5 @@ async function showClubs(personId) {
  }
 }
 
-async function showUpcoming(){const root=$('upcomingList');root.replaceChildren();try{const rows=await q(db.rpc('my_upcoming_activities'));$('upcoming').hidden=false;if(!rows.length){root.append(elem('p','Du har ingen kommende aktiviteter.'));return;}for(const a of rows){const item=elem('article',null,'item'),title=elem('a',a.title);title.href='event.html?id='+encodeURIComponent(a.event_id);item.append(title,elem('p',new Intl.DateTimeFormat('da-DK',{dateStyle:'long',timeZone:'Europe/Copenhagen'}).format(new Date(a.starts_at))));if(a.meeting_details)for(const line of a.meeting_details.split('\n'))item.append(elem('p',line));root.append(item);}}catch(e){$('upcoming').hidden=false;root.append(elem('p','Kommende aktiviteter kunne ikke hentes.'));console.warn(e.message);}}
+async function showUpcoming(){const root=$('upcomingList');root.replaceChildren();try{const rows=await q(db.rpc('my_upcoming_activities'));$('upcoming').hidden=false;if(!rows.length){root.append(elem('p','Du har ingen kommende aktiviteter.'));return;}for(const a of rows){const item=elem('article',null,'item'),title=elem('a',a.title);title.href='event.html?id='+encodeURIComponent(a.event_id);item.append(title,elem('p',formatDate(a.starts_at)));if(a.meeting_details)for(const line of a.meeting_details.split('\n'))item.append(elem('p',line.replace(/^Møde: (\d{4}-\d{2}-\d{2})(?= kl\.)/,(_,value)=>'Møde: '+formatDate(value))));root.append(item);}}catch(e){$('upcoming').hidden=false;root.append(elem('p','Kommende aktiviteter kunne ikke hentes.'));console.warn(e.message);}}
 async function showAvatar(user){try{const {data,error}=await sb.storage.from('tp-avatars-dev').download(user.id+'/avatar.jpg');if(error)return;const url=URL.createObjectURL(data);const image=elem('img');image.src=url;image.alt='Mit profilbillede';$('portrait').replaceChildren(image);const navAvatar=document.querySelector('.site-header .site-avatar');if(navAvatar){const small=elem('img');small.src=url;small.alt='';navAvatar.replaceChildren(small);}window.addEventListener('pagehide',()=>URL.revokeObjectURL(url),{once:true});}catch{}}

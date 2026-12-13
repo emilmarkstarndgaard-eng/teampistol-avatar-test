@@ -1,3 +1,4 @@
+import {formatDate} from './display-dates.js';
 import {setActivityDateTime,readDateTime} from './activity-dates.js';
 import {sb, db, date} from './shared.js';
 const $=id=>document.getElementById(id);
@@ -7,7 +8,7 @@ async function query(p){const {data,error}=await p;if(error)throw error;return d
 async function rpc(fn,args){return query(db.rpc(fn,args));}
 async function act(button,work){button.disabled=true;msg('');try{await work();}catch(e){msg('Fejl: '+e.message);}finally{button.disabled=false;}}
 function item(parent,text){const p=document.createElement('p');p.textContent=text;parent.append(p);}
-async function loadEvents(){events=await query(db.from('events').select('id,title,starts_at,ends_at').order('starts_at'));$('event').replaceChildren();for(const e of events)$('event').add(new Option(`${e.title} · ${new Date(e.starts_at).toLocaleDateString('da-DK')}`,e.id));await refresh();}
+async function loadEvents(){events=await query(db.from('events').select('id,title,starts_at,ends_at').order('starts_at'));$('event').replaceChildren();for(const e of events)$('event').add(new Option(`${e.title} · ${formatDate(e.starts_at)}`,e.id));await refresh();}
 async function refresh(){current=events.find(x=>x.id===$('event').value)||null;$('needs').replaceChildren();$('rides').replaceChildren();$('driverPanel').hidden=true;selectedRide=null;if(!current){msg('Ingen synlige stævner.');return;}
  const [needs,rides,status]=await Promise.all([rpc('event_transport_needs',{p_event_id:current.id}),rpc('event_rides',{p_event_id:current.id}),rpc('my_event_ride_status',{p_event_id:current.id})]);
  for(const n of needs||[])item($('needs'),`${n.display_name}: ${n.notes||'Ingen bemærkning'}`);if(!needs?.length)item($('needs'),'Ingen registrerede transportbehov.');

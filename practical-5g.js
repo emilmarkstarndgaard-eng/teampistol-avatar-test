@@ -1,3 +1,4 @@
+import {formatDate} from './display-dates.js';
 import {DANISH_ZONE as danishZone, activityDates, activityDateOptions, localTravelInstant, use24HourInput} from './activity-dates.js';
 import {init,eventDetail,coachGroups,rpc,elem,button,sb,$} from './shared.js';
 init('Praktisk information','events.html');const eid=new URLSearchParams(location.search).get('id');let editing=false,night=null,activity=null;
@@ -307,7 +308,7 @@ async function program() {
   const remove = row.source_type==='manual'
    ? () => rpc('delete_event_program_item',{p_item_id:row.item_id})
    : () => rpc('remove_session_from_program',{p_event_id:eid,p_session_id:row.session_id});
-  card(root,`${row.program_date} ${row.starts_at?.slice(0,5)||''} · ${row.title}`,[row.location,row.description],remove);
+  card(root,`${formatDate(row.program_date)}${row.starts_at?' kl. '+row.starts_at.slice(0,5):''} · ${row.title}`,[row.location,row.description],remove);
  }
  if (!editing) {
   root.hidden = !rows.length;

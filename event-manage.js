@@ -1,3 +1,4 @@
+import {formatDate} from './display-dates.js';
 import {activityDates,fillActivityDateSelect,use24HourInput} from './activity-dates.js';
 import {$,db,q,rpc,init,eventDetail,coachGroups,elem,say} from './shared.js';
 init('Administrér aktivitet','events.html');
@@ -75,7 +76,7 @@ function chooseMovedDates(rows,proposedActivity) {
   select.required=true;
   fillActivityDateSelect(select,proposedActivity);
   const name=row.discipline_name||row.distance_m+' m samling';
-  form.append(field(`${name} · ${row.session_day} · ${row.signed_up} tilmeldte`,select));
+  form.append(field(`${name} · ${formatDate(row.session_day)} · ${row.signed_up} tilmeldte`,select));
   return [row.session_id,select];
  });
  const save=elem('button','Fortsæt');

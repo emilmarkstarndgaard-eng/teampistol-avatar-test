@@ -1,3 +1,4 @@
+import {formatDateTime} from './display-dates.js';
 import {$,db,rpc,init,elem,eventDetail,coachGroups,person} from './shared.js';
 
 init('Eventhjælpere','events.html');
@@ -54,13 +55,6 @@ function parseLocalInput(value){
 
 function selectedRow(){return rows.find(r=>r.person_id===$('person').value)||null;}
 
-function formatDate(value){
-  return new Date(value).toLocaleString('da-DK',{
-    hourCycle:'h23',day:'2-digit',month:'2-digit',year:'numeric',
-    hour:'2-digit',minute:'2-digit',hourCycle:'h23'
-  });
-}
-
 function render(){
   const root=$('grants');
   root.replaceChildren();
@@ -99,8 +93,8 @@ function render(){
         body.append(history);
       }
     }
-    if(r.valid_until)body.append(elem('p','Udløber: '+formatDate(r.valid_until),'helper-meta'));
-    if(r.revoked_at)body.append(elem('p','Tilbagekaldt: '+formatDate(r.revoked_at),'helper-meta'));
+    if(r.valid_until)body.append(elem('p','Udløber: '+formatDateTime(r.valid_until),'helper-meta'));
+    if(r.revoked_at)body.append(elem('p','Tilbagekaldt: '+formatDateTime(r.revoked_at),'helper-meta'));
     if(r.note)body.append(elem('p','Bemærkning: '+r.note,'helper-meta'));
 
     const actions=elem('div',null,'helper-actions');
