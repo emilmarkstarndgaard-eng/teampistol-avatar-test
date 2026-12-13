@@ -12,7 +12,7 @@ function render(){visible=filtered();const tbody=$('rows');tbody.replaceChildren
  cell.dataset.label=label;
  if(label==='Atlet') cell.className='roster-name';
  tr.append(cell);
-}const idCell=elem('td');idCell.dataset.label='Person-ID';const id=key(a);idCell.append(elem('small',id||'–'));if(id){const copy=elem('button','Kopiér ID');copy.type='button';copy.addEventListener('click',async()=>{await navigator.clipboard.writeText(id);say('Person-ID kopieret.');});idCell.append(copy);}tr.append(idCell);
+}const idCell=elem('td');idCell.dataset.label='Performio-id';const id=key(a);idCell.append(elem('small',id||'–'));if(id){const copy=elem('button','Kopiér Performio-id');copy.type='button';copy.addEventListener('click',async()=>{await navigator.clipboard.writeText(id);say('Performio-id kopieret.');});idCell.append(copy);}tr.append(idCell);
 const interactions=elem('td');interactions.dataset.label='Trænerinteraktioner';
 const link=elem('a','Vis');
 link.href='coach-interactions.html?'+new URLSearchParams({group:a.group_id,athlete:id});

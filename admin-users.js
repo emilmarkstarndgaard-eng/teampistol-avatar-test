@@ -589,7 +589,7 @@ async function setupAthleteLink() {
     const personId = field.value.trim();
     const target = targets[Number(targetSelect.value)];
     if (!uuid.test(personId) || !target) {
-      notice('Indtast et gyldigt person-id, og vælg organisation eller gruppe.', true);
+      notice('Indtast et gyldigt Performio-id, og vælg organisation eller gruppe.', true);
       return;
     }
     const args = {
