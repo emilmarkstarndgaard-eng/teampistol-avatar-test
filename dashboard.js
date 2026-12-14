@@ -14,27 +14,30 @@ function tile([name,href]) {
 }
 
 async function show() {
- const {data:{user}} = await sb.auth.getUser();
+ const {data:{user}, error} = await sb.auth.getUser();
+ $('dashboardLoading').hidden = true;
+ if (error && error.name !== 'AuthSessionMissingError' && error.status !== 401 && error.status !== 403) throw error;
  $('login').hidden = Boolean(user);
  $('logged').hidden = !user;
  $('tiles').hidden = !user;
  if (!user) return;
+ $('greeting').textContent = 'Velkommen tilbage';
  $('tiles').replaceChildren(...homeTiles.map(tile));
  const upcoming = showUpcoming();
  const avatar = showAvatar(user);
  try {
-  const profile = await person();
+  const profile = await person(user);
   $('greeting').textContent = 'Velkommen tilbage, '+profile.full_name+'!';
-  await Promise.all([showGroups(profile.id),showClubs(profile.id),showRoleTiles()]);
+  await Promise.all([showGroups(profile.id),showClubs(profile.id),showRoleTiles(profile)]);
  } catch (error) {
   say('Profilen kunne ikke indlæses: '+error.message);
  }
  await Promise.all([upcoming,avatar]);
 }
 
-async function showRoleTiles() {
+async function showRoleTiles(profile) {
  const [groups,admin] = await Promise.allSettled([
-  coachGroups(),q(db.rpc('my_admin_capabilities'))
+  coachGroups(profile),q(db.rpc('my_admin_capabilities'))
  ]);
  if (groups.status==='fulfilled' && groups.value.size) {
   $('tiles').append(tile(['Atletoversigt','coach.html']),tile(['+ Opret aktivitet','event-create.html']));
