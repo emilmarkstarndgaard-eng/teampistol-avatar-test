@@ -1,3 +1,4 @@
+import Activity from "./Activity";
 import Profile from "./Profile";
 import Results from "./Results";
 import React, { useEffect, useState } from "react";
@@ -150,10 +151,10 @@ function Events({ query, compact }) {
     );
   if (!query.data.length) return <p>Du har ingen kommende aktiviteter.</p>;
   return query.data.slice(0, compact ? 3 : undefined).map((a) => (
-    <a
+    <Link
       className="event"
       key={a.event_id}
-      href={live + "event.html?id=" + encodeURIComponent(a.event_id)}
+      to={"/aktiviteter?id=" + encodeURIComponent(a.event_id)}
     >
       <span>
         <b>{a.title}</b>
@@ -167,8 +168,8 @@ function Events({ query, compact }) {
           </small>
         ))}
       </span>
-      <ArrowUpRight size={18} />
-    </a>
+      <ChevronRight size={18} />
+    </Link>
   ));
 }
 function Shell({ id, path }) {
@@ -180,6 +181,12 @@ function Shell({ id, path }) {
     queryKey: ["upcoming", id],
     queryFn: () => read(db.rpc("my_upcoming_activities")),
   });
+  const params = new URLSearchParams(useLocation().search);
+  const activity = path === "/aktiviteter" && params.get("id");
+  const list = params.get("vis") === "deltagere";
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activity, list]);
   const home = path === "/";
   const [failed, setFailed] = useState(false);
   const setup = useQuery({
@@ -241,10 +248,38 @@ function Shell({ id, path }) {
               Indberet resultat
             </Link>
           </section>
+        ) : activity ? (
+          <Link
+            to={
+              list
+                ? "/aktiviteter?id=" + encodeURIComponent(activity)
+                : "/aktiviteter"
+            }
+          >
+            {list ? "← Tilbage til aktivitet" : "← Alle kommende aktiviteter"}
+          </Link>
         ) : (
           <Link to="/">← Tilbage til forsiden</Link>
         )}
-        {["/statistik", "/indberet", "/min-profil"].includes(path) ? (
+        {activity ? (
+          me.data ? (
+            <Activity
+              key={activity}
+              db={db}
+              id={activity}
+              person={me.data.id}
+              list={list}
+              meeting={
+                events.data?.find((x) => x.event_id === activity)
+                  ?.meeting_details
+              }
+            />
+          ) : me.isError ? (
+            <button onClick={() => me.refetch()}>Hent profil igen</button>
+          ) : (
+            <p>Henter profil…</p>
+          )
+        ) : ["/statistik", "/indberet", "/min-profil"].includes(path) ? (
           me.data ? (
             path === "/min-profil" ? (
               <Profile db={db} person={me.data} />

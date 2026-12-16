@@ -18,6 +18,12 @@ with sync_playwright() as pw:
    if 'results?' in url: response=[dict(id=1,shot_date='2027-01-02',result_series=[dict(score=93)]*count)]
    if 'my_profile_setup' in url: response=[dict(required=False,confirmed=True,category='dame')]
    if '/discipline_catalog' in url: response=[dict(code='one',name='Demo 1',selectable=True),dict(code='two',name='Demo 2',selectable=True)]
+   if '/events?' in url: response=dict(id='1',group_id='g',title='Samling',starts_at='2027-01-02T09:00:00Z',ends_at='2027-01-03T09:00:00Z')
+   if width==1280 and ('group_memberships?' in url or 'group_role_grants?' in url): response=[dict(group_id='g',role='coach',status='active')]
+   if 'visible_participant_shooting_times' in url: response=[dict(display_name='Ida',person_id='i',registration_status='registered')]
+   if 'coach_event_all_participants' in url: response=[dict(display_name='Ida',person_id='i',participates_as_coach=True,participates_as_shooter=True)]
+   if 'event_preregistration_status' in url: response=[dict(person_id='i',full_name='Ida',status='confirmed'),dict(person_id='k',full_name='Karl',status='pending')]
+   if 'event_anonymous_participant_count' in url: response=0
    if 'my_upcoming' in url:
     hits.append(url)
     if width==375: response=[dict(event_id='1',title='Regional samling',starts_at='2027-01-02T09:00:00Z')]
@@ -30,6 +36,18 @@ with sync_playwright() as pw:
   p.get_by_text('Hej Anna').wait_for()
   p.get_by_text('Regional samling' if width==375 else 'Du har ingen kommende aktiviteter.').wait_for()
   p.evaluate('window.marker=1')
+  if width==375: p.get_by_text('Regional samling').click()
+  else: p.evaluate("history.pushState({},'',location.pathname+'aktiviteter?id=1');dispatchEvent(new PopStateEvent('popstate'))")
+  p.get_by_text('Deltagere',exact=True).click()
+  p.get_by_text('1 deltager',exact=True).wait_for()
+  assert p.get_by_text('Ida',exact=True).count()==1
+  assert p.get_by_text('Afventer svar').count()==int(width==1280)
+  p.get_by_label('Søg efter navn').fill('zz')
+  p.get_by_text('Ingen navne matcher søgningen.').wait_for()
+  p.get_by_text('← Tilbage til aktivitet').click()
+  p.get_by_text('Samling',exact=True).wait_for()
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  p.get_by_text('Forside',exact=True).click()
   p.click('.cta')
   if width==1280: p.get_by_label('Skytte').select_option('other')
   for i in range(count): p.get_by_label('Serie '+str(i+1)).fill('93')

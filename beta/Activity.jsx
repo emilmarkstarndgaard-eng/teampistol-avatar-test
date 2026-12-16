@@ -1,0 +1,296 @@
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Users,
+  MapPin,
+  CalendarDays,
+  ArrowUpRight,
+  ChevronRight,
+} from "lucide-react";
+import { formatDate, formatDateTime } from "../display-dates";
+
+const labels = {
+  registered: "Tilmeldt",
+  selected: "Udtaget",
+  waitlisted: "Venteliste",
+  cancelled: "Afmeldt",
+  pending: "Afventer svar",
+  confirmed: "Bekræftet",
+  declined: "Deltager ikke",
+  expired: "Svarfrist udløbet",
+};
+async function read(request) {
+  const { data, error } = await request;
+  if (error) throw error;
+  return data;
+}
+function Loading({ query }) {
+  return query.isError ? (
+    <section className="panel">
+      <p role="alert">
+        Oplysningerne kunne ikke hentes. Kontrollér din adgang eller prøv igen.
+      </p>
+      <button onClick={() => query.refetch()}>Prøv igen</button>
+    </section>
+  ) : (
+    <p role="status">Henter oplysninger…</p>
+  );
+}
+async function loadEvent(db, id, person) {
+  const [event, members, roles] = await Promise.all([
+    read(
+      db
+        .from("events")
+        .select(
+          "id,title,location,description,starts_at,ends_at,registration_deadline,group_id",
+        )
+        .eq("id", id)
+        .single(),
+    ),
+    read(
+      db
+        .from("group_memberships")
+        .select("group_id,status")
+        .eq("person_id", person),
+    ),
+    read(
+      db
+        .from("group_role_grants")
+        .select("group_id,role")
+        .eq("person_id", person),
+    ),
+  ]);
+  const coach =
+    members.some(
+      (m) => m.group_id === event.group_id && m.status === "active",
+    ) &&
+    roles.some(
+      (r) =>
+        r.group_id === event.group_id &&
+        ["coach", "group_admin"].includes(r.role),
+    );
+  return { event, coach };
+}
+export default function Activity({ db, id, person, list, meeting }) {
+  const query = useQuery({
+    queryKey: ["activity", person, id],
+    queryFn: () => loadEvent(db, id, person),
+  });
+  if (!query.data || query.isError) return <Loading query={query} />;
+  const { event: e, coach } = query.data;
+  const suffix = "?id=" + encodeURIComponent(id);
+  const links = [
+    ["Tilmelding", "registration"],
+    ["Transport", "event-transport"],
+    ["Praktisk information", "event-practical"],
+    ["Dokumenter", "event-documents"],
+  ];
+  if (coach)
+    links.push(
+      ["Administrér aktivitet", "event-manage"],
+      ["Bestillingsoversigt", "event-overnight"],
+    );
+  if (list)
+    return <Participants {...{ db, id, person, coach }} title={e.title} />;
+  return (
+    <div className="grid gap-5 md:grid-cols-[3fr_2fr]">
+      <section className="panel grid gap-5 break-words">
+        <h1>{e.title}</h1>
+        <div className="flex gap-3">
+          <CalendarDays className="shrink-0" />
+          <div>
+            <b>{formatDateTime(e.starts_at)}</b>
+            <small>til {formatDateTime(e.ends_at)}</small>
+          </div>
+        </div>
+        {e.location && (
+          <div className="flex gap-3">
+            <MapPin className="shrink-0" />
+            {e.location}
+          </div>
+        )}
+        {meeting && (
+          <div className="meeting">
+            {meeting.split("\n").map((line, i) => (
+              <div key={i}>
+                {line.replace(
+                  /^Møde: (\d{4}-\d{2}-\d{2})/,
+                  (_, day) => "Møde: " + formatDate(day),
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        {e.description && (
+          <p className="whitespace-pre-line">{e.description}</p>
+        )}
+        {e.registration_deadline && (
+          <div>
+            <b>Tilmeldingsfrist</b>
+            <p>{formatDateTime(e.registration_deadline)}</p>
+          </div>
+        )}
+      </section>
+      <aside className="panel">
+        <Link className="cta" to={"/aktiviteter" + suffix + "&vis=deltagere"}>
+          <Users />
+          Deltagere
+          <ChevronRight />
+        </Link>
+        {links.map(([name, url]) => (
+          <a
+            key={url}
+            className="event"
+            href={"https://performio.dk/" + url + ".html" + suffix}
+          >
+            {name}
+            <ArrowUpRight size={17} />
+          </a>
+        ))}
+      </aside>
+    </div>
+  );
+}
+async function loadPeople(db, id, coach) {
+  const rpc = (name) => read(db.rpc(name, { p_event_id: id }));
+  const [visible, anonymous, all, pre] = await Promise.all([
+    rpc("visible_participant_shooting_times"),
+    rpc("event_anonymous_participant_count"),
+    coach ? rpc("coach_event_all_participants") : null,
+    coach ? rpc("event_preregistration_status") : [],
+  ]);
+  const times = new Map(visible.map((x) => [x.person_id, x.shooting_times]));
+  const rows = (coach ? all : visible).map((r) => ({
+    id: r.person_id,
+    name: r.display_name,
+    coach: coach && r.participates_as_coach,
+    shooter: !coach || r.participates_as_shooter,
+    status: coach ? r.shooter_registration_status : r.registration_status,
+    days: [
+      ...new Set([...(r.coach_days || []), ...(r.shooter_days || [])]),
+    ].sort(),
+    times: times.get(r.person_id) || [],
+  }));
+  return { rows, anonymous: Number(anonymous || 0), pre };
+}
+function Participants({ db, id, person, coach, title }) {
+  const [search, setSearch] = useState("");
+  const q = useQuery({
+    queryKey: ["participants", person, id, coach],
+    queryFn: () => loadPeople(db, id, coach),
+    staleTime: 0,
+  });
+  if (!q.data || q.isError) return <Loading query={q} />;
+  const { rows, anonymous, pre } = q.data;
+  const active = rows.filter(
+    (r) => r.coach || !["waitlisted", "cancelled"].includes(r.status),
+  );
+  const total = active.length + anonymous;
+  const match = (name) =>
+    String(name).toLowerCase().includes(search.trim().toLowerCase());
+  const confirmed = new Set(
+    pre.filter((r) => r.status === "confirmed").map((r) => r.person_id),
+  );
+  const others = rows.filter((r) => !confirmed.has(r.id) && match(r.name));
+  const reserved = pre.filter((r) => match(r.full_name));
+  function card(r, name, status, deadline) {
+    return (
+      <article className="person" key={r?.id || name}>
+        <div>
+          <b>{name}</b>
+          {coach && r && (
+            <small>
+              {[r.coach && "Træner", r.shooter && "Skytte"]
+                .filter(Boolean)
+                .join(" og ")}
+            </small>
+          )}
+          {deadline && <small>Svar senest {formatDateTime(deadline)}</small>}
+          {r?.days.length > 0 && (
+            <small>{r.days.map(formatDate).join(" · ")}</small>
+          )}
+          {r?.times.map((t, i) => (
+            <small key={i}>
+              {t.discipline_name || "Skydetid"} · {formatDate(t.session_date)}{" "}
+              {t.starts_at?.slice(0, 5)}
+            </small>
+          ))}
+        </div>
+        {status && (
+          <span className={status === "pending" ? "pending" : ""}>
+            {labels[status] || "Ukendt status"}
+          </span>
+        )}
+      </article>
+    );
+  }
+  return (
+    <section className="panel grid gap-4">
+      <div>
+        <small>{title}</small>
+        <h1>
+          {total} {total === 1 ? "deltager" : "deltagere"}
+        </h1>
+        {anonymous > 0 && <small>Heraf {anonymous} anonymiserede</small>}
+      </div>
+      {coach && (
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            ["Kun skytte", (r) => r.shooter && !r.coach],
+            ["Kun træner", (r) => r.coach && !r.shooter],
+            ["Begge roller", (r) => r.coach && r.shooter],
+          ].map(([label, filter]) => (
+            <div className="metric" key={label}>
+              {label}
+              <strong>{active.filter(filter).length}</strong>
+            </div>
+          ))}
+        </div>
+      )}
+      {!!(pre.length + rows.length) && (
+        <input
+          type="search"
+          aria-label="Søg efter navn"
+          placeholder="Søg efter navn"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      )}
+      {!!reserved.length && (
+        <div>
+          <h2>Forhåndstilmeldte skytter</h2>
+          {reserved.map((r) =>
+            card(
+              rows.find((x) => x.id === r.person_id),
+              r.full_name,
+              r.status,
+              r.status === "pending" && r.reply_by,
+            ),
+          )}
+        </div>
+      )}
+      {!!others.length && (
+        <div>
+          {!!pre.length && <h2>Øvrige deltagere</h2>}
+          {others.map((r) => card(r, r.name, r.status))}
+        </div>
+      )}
+      {!others.length && !reserved.length && (
+        <p>
+          {search
+            ? "Ingen navne matcher søgningen."
+            : "Ingen synlige deltagere endnu."}
+        </p>
+      )}
+      <a
+        href={
+          "https://performio.dk/event-participants.html?id=" +
+          encodeURIComponent(id)
+        }
+      >
+        Åbn fuld deltagerliste ↗
+      </a>
+    </section>
+  );
+}
