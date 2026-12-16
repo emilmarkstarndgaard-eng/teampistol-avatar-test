@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brugeradministration – Performio</title><meta name="robots" content="noindex">  <script type="module" crossorigin src="/beta/assets/brugere-BGDY26-U.js"></script>
+  <link rel="modulepreload" crossorigin href="/beta/assets/rolldown-runtime-K-lb0aDH.js">
+  <link rel="modulepreload" crossorigin href="/beta/assets/dist-31R-PsWB.js">
+  <link rel="modulepreload" crossorigin href="/beta/assets/shared-9YloS57F.js">
+  <link rel="stylesheet" crossorigin href="/beta/assets/shared-CxMmOQfT.css">
+  <link rel="stylesheet" crossorigin href="/beta/assets/brugere-B_RZGPtr.css">
+</head>
+<body>
+<header class="site-header"><a class="site-brand" href="dashboard.html">performio</a></header>
+<main class="container">
+  <section class="intro"><h1>Brugeradministration</h1><p class="intro-description">Administrér medlemskab og roller i dine organisationer og grupper.</p></section>
+  <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+  <section id="loadingPanel" class="panel">Kontrollerer adgang…</section>
+
+  <details class="menu-panel" id="organizationsPanel" hidden open>
+    <summary>Organisationer<small>Opret organisationer og administrér organisationsadministratorer</small></summary>
+    <div class="menu-content">
+      <form id="createOrganizationForm" class="form-grid compact">
+        <label>Organisationsnavn<input id="newOrganizationName" required minlength="2" maxlength="160" placeholder="Organisationens navn"></label>
+        <label>Organisationstype<select id="newOrganizationType"><option value="federation">Forbund</option><option value="shooting_association">Skytteforening</option><option value="other">Andet</option></select></label>
+        <div class="form-actions"><button class="button primary" type="submit">Opret organisation</button></div>
+      </form>
+      <hr>
+      <div class="panel-heading"><div><h2>Eksisterende organisationer</h2><p>Vælg en organisation for at administrere dens organisationsadministratorer.</p></div><button id="refreshOrganizationsButton" class="button secondary" type="button">Opdater</button></div>
+      <label>Vælg organisation<select id="organizationSelect"><option value="">Indlæser…</option></select></label>
+      <p id="organizationMeta" class="muted"></p>
+      <div class="table-wrap"><table><thead><tr><th>Person</th><th>Personstatus</th><th>Medlemskab</th><th>Organisationsrolle</th><th>Handling</th></tr></thead><tbody id="organizationMembersRows"><tr><td colspan="5" class="empty">Vælg organisation.</td></tr></tbody></table></div>
+      <div class="subpanel"><h3>Tilføj organisationsadministrator</h3><p>Vælg en eksisterende aktiv person.</p>
+        <form id="addOrganizationAdminForm" class="form-grid compact"><label>Person<select id="organizationPersonId" required><option value="">Vælg person</option></select></label><div class="form-actions"><button class="button primary" type="submit">Tilføj organisationsadministrator</button></div></form>
+      </div>
+    </div>
+  </details>
+
+  <details class="menu-panel" id="groupsPanel" hidden open>
+    <summary>Grupper<small>Opret grupper under en organisation og administrér gruppeadministratorer</small></summary>
+    <div class="menu-content">
+      <label>Organisation<select id="groupOrganizationSelect"><option value="">Vælg organisation</option></select></label>
+      <form id="createGroupForm" class="form-grid compact"><label>Gruppens navn<input id="newGroupName" required minlength="2" maxlength="160" placeholder="Gruppens navn"></label><div class="form-actions"><button class="button primary" type="submit">Opret gruppe</button></div></form>
+      <div class="panel-heading"><h2>Grupper i organisationen</h2><button id="refreshGroupsButton" class="button secondary" type="button">Opdater grupper</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Gruppe</th><th>Status</th><th>Gruppeadministratorer</th><th>Handling</th></tr></thead><tbody id="groupRows"><tr><td colspan="4" class="empty">Vælg organisation.</td></tr></tbody></table></div>
+      <div class="subpanel"><h3>Tilføj gruppeadministrator</h3><p>Personen bliver medlem af gruppen og får rollen gruppeadministrator.</p>
+        <form id="addGroupAdminForm" class="form-grid compact"><label>Gruppe<select id="groupAdminGroupId" required><option value="">Vælg gruppe</option></select></label><label>Person<select id="groupAdminPersonId" required><option value="">Vælg person</option></select></label><div class="form-actions"><button class="button primary" type="submit">Tilføj gruppeadministrator</button></div></form>
+      </div>
+    </div>
+  </details>
+  <details class="menu-panel" id="groupRosterPanel" hidden open><summary>Medlemmer og roller<small>Administrér gruppeadministratorer, trænere, gæstetrænere og skytter</small></summary><div class="menu-content"><label>Gruppe<select id="rosterGroup"></select></label><a id="groupQualificationLink" class="button secondary" href="coach.html#qualificationPanel" hidden>Administrér gruppens udtagelseskrav</a><div class="table-wrap"><table><thead><tr><th>Person</th><th>Medlemsstatus</th><th>Roller</th><th><span class="sr-only">Handling</span></th></tr></thead><tbody id="rosterRows"></tbody></table></div></div></details>  <details class="menu-panel" id="clubCountriesPanel" hidden>
+    <summary>Klubber og lande</summary>
+    <div class="menu-content">
+      <form id="clubCountryForm">
+        <label>Organisation<select id="clubCountryOrganization"></select></label>
+        <p id="clubCountryEmpty" hidden>Organisationen har endnu ingen tilknyttet klubpost.</p>
+        <div class="form-grid" id="clubCountryFields">
+          <label>Klub<select id="clubCountryClub"></select></label>
+          <label>Klubbens navn<input id="clubCountryName" required minlength="2" maxlength="120"></label>
+          <label>Landekode<input id="clubCountryCode" required pattern="[A-Za-z]{2}" maxlength="2" placeholder="DK"></label>
+          <div class="form-actions"><button class="primary">Gem klub</button></div>
+        </div>
+      </form>
+      <form id="clubLinkForm" class="form-grid subpanel" hidden>
+        <label>Kluborganisation<select id="clubLinkOrganization" required></select></label>
+        <label>Søg efter en eksisterende klub<input id="clubLinkSearch" type="search" autocomplete="off"></label>
+        <label>Klubpost<select id="clubLinkClub" required></select></label>
+        <div class="form-actions"><button class="primary">Knyt klub til organisation</button></div>
+      </form>
+    </div>
+  </details>
+  <details class="menu-panel" id="clubReviewPanel" hidden>
+    <summary>Klubanmodninger</summary>
+    <div class="menu-content">
+      <p id="clubReviewEmpty" hidden>Ingen ventende klubanmodninger.</p>
+      <form id="clubReviewForm" hidden>
+        <div class="form-grid">
+          <label>Anmodning<select id="clubReviewRequest"></select></label>
+          <label>Søg efter en eksisterende klub<input id="clubReviewSearch" type="search" autocomplete="off"></label>
+          <label>Eksisterende klub<select id="clubReviewMatch"></select></label>
+          <label>Navn ved oprettelse<input id="clubReviewName" maxlength="120"></label>
+        </div>
+        <div class="form-actions national-target-actions">
+          <button type="button" class="primary" id="clubReviewLink">Godkend med eksisterende klub</button>
+          <button type="button" class="secondary" id="clubReviewCreate">Godkend og opret klub</button>
+          <button type="button" class="danger" id="clubReviewReject">Afvis</button>
+        </div>
+      </form>
+    </div>
+  </details>
+  <details class="menu-panel" id="nationalTargetsPanel" hidden>
+    <summary>Nationale udtagelseskrav</summary>
+    <div class="menu-content">
+      <form class="form-grid" id="nationalAuthorityForm" hidden>
+        <label>Nationalt forbund<select id="nationalAuthorityOrganization" required></select></label>
+        <label>Landekode<input id="nationalAuthorityCountry" required pattern="[A-Za-z]{2}" maxlength="2" placeholder="DK"></label>
+        <div class="form-actions"><button class="secondary">Registrér udgiver</button></div>
+      </form>
+      <form id="nationalTargetForm">
+        <div class="form-grid">
+          <label>Udgiver<select id="nationalTargetCountry"></select></label>
+          <label>Disciplin<select id="nationalTargetDiscipline"></select></label>
+          <label>Klasse<select id="nationalTargetClass">
+            <option value="dame">Dame</option><option value="herre">Herre</option>
+            <option value="dame_junior">Dame Junior</option><option value="herre_junior">Herre Junior</option>
+          </select></label>
+          <label>Sæson<select id="nationalTargetSeason"></select></label>
+          <label>Konkurrence<select id="nationalTargetCompetition"><option>EM</option><option>VM</option></select></label>
+        </div>
+        <div class="form-grid">
+          <label>Top 8<input id="nationalTop8" type="number" min="0" step="0.1" required></label>
+          <label>Top 15<input id="nationalTop15" type="number" min="0" step="0.1" required></label>
+          <label>Top 30<input id="nationalTop30" type="number" min="0" step="0.1" required></label>
+        </div>
+        <div class="form-actions national-target-actions">
+          <button type="submit" class="primary">Gem nationale krav</button>
+          <button type="button" class="secondary" id="copyNationalPreviousSeason">Kopiér forrige sæson</button>
+        </div>
+      </form>
+    </div>
+  </details>
+  <details class="menu-panel" id="retentionPanel" hidden>
+    <summary>Sletningssager<small>Gennemgå medlemskaber, der har været på pause i mindst 12 måneder</small></summary>
+    <div class="menu-content">
+      <p>Godkendelse afslutter medlemskabet og sletter gruppens atletaftale, versionshistorik og interne trænernoter. Profil, egne resultater og aktivitetshistorik bevares.</p>
+      <button class="secondary" type="button" id="reloadRetention">Opdater oversigten</button>
+      <p id="retentionStatus" role="status"></p>
+      <div id="retentionCases"></div>
+      <section class="subpanel" aria-labelledby="profileDeletionTitle">
+        <h3 id="profileDeletionTitle">Hele Performio-profiler</h3>
+        <p>Registrér anmodningen, når du har kontaktet personen og bekræftet ønsket.</p>
+        <form id="profileDeletionLookup">
+          <label>Performio-id<input id="profileDeletionId" maxlength="36" required></label>
+          <button type="submit" class="secondary">Find profil</button>
+        </form>
+        <form id="profileDeletionVerify" hidden>
+          <p id="profileDeletionName"></p>
+          <label><input id="profileDeletionConfirmed" type="checkbox" required> Jeg har bekræftet anmodningen direkte med personen.</label>
+          <button type="submit">Registrér verificeret anmodning</button>
+        </form>
+        <p id="profileDeletionStatus" role="status"></p>
+        <ul id="profileDeletionRequests"></ul>
+      </section>
+    </div>
+  </details>
+  <details class="menu-panel" id="groupPrivacyPanel" hidden>
+    <summary>Privatliv og kontakt<small>Angiv kontaktoplysninger til gruppens privatlivsside</small></summary>
+    <div class="menu-content">
+      <label>Gruppe<select id="privacyGroup"></select></label>
+      <p id="privacyStatus" role="status"></p>
+      <form id="groupPrivacyForm" class="form-grid compact" hidden>
+        <label>Dataansvarliges fulde navn<input name="controller" required maxlength="160"></label>
+        <label>Postadresse<textarea name="address" required maxlength="500" rows="3"></textarea></label>
+        <label>Gruppe-e-mail<input name="email" type="email" required maxlength="254"></label>
+        <div class="form-actions"><button class="button primary" type="submit">Gem kontaktoplysninger</button>
+          <a id="groupPrivacyLink" href="privacy.html" hidden>Åbn offentlig kontaktside</a></div>
+      </form>
+      <details class="subpanel" id="groupPrivacyDraftPanel" hidden>
+        <summary>Udkast til gruppens privatlivspolitik</summary>
+        <p>Udfyld felterne i kantede parenteser, og tilpas teksten til gruppens praksis, før I deler den.</p>
+        <label for="groupPrivacyDraft">Privatlivspolitik til kopiering</label>
+        <textarea id="groupPrivacyDraft" readonly rows="12"></textarea>
+        <button type="button" class="secondary" id="copyGroupPrivacyDraft">Kopiér udkast</button>
+        <p id="groupPrivacyDraftStatus" role="status"></p>
+      </details>
+    </div>
+  </details>
+  <details class="menu-panel" id="groupDisciplinePanel" hidden>
+    <summary>Gruppens discipliner</summary>
+    <div class="menu-content">
+      <form id="groupDisciplineForm">
+        <div class="form-grid">
+          <label>Gruppe<select id="disciplineGroup" required></select></label>
+          <label>Format<select id="disciplineSource"></select></label>
+          <label>Disciplinens navn<input id="groupDisciplineName" required minlength="2" maxlength="100"></label>
+        </div>
+        <div id="disciplineSegments"></div>
+        <div class="form-actions discipline-actions">
+          <button type="button" class="secondary" id="addDisciplineSegment">Tilføj afsnit</button>
+          <button type="submit" class="primary" id="publishDiscipline">Udgiv disciplin</button>
+        </div>
+        <details class="subpanel" id="disciplinePreview">
+          <summary>Se resultatformularen</summary>
+          <div id="disciplinePreviewFields"></div>
+        </details>
+      </form>
+    </div>
+  </details>
+<details class="menu-panel" id="athleteLinkPanel" hidden>
+    <summary>Tilknyt skytte med Performio-id</summary>
+    <div class="menu-content">
+      <form class="form-grid compact" id="athleteLinkForm">
+        <label>Tilknyt til<select id="athleteLinkTarget" required></select></label>
+        <label>Skyttens Performio-id<input id="athleteLinkPersonId" required spellcheck="false" autocomplete="off"></label>
+        <div class="form-actions"><button type="submit" class="primary">Find skytte</button></div>
+      </form>
+      <section class="subpanel" id="athleteLinkApprovals" hidden>
+        <h3>Anmodninger om tilknytning</h3>
+        <div id="athleteLinkApprovalRows"></div>
+      </section>
+    </div>
+  </details>
+  <details class="menu-panel" id="coachAthletesPanel" hidden open>
+    <summary>Skytteadministration</summary>
+    <div class="menu-content">
+      <label>Gruppe<select id="coachAthleteGroup"></select></label>
+      <section class="subpanel">
+        <h3>Ny skytte</h3>
+        <form class="form-grid compact" id="coachNewAthlete">
+          <label>Fulde navn<input name="fullName" required minlength="2" maxlength="160"></label>
+          <label>E-mail til invitation<input name="email" type="email" required maxlength="254"></label>
+          <div class="form-actions"><button type="button" class="secondary" id="coachCreateAthlete">Opret uden brugerkonto</button></div>
+          <div class="form-actions"><button type="submit" class="primary">Send invitation</button></div>
+        </form>
+      </section>
+      <section class="subpanel">
+        <h3>Eksisterende skytte</h3>
+        <form class="form-grid compact" id="coachAttachAthlete">
+          <label>Skytte<select name="personId" required></select></label>
+          <div class="form-actions"><button type="submit" class="primary" disabled>Tilføj til gruppen</button></div>
+        </form>
+        <p id="coachAthleteCandidatesStatus" class="muted" role="status"></p>
+      </section>
+    </div>
+  </details>
+  <footer>Team Pistol · Alle ændringer kontrolleres af databasefunktioner.</footer>
+</main>
+<dialog id="rosterEditor" aria-labelledby="rosterEditorName">
+  <form method="dialog" class="roster-editor-header">
+    <h2 id="rosterEditorName"></h2>
+    <button class="secondary" autofocus>Luk</button>
+  </form>
+  <div class="roster-editor-body">
+    <label>Medlemsstatus<select id="rosterEditorStatus"></select></label>
+    <h3>Roller</h3>
+    <div id="rosterEditorRoles"></div>
+  </div>
+</dialog>
+</body></html>

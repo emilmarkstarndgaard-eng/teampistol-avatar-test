@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hjælpere – Performio</title>
+<style>.helper-section{margin:14px 0}.helper-fold{background:#fff;border:1px solid #d5e3e9;border-radius:10px;margin:12px 0;overflow:hidden}.helper-fold>summary{cursor:pointer;justify-content:space-between;align-items:center;gap:12px;padding:15px 18px;font-weight:700;list-style:none;display:flex}.helper-fold>summary::-webkit-details-marker{display:none}.helper-fold>summary:after{content:"＋";color:#28777d;font-size:1.15rem}.helper-fold[open]>summary:after{content:"−"}.helper-fold-body{padding:0 18px 18px}.helper-permissions{border:1px solid #d5e3e9;border-radius:9px;margin:12px 0;overflow:hidden}.helper-permissions>summary{cursor:pointer;background:#f4f8fa;padding:12px 14px;font-weight:600;list-style:none}.helper-permissions>summary::-webkit-details-marker{display:none}.helper-permissions>summary:after{content:" ▾";float:right}.helper-permissions[open]>summary:after{content:" ▴"}.helper-grid{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;padding:12px 14px;display:grid}.helper-grid label{align-items:flex-start;gap:8px;margin:0;display:flex}.helper-card{border:1px solid #d5e3e9;border-radius:10px;margin:10px 0;overflow:hidden}.helper-card>summary{cursor:pointer;justify-content:space-between;align-items:center;gap:12px;padding:13px 15px;font-weight:700;list-style:none;display:flex}.helper-card>summary::-webkit-details-marker{display:none}.helper-card>summary:after{content:"＋";color:#28777d}.helper-card[open]>summary:after{content:"−"}.helper-card-body{padding:0 15px 15px}.helper-meta{color:#526879;font-size:.94rem}.helper-actions{flex-wrap:wrap;gap:8px;margin-top:10px;display:flex}.helper-actions button{margin:0}.helper-danger{background:#8c2f39}.helper-status{white-space:pre-wrap}.helper-pill{color:#526879;font-size:.85rem;font-weight:500}.helper-active{color:#176b45;background:#e8f5ed;border-radius:20px;padding:4px 9px}.helper-inactive{color:#8c2f39;background:#fae9eb;border-radius:20px;padding:4px 9px}.helper-inactive-notice{color:#8c2f39;background:#fff0f1;border-left:3px solid #8c2f39;border-radius:4px;padding:9px 11px;font-weight:700}</style><meta name="robots" content="noindex">  <script type="module" crossorigin src="/beta/assets/hjaelpere-DVHBRVJJ.js"></script>
+  <link rel="modulepreload" crossorigin href="/beta/assets/rolldown-runtime-K-lb0aDH.js">
+  <link rel="modulepreload" crossorigin href="/beta/assets/dist-31R-PsWB.js">
+  <link rel="modulepreload" crossorigin href="/beta/assets/shared-9YloS57F.js">
+  <link rel="stylesheet" crossorigin href="/beta/assets/shared-CxMmOQfT.css">
+  <link rel="stylesheet" crossorigin href="/beta/assets/style-CpMMcr9H.css">
+</head>
+<body>
+<header class="site-header"><a class="site-brand" href="dashboard.html">performio</a></header>
+<main>
+<a class="button" id="back" href="events.html">← Tilbage til aktiviteten</a>
+<h1>Eventhjælpere</h1>
+<p>Giv personer i aktivitetens gruppe afgrænset adgang til praktiske opgaver. Hjælperrettigheder giver ikke adgang til atletprofiler, resultater eller kontaktoplysninger.</p>
+
+<details class="helper-fold" open>
+  <summary>Tildel eller opdatér adgang</summary>
+  <div class="helper-fold-body">
+    <label>Person
+      <select id="person"><option value="">Indlæser personer…</option></select>
+    </label>
+
+    <details class="helper-permissions" id="permissionMenu">
+      <summary id="permissionSummary">Vælg rettigheder (0 valgt)</summary>
+      <div class="helper-grid">
+        <label><input type="checkbox" id="viewParticipants"> Se deltageroversigt</label>
+        <label><input type="checkbox" id="manageRooms"> Administrere værelser</label>
+        <label><input type="checkbox" id="manageAccommodation"> Administrere overnatningssteder</label>
+        <label><input type="checkbox" id="manageOvernight"> Administrere overnatning</label>
+        <label><input type="checkbox" id="manageActivities"> Administrere aktiviteter og sessioner</label>
+        <label><input type="checkbox" id="manageTransport"> Administrere transport og samkørsel</label>
+      </div>
+    </details>
+
+    <label>Adgangen udløber (valgfrit)
+      <input id="validUntil" type="text" inputmode="numeric" autocomplete="off" placeholder="DD-MM-ÅÅÅÅ TT:MM (24-timers format)" aria-describedby="validUntilHelp">
+    </label>
+    <small id="validUntilHelp">Skriv fx 24-12-2026 13:45. Lad feltet være tomt for ingen udløbsdato.</small>
+    <label>Bemærkning (valgfrit)<textarea id="note" maxlength="1000" rows="2"></textarea></label>
+    <div class="helper-actions">
+      <button id="save" type="button">Gem hjælperadgang</button>
+      <button id="clear" type="button">Nulstil felter</button>
+    </div>
+    <p id="formStatus" class="helper-status" role="status" aria-live="polite"></p>
+  </div>
+</details>
+
+<details class="helper-fold" id="existingSection" open>
+  <summary>Eksisterende tildelinger</summary>
+  <div class="helper-fold-body">
+    <p class="helper-meta">Åbn en person for at se rettigheder, udløb og handlinger. Tilbagekaldte og udløbne tildelinger vises også.</p>
+    <div id="grants">Indlæser…</div>
+  </div>
+</details>
+<p id="status" class="helper-status" role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>

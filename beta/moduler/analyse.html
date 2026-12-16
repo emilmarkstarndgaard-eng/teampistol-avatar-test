@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Fuld statistik – Performio</title><meta name="robots" content="noindex">  <script type="module" crossorigin src="/beta/assets/analyse-gQz_k3LG.js"></script>
+  <link rel="modulepreload" crossorigin href="/beta/assets/rolldown-runtime-K-lb0aDH.js">
+  <link rel="modulepreload" crossorigin href="/beta/assets/dist-31R-PsWB.js">
+  <link rel="modulepreload" crossorigin href="/beta/assets/shared-9YloS57F.js">
+  <link rel="stylesheet" crossorigin href="/beta/assets/shared-CxMmOQfT.css">
+  <link rel="stylesheet" crossorigin href="/beta/assets/analyse-OO2IqpQ_.css">
+  <link rel="stylesheet" crossorigin href="/beta/assets/style-CpMMcr9H.css">
+</head>
+<body>
+<header class="site-header"><a class="site-brand" href="dashboard.html">performio</a></header>
+<main>
+  <a class="button" id="reportHome" href="dashboard.html" hidden>← Tilbage til forsiden</a>
+  <h1 id="pageTitle">Statistik</h1>
+  <p id="statisticsIntro">Resultater, udvikling og kvalifikationsgrænser på tværs af dine discipliner.</p>
+  <section class="card" id="login" hidden>
+    <h2>Log ind</h2>
+    <form id="loginForm">
+      <label>E-mail<input id="email" type="email" required autocomplete="username"></label>
+      <label>Adgangskode<input id="password" type="password" required autocomplete="current-password"></label>
+      <button>Log ind</button>
+    </form>
+  </section>
+
+  <section id="statistics" hidden>
+    <section class="card controls">
+      <label id="athletePickerWrap" hidden>Vælg skytte<select id="athletePicker"></select></label>
+      <label>Vælg disciplin<select id="disciplinePicker"></select></label>
+      <div class="filters">
+        <details id="periodMenu" class="period-menu">
+          <summary>Vælg periode</summary>
+          <div class="period-panel">
+            <label>Fra dato<input id="fromDate" type="date"></label>
+            <label>Til dato<input id="toDate" type="date"></label>
+            <button id="resetDates" type="button">Hele perioden</button>
+          </div>
+        </details>
+        <button id="refresh" type="button">Opdater</button>
+        <button id="newResult" type="button" disabled>+ Indberet resultat</button>
+      </div>
+      <details class="advanced-filters" id="advancedFilters">
+        <summary>Flere filtre</summary>
+        <div class="filter-grid">
+          <label>Hjemme
+            <select id="homeFilter">
+              <option value="all">Alle</option>
+              <option value="home">Hjemme</option>
+              <option value="away">Ude</option>
+            </select>
+          </label>
+          <label>Type
+            <select id="kindFilter">
+              <option value="all">Alle</option>
+              <option value="training">Træning</option>
+              <option value="competition">Konkurrence</option>
+            </select>
+          </label>
+          <label>Varighed
+            <select id="durationFilter">
+              <option value="all">Alle varigheder</option>
+              <option value="under50">Under 50 min</option>
+              <option value="50to60">50–60 min</option>
+              <option value="over60">Over 60 min</option>
+              <option value="custom">Valgfrit minut-tal</option>
+            </select>
+          </label>
+          <div class="custom-duration" id="customDurationWrap" hidden>
+            <label>Varighed
+              <select id="durationOperator">
+                <option value="under">Under</option>
+                <option value="over">Over</option>
+              </select>
+            </label>
+            <label>Minutter
+              <input id="durationMinutesFilter" type="number" min="0" max="600" step="1" placeholder="Fx 55">
+            </label>
+          </div>
+          <label>Tidspunkt
+            <select id="timeFilter">
+              <option value="all">Hele døgnet</option>
+              <option value="morning">Morgen · 05:00–11:59</option>
+              <option value="afternoon">Eftermiddag · 12:00–16:59</option>
+              <option value="evening">Aften · 17:00–04:59</option>
+            </select>
+          </label>
+          <button id="clearFilters" type="button" class="secondary">Nulstil alle filtre</button>
+        </div>
+      </details>
+      <p id="classInfo" class="hint"></p>
+    </section>
+
+    <section class="metrics">
+      <article class="card metric"><span>Seneste resultat</span><strong id="latest">–</strong></article>
+      <article class="card metric"><span>Gennemsnit</span><strong id="average">–</strong></article>
+      <article class="card metric"><span>Seneste 10</span><strong id="recent">–</strong></article>
+      <article class="card metric"><span>Personlig rekord</span><strong id="best">–</strong></article>
+    </section>
+
+    <section class="card">
+      <div class="sectionhead">
+        <div><h2>Resultatudvikling</h2><p class="hint" id="chartCount"></p></div>
+        <div class="toggles">
+          <label><input id="showEM" type="checkbox"> EM</label>
+          <label><input id="showVM" type="checkbox"> VM</label>
+          <label><input id="showTrend" type="checkbox"> Trend</label>
+        </div>
+      </div>
+      <details class="qualification-options">
+        <summary>Udtagelseskrav</summary>
+        <label>Sæson for udtagelseskrav<select id="chartQualificationSeason"></select></label>
+        <div id="groupQualificationChoices"></div>
+        <p id="qualificationChartStatus" class="hint" role="status"></p>
+        <a id="qualificationProfileLink" href="index.html#sport" hidden>Vælg primær klub under Min profil</a>
+      </details>
+      <div id="legend" class="legend"></div>
+      <canvas id="chart" height="300" role="img" aria-label="Graf over resultater og kvalifikationsgrænser"></canvas>
+    </section>
+
+    <section class="twocol">
+      <section class="card"><h2>Gennemsnit pr. serie</h2><p class="hint">Beregnet for den valgte periode.</p><div id="seriesStats"></div></section>
+      <section class="card"><h2>Valgt periode</h2><div id="periodStats"></div><h3>Seneste skydninger</h3><div id="recentStats"></div></section>
+    </section>
+
+    <section class="card">
+      <h2>Resultathistorik</h2>
+      <div class="history-scroll">
+        <table>
+          <thead><tr><th>Dato</th><th>Tid</th><th>Serier</th><th>Total</th><th>Hjemme</th><th>Type</th><th>Varighed</th><th>Note</th><th>Handling</th></tr></thead>
+          <tbody id="history"></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+
+  <section id="editor" class="card editor" hidden>
+    <button id="back" class="secondary" type="button">← Tilbage</button>
+    <h2 id="editTitle">Indberet resultat</h2>
+    <p id="editorIntro" class="hint"></p>
+    <form id="resultForm">
+      <div class="twocol">
+        <label>Dato<input type="date" id="shot_date" required></label>
+        <label>Tidspunkt<input type="text" id="shot_time" inputmode="numeric" placeholder="HH:MM" maxlength="5" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" autocomplete="off"></label>
+      </div>
+      <label>Resultattype
+        <select id="kind"><option value="training">Træning</option><option value="competition">Konkurrence</option></select>
+      </label>
+      <div id="seriesInputs" class="segment-groups"></div>
+      <div class="result-entry-total">
+        <span id="resultEntryTotalLabel">Indtastet total</span>
+        <output id="resultEntryTotal" aria-labelledby="resultEntryTotalLabel" aria-live="polite" aria-atomic="true">–</output>
+      </div>
+      <div class="twocol">
+        <label>Varighed (minutter)<input type="number" id="duration_minutes" min="1" max="600"></label>
+        <label class="inline-check"><input type="checkbox" id="home"> Hjemmebane</label>
+      </div>
+      <label>Note<textarea id="note" maxlength="5000" rows="3"></textarea></label>
+      <div id="correctionReasonWrap" hidden>
+        <label>Begrundelse for rettelse (obligatorisk)<textarea id="correctionReason" minlength="5" maxlength="1000" rows="3"></textarea></label>
+        <p class="hint">Afsluttede resultater ændres ikke direkte. Der oprettes en ny version, og den gamle bevares i revisionshistorikken.</p>
+      </div>
+      <p id="formError" class="error" role="alert"></p>
+      <div class="actions"><button type="submit" id="saveResult">Gem resultat</button><button id="cancel" type="button" class="secondary">Annuller</button></div>
+    </form>
+  </section>
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>

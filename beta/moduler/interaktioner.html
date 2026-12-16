@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Trænerinteraktioner – Performio</title><meta name="robots" content="noindex">  <script type="module" crossorigin src="/beta/assets/interaktioner-DAVJFOWl.js"></script>
+  <link rel="modulepreload" crossorigin href="/beta/assets/rolldown-runtime-K-lb0aDH.js">
+  <link rel="modulepreload" crossorigin href="/beta/assets/dist-31R-PsWB.js">
+  <link rel="modulepreload" crossorigin href="/beta/assets/shared-9YloS57F.js">
+  <link rel="modulepreload" crossorigin href="/beta/assets/activity-dates-Do23Xi7r.js">
+  <link rel="stylesheet" crossorigin href="/beta/assets/shared-CxMmOQfT.css">
+  <link rel="stylesheet" crossorigin href="/beta/assets/style-CpMMcr9H.css">
+  <link rel="stylesheet" crossorigin href="/beta/assets/note-guidance-eBy3Lf2x.css">
+</head>
+<body>
+  <header class="site-header"><a class="site-brand" href="dashboard.html">performio</a></header>
+  <main>
+    <a class="button" href="coach.html">← Tilbage til atletoversigten</a>
+    <h1>Trænerinteraktioner</h1>
+    <p id="interactionAthlete" hidden></p>
+    <button id="newInteraction" type="button" hidden>Ny interaktion</button>
+    <form class="card" id="interactionForm" hidden>
+      <h2 id="interactionFormTitle">Ny interaktion</h2>
+      <label>Type
+        <select id="interactionKind" required>
+          <option value="instruction">Instruktion</option>
+          <option value="coaching">Coaching</option>
+          <option value="conversation">Samtale</option>
+        </select>
+      </label>
+      <label>Dato<input id="interactionDate" type="date" required></label>
+      <div class="note-guidance">
+        <details><summary aria-label="Vejledning om personoplysninger i noter" aria-controls="noteGuidanceText"><span aria-hidden="true">i</span></summary></details>
+        <p id="noteGuidanceText" class="note-guidance-text">Du har ansvar for, at dine noter er relevante for træningen. Skriv gerne den praktiske aftale med skytten. Undlad diagnoser, skader og andre helbredsoplysninger, medmindre klubben har godkendt registreringen og har en procedure for, hvordan oplysningerne må bruges, hvem der må se dem, og hvornår de slettes.</p>
+      </div>
+      <label>Beskrivelse<textarea id="interactionDescription" required maxlength="5000" rows="5"></textarea></label>
+      <button type="submit">Gem</button>
+      <button id="cancelInteraction" type="button" class="secondary">Annuller</button>
+    </form>
+    <p id="status" role="status"></p>
+    <div id="interactionList"></div>
+  </main>
+  
+</body>
+</html>
