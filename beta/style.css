@@ -1,0 +1,166 @@
+@import "tailwindcss";
+body {
+  background: #f3f7fa;
+  color: #132f47;
+  font: 16px/1.5 system-ui;
+}
+.wrap {
+  width: min(1040px, 93%);
+  margin: auto;
+}
+header {
+  background: #102e48;
+  color: white;
+  padding: 12px 0;
+}
+.brand {
+  font-size: 26px;
+  font-weight: 850;
+  letter-spacing: -1px;
+}
+nav a,
+button,
+.cta,
+.more,
+.shortcut {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+nav a,
+button,
+.cta {
+  justify-content: center;
+  padding: 0 15px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+nav a {
+  flex: auto;
+}
+.active {
+  background: #ffffff20;
+  color: #97f2df;
+}
+button,
+.cta {
+  background: #08736f;
+  color: white;
+}
+button:hover,
+.cta:hover {
+  background: #055957;
+}
+main {
+  padding: clamp(22px, 5vw, 56px) 0;
+}
+form {
+  margin: auto;
+  max-width: 92vw;
+}
+input {
+  display: block;
+  width: 100%;
+  border: 1px solid #aac2d0;
+  border-radius: 8px;
+  padding: 11px;
+  margin-top: 6px;
+}
+.hero,
+.event {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.hero {
+  margin-bottom: 30px;
+  flex-wrap: wrap;
+}
+h1,
+h2,
+b {
+  font-weight: 730;
+}
+h1 {
+  font-size: clamp(28px, 4vw, 40px);
+  letter-spacing: -0.04em;
+}
+h2 {
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+.panel {
+  background: white;
+  border: 1px solid #dfe8ef;
+  border-radius: 20px;
+  padding: clamp(18px, 3vw, 30px);
+  box-shadow: 0 6px 20px #16334806;
+  align-self: start;
+}
+main > a + .panel,
+main > a + div {
+  margin-top: 20px;
+}
+.event,
+.shortcut {
+  padding: 15px 0;
+  border-bottom: 1px solid #edf1f3;
+  overflow-wrap: anywhere;
+}
+.event svg,
+.shortcut svg {
+  flex-shrink: 0;
+  color: teal;
+}
+small,
+p,
+footer {
+  display: block;
+  color: #50697c;
+  margin-top: 4px;
+}
+small,
+footer {
+  font-size: 14px;
+}
+footer {
+  margin-top: 28px;
+}
+.more,
+form a,
+main > a,
+.event:hover,
+.shortcut:hover {
+  color: #05716e;
+}
+.more {
+  margin-top: 12px;
+}
+@media (max-width: 639px) {
+  nav {
+    margin-top: 10px;
+  }
+  nav a {
+    font-size: 14px;
+    padding: 0 4px;
+    gap: 4px;
+  }
+  .cta {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main {
+    animation: appear 0.16s ease-out;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0.75;
+      transform: translateY(3px);
+    }
+  }
+}
