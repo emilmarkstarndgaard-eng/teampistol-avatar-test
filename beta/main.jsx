@@ -1,3 +1,4 @@
+import Results from "./Results";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -39,6 +40,8 @@ const live = "https://performio.dk/";
 const pages = [
   ["/", "Forside", Home],
   ["/aktiviteter", "Aktiviteter", ListChecks],
+  ["/statistik", "Statistik", ChartNoAxesColumn],
+  ["/indberet", "Indberet resultat", Plus],
   ["/kalender", "Kalender", CalendarDays],
 ];
 async function read(request) {
@@ -184,12 +187,14 @@ function Shell({ id, path }) {
             performio
           </Link>
           <nav className="flex w-full sm:w-auto order-last sm:order-none">
-            {pages.map(([url, label, Icon]) => (
-              <NavLink key={url} to={url}>
-                <Icon size={17} />
-                {label}
-              </NavLink>
-            ))}
+            {pages
+              .filter(([url]) => url !== "/indberet")
+              .map(([url, label, Icon]) => (
+                <NavLink key={url} to={url}>
+                  <Icon size={17} />
+                  {label}
+                </NavLink>
+              ))}
           </nav>
           <button
             onClick={async () => {
@@ -213,15 +218,23 @@ function Shell({ id, path }) {
                 <button onClick={() => me.refetch()}>Hent profil igen</button>
               )}
             </div>
-            <a className="cta" href={live + "statistics.html?report=1"}>
+            <Link className="cta" to="/indberet">
               <Plus />
               Indberet resultat
-            </a>
+            </Link>
           </section>
         ) : (
           <Link to="/">← Tilbage til forsiden</Link>
         )}
-        {path === "/kalender" ? (
+        {["/statistik", "/indberet"].includes(path) ? (
+          me.data ? (
+            <Results db={db} person={me.data} report={path === "/indberet"} />
+          ) : me.isError ? (
+            <button onClick={() => me.refetch()}>Hent profil igen</button>
+          ) : (
+            <p>Henter profil…</p>
+          )
+        ) : path === "/kalender" ? (
           <section className="panel">
             <h1>Stævnekalender</h1>
             <iframe
@@ -248,11 +261,10 @@ function Shell({ id, path }) {
                   <CalendarDays />
                   Stævnekalender
                 </Link>
-                <a className="shortcut" href={live + "statistics.html"}>
+                <Link className="shortcut" to="/statistik">
                   <ChartNoAxesColumn />
                   Statistik
-                  <ArrowUpRight size={16} />
-                </a>
+                </Link>
                 <a className="shortcut" href={live + "dashboard.html"}>
                   <Home />
                   Alle funktioner

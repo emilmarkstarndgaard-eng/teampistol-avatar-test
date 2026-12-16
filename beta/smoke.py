@@ -5,12 +5,17 @@ with sync_playwright() as pw:
   p=b.new_page(viewport=dict(width=width,height=850))
   p.set_default_timeout(3000)
   p.on('pageerror',lambda e: print(e))
-  hits=[]
+  hits=[];saved=[];count=3 if width==375 else 6
   def mock(r):
    url=r.request.url
    response=[]
    if '/token' in url: response=dict(access_token='test',refresh_token='test',expires_in=3600,user=dict(id='demo'))
    if 'people?' in url: response=dict(id='demo',full_name='Anna Jensen')
+   if 'my_coach_roster' in url and width==1280: response=[dict(athlete_id='other',full_name='Bo')]
+   if 'statistics_discipline_catalog' in url: response=[dict(name='Demo',code='demo',can_record=True)]
+   if 'discipline_segments?' in url: response=[dict(id=1,series_count=count,shots_per_series=10)]
+   if 'record_discipline_result' in url: saved.append(r.request.post_data_json)
+   if 'results?' in url: response=[dict(id=1,shot_date='2027-01-02',result_series=[dict(score=93)]*count)]
    if 'my_upcoming' in url:
     hits.append(url)
     if width==375: response=[dict(event_id='1',title='Regional samling',starts_at='2027-01-02T09:00:00Z')]
@@ -23,6 +28,18 @@ with sync_playwright() as pw:
   p.get_by_text('Hej Anna').wait_for()
   p.get_by_text('Regional samling' if width==375 else 'Du har ingen kommende aktiviteter.').wait_for()
   p.evaluate('window.marker=1')
+  p.click('.cta')
+  if width==1280: p.get_by_label('Skytte').select_option('other')
+  for i in range(count): p.get_by_label('Serie '+str(i+1)).fill('93')
+  p.get_by_text('Total · '+str(93*count)).wait_for()
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  p.click('fieldset button')
+  p.get_by_text('Resultatet er gemt.').wait_for()
+  assert saved[0]['p_result']['athlete_person_id']==('demo' if width==375 else 'other')
+  assert len(saved[0]['p_series'])==count
+  p.click('nav a[href="/statistik"]')
+  p.wait_for_selector('.metric')
+  assert p.locator('.metric strong').first.inner_text()==str(93*count)
   for path in ['/aktiviteter','/kalender','/']:
    p.click(f'nav a[href="{path}"]')
    assert p.evaluate('window.marker===1 && document.documentElement.scrollWidth<=innerWidth')
