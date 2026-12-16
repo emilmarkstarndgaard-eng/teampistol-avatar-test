@@ -1,3 +1,7 @@
+import { Avatar } from "./Personal";
+import { FormPage, More, Inbox, Catalog } from "./Tools";
+import { modules, moduleLink, eventTools } from "./modules.mjs";
+import { Bell, Notebook, LayoutGrid } from "lucide-react";
 import Activity from "./Activity";
 import Profile from "./Profile";
 import Results from "./Results";
@@ -45,6 +49,8 @@ const pages = [
   ["/aktiviteter", "Aktiviteter", ListChecks],
   ["/statistik", "Statistik", ChartNoAxesColumn],
   ["/min-profil", "Min profil", User],
+  ["/mere", "Flere funktioner", LayoutGrid],
+  ["/notifikationer", "Notifikationer", Bell],
   ["/indberet", "Indberet resultat", Plus],
   ["/kalender", "Kalender", CalendarDays],
 ];
@@ -65,7 +71,12 @@ async function profile(id) {
         .eq("person_id", p.id)
         .eq("status", "active"),
     ),
-    read(db.from("person_clubs").select("club_id").eq("person_id", p.id)),
+    read(
+      db
+        .from("person_clubs")
+        .select("club_id,is_primary")
+        .eq("person_id", p.id),
+    ),
   ]);
   const [g, c] = await Promise.all([
     groups.length
@@ -83,7 +94,7 @@ async function profile(id) {
       ? read(
           db
             .from("clubs")
-            .select("name")
+            .select("id,name")
             .eq("active", true)
             .in(
               "id",
@@ -92,9 +103,16 @@ async function profile(id) {
         )
       : [],
   ]);
-  return { ...p, names: [...g, ...c].map((x) => x.name).join(" · ") };
+  return {
+    ...p,
+    clubs: c,
+    primary: clubs.find((x) => x.is_primary)?.club_id || "",
+    names: [...g, ...c].map((x) => x.name).join(" · "),
+  };
 }
 function Login() {
+  const [forgot, setForgot] = useState(false);
+  const [sent, setSent] = useState(false);
   const [error, setError] = useState(false),
     [busy, setBusy] = useState(false);
   async function submit(e) {
@@ -102,6 +120,16 @@ function Login() {
     setBusy(true);
     setError(false);
     try {
+      if (forgot) {
+        await read(
+          sb.auth.resetPasswordForEmail(
+            e.currentTarget.elements.email.value.trim(),
+            { redirectTo: live + "reset.html" },
+          ),
+        );
+        setSent(true);
+        return;
+      }
       await read(
         sb.auth.signInWithPassword(Object.fromEntries(new FormData(e.target))),
       );
@@ -115,27 +143,55 @@ function Login() {
     <main className="grid min-h-screen place-items-center">
       <form onSubmit={submit} className="panel grid gap-5 w-full max-w-sm">
         <strong className="brand">performio</strong>
-        <h1>Log ind</h1>
+        <h1>{forgot ? "Nulstil adgangskode" : "Log ind"}</h1>
         <label>
           E-mail
           <input type="email" name="email" autoComplete="username" required />
         </label>
-        <label>
-          Adgangskode
-          <input
-            type="password"
-            name="password"
-            autoComplete="current-password"
-            required
-          />
-        </label>
+        {!forgot && (
+          <label>
+            Adgangskode
+            <input
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              required
+            />
+          </label>
+        )}
         {error && (
           <p role="alert">
-            Login mislykkedes. Tjek oplysningerne og forbindelsen.
+            {forgot
+              ? "Kunne ikke anmode om nulstilling. Prøv igen senere."
+              : "Login mislykkedes. Tjek oplysningerne og forbindelsen."}
           </p>
         )}
-        <button disabled={busy}>{busy ? "Logger ind…" : "Log ind"}</button>
-        <a href={live + "dashboard.html"}>Glemt adgangskode? Åbn Performio</a>
+        {sent ? (
+          <p role="status">
+            Hvis kontoen findes, får du en mail med et link til at nulstille
+            adgangskoden.
+          </p>
+        ) : (
+          <button disabled={busy}>
+            {busy
+              ? "Vent venligst…"
+              : forgot
+                ? "Send nulstillingslink"
+                : "Log ind"}
+          </button>
+        )}
+        <button
+          className="outline-action"
+          disabled={busy}
+          type="button"
+          onClick={() => {
+            setForgot(!forgot);
+            setError(false);
+            setSent(false);
+          }}
+        >
+          {forgot ? "Tilbage til login" : "Glemt adgangskode?"}
+        </button>
         <a href={live + "privacy.html"}>Privatlivspolitik</a>
       </form>
     </main>
@@ -181,12 +237,46 @@ function Shell({ id, path }) {
     queryKey: ["upcoming", id],
     queryFn: () => read(db.rpc("my_upcoming_activities")),
   });
-  const params = new URLSearchParams(useLocation().search);
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  const view = params.get("vis");
+  const tool =
+    !["transport", "bestilling"].includes(view) &&
+    Object.hasOwn(modules, view) &&
+    moduleLink(view).split("?")[0] === path &&
+    (!eventTools.includes(view) || params.get("id"))
+      ? view
+      : null;
+  const back =
+    tool === "interaktioner"
+      ? moduleLink("atleter")
+      : tool === "deltagerliste"
+        ? "/aktiviteter?id=" +
+          encodeURIComponent(params.get("id")) +
+          "&vis=deltagere"
+        : eventTools.includes(tool)
+          ? "/aktiviteter?id=" + encodeURIComponent(params.get("id"))
+          : path;
+  useEffect(() => {
+    document.title =
+      (tool
+        ? modules[tool][1]
+        : view === "bestilling"
+          ? "Bestillingsoversigt"
+          : view === "transport"
+            ? "Transport"
+            : view === "dokumenter"
+              ? "Dokumenter"
+              : view === "deltagere"
+                ? "Deltagere"
+                : params.get("id")
+                  ? "Aktivitet"
+                  : pages.find((p) => p[0] === path)?.[1]) + " – Performio";
+    window.scrollTo(0, 0);
+  }, [search, path]);
   const activity = path === "/aktiviteter" && params.get("id");
   const list = params.get("vis") === "deltagere";
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [activity, list]);
+
   const home = path === "/";
   const [failed, setFailed] = useState(false);
   const setup = useQuery({
@@ -212,7 +302,10 @@ function Shell({ id, path }) {
           </Link>
           <nav className="flex w-full sm:w-auto order-last sm:order-none">
             {pages
-              .filter(([url]) => url !== "/indberet")
+              .filter(
+                ([url]) =>
+                  !["/mere", "/notifikationer", "/indberet"].includes(url),
+              )
               .map(([url, label, Icon]) => (
                 <NavLink key={url} to={url}>
                   <Icon size={17} />
@@ -220,6 +313,13 @@ function Shell({ id, path }) {
                 </NavLink>
               ))}
           </nav>
+          <NavLink
+            className="bell"
+            aria-label="Notifikationer"
+            to="/notifikationer"
+          >
+            <Bell size={21} />
+          </NavLink>
           <button
             onClick={async () => {
               const { error } = await sb.auth.signOut({ scope: "local" });
@@ -236,32 +336,51 @@ function Shell({ id, path }) {
         {failed && <p role="alert">Kunne ikke logge ud. Prøv igen.</p>}
         {home ? (
           <section className="hero">
-            <div>
-              <h1>Hej{me.data ? " " + me.data.full_name.split(" ")[0] : ""}</h1>
-              <p>{me.data?.names}</p>
-              {me.isError && (
-                <button onClick={() => me.refetch()}>Hent profil igen</button>
-              )}
+            <div className="flex items-center gap-4">
+              <Link to="/min-profil" aria-label="Åbn min profil">
+                <Avatar sb={sb} user={id} name={me.data?.full_name} />
+              </Link>
+              <div>
+                <h1>
+                  Hej{me.data ? " " + me.data.full_name.split(" ")[0] : ""}
+                </h1>
+                <p>{me.data?.names}</p>
+                {me.isError && (
+                  <button onClick={() => me.refetch()}>Hent profil igen</button>
+                )}
+              </div>
             </div>
             <Link className="cta" to="/indberet">
               <Plus />
               Indberet resultat
             </Link>
           </section>
+        ) : tool ? (
+          <Link to={back}>
+            ← {eventTools.includes(tool) ? "Tilbage til aktivitet" : "Tilbage"}
+          </Link>
         ) : activity ? (
           <Link
             to={
-              list
+              list || ["bestilling", "transport", "dokumenter"].includes(view)
                 ? "/aktiviteter?id=" + encodeURIComponent(activity)
                 : "/aktiviteter"
             }
           >
-            {list ? "← Tilbage til aktivitet" : "← Alle kommende aktiviteter"}
+            {list || ["bestilling", "transport", "dokumenter"].includes(view)
+              ? "← Tilbage til aktivitet"
+              : "← Alle kommende aktiviteter"}
           </Link>
         ) : (
           <Link to="/">← Tilbage til forsiden</Link>
         )}
-        {activity ? (
+        {tool ? (
+          <FormPage key={path + search} tool={tool} />
+        ) : path === "/mere" ? (
+          <More db={db} id={me.data?.id} />
+        ) : path === "/notifikationer" ? (
+          <Inbox db={db} id={id} />
+        ) : activity ? (
           me.data ? (
             <Activity
               key={activity}
@@ -269,6 +388,10 @@ function Shell({ id, path }) {
               id={activity}
               person={me.data.id}
               list={list}
+              sb={sb}
+              booking={view === "bestilling"}
+              transport={view === "transport"}
+              documents={view === "dokumenter"}
               meeting={
                 events.data?.find((x) => x.event_id === activity)
                   ?.meeting_details
@@ -282,7 +405,7 @@ function Shell({ id, path }) {
         ) : ["/statistik", "/indberet", "/min-profil"].includes(path) ? (
           me.data ? (
             path === "/min-profil" ? (
-              <Profile db={db} person={me.data} />
+              <Profile db={db} sb={sb} user={id} person={me.data} />
             ) : (
               <Results db={db} person={me.data} report={path === "/indberet"} />
             )
@@ -291,6 +414,8 @@ function Shell({ id, path }) {
           ) : (
             <p>Henter profil…</p>
           )
+        ) : path === "/aktiviteter" ? (
+          <Catalog db={db} id={me.data?.id} />
         ) : path === "/kalender" ? (
           <section className="panel">
             <h1>Stævnekalender</h1>
@@ -307,7 +432,7 @@ function Shell({ id, path }) {
               <Events query={events} compact={home} />
               {home && (
                 <Link className="more" to="/aktiviteter">
-                  Se alle kommende aktiviteter <ChevronRight size={16} />
+                  Se alle aktiviteter <ChevronRight size={16} />
                 </Link>
               )}
             </section>
@@ -322,11 +447,18 @@ function Shell({ id, path }) {
                   <ChartNoAxesColumn />
                   Statistik
                 </Link>
-                <a className="shortcut" href={live + "dashboard.html"}>
-                  <Home />
-                  Alle funktioner
-                  <ArrowUpRight size={16} />
-                </a>
+                <Link className="shortcut" to={moduleLink("aftaler")}>
+                  <Notebook />
+                  Atletaftaler
+                </Link>
+                <Link className="shortcut" to="/notifikationer">
+                  <Bell />
+                  Notifikationer
+                </Link>
+                <Link className="shortcut" to="/mere">
+                  <LayoutGrid />
+                  Flere funktioner
+                </Link>
               </aside>
             )}
           </div>
@@ -348,10 +480,8 @@ function App() {
     return () => data.subscription.unsubscribe();
   }, []);
   useEffect(() => {
-    document.title =
-      (id === null ? "Log ind" : page?.[1] || "Forside") + " – Performio";
-    window.scrollTo(0, 0);
-  }, [id, pathname]);
+    if (id === null) document.title = "Log ind – Performio";
+  }, [id]);
   if (id === undefined) return <main role="status">Henter Performio…</main>;
   if (!id) return <Login />;
   return page ? (

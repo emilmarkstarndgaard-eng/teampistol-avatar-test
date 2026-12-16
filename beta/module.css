@@ -1,0 +1,96 @@
+html:root,
+html body {
+  background: transparent;
+  color: #132f47;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+}
+body {
+  display: flow-root;
+  overflow-wrap: anywhere;
+}
+body > .site-header,
+body main a#back,
+body main a[href="coach.html"].button,
+body main a[href="dashboard.html"].button,
+body main a[href="events.html"].button {
+  display: none !important;
+}
+body main,
+body main.container {
+  margin: 0 auto;
+  padding: 0;
+  width: 100%;
+  max-width: none;
+  display: flow-root;
+}
+body main .card,
+body main .info-card {
+  box-shadow: 0 6px 20px #16334806;
+  border-radius: 20px;
+  border: 1px solid #dfe8ef;
+  padding: clamp(15px, 3vw, 27px);
+  margin: 14px 0;
+  background: white;
+  min-width: 0;
+  overflow-x: auto;
+}
+body h1 {
+  font-size: clamp(27px, 4vw, 36px);
+  letter-spacing: -0.04em;
+  margin: 8px 0 18px;
+}
+body h2 {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+body main button:not(.secondary):not(.danger):not(.remove),
+body main a.button {
+  background-color: #08736f;
+  color: white;
+  border-radius: 10px;
+  min-height: 42px;
+}
+body main input:not([type="checkbox"], [type="radio"]),
+body main select,
+body main textarea {
+  border-radius: 9px;
+  min-height: 44px;
+  background: white;
+  color: #132f47;
+  max-width: 100%;
+  font-size: 16px;
+}
+body main fieldset,
+body main label,
+body main form {
+  min-width: 0;
+}
+body main summary {
+  cursor: pointer;
+  padding: 9px 0;
+  font-weight: 650;
+}
+body main #status:not(:empty) {
+  border-radius: 12px;
+  padding: 12px;
+  background: #e6f4f3;
+  color: #074b48;
+}
+body main .item {
+  border-radius: 14px;
+}
+@media (max-width: 600px) {
+  body main .grid {
+    grid-template-columns: 1fr;
+  }
+  body main table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}

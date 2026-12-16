@@ -1,3 +1,7 @@
+import Booking from "./Booking";
+import Transport from "./Transport";
+import Documents from "./Documents";
+import { moduleLink } from "./modules.mjs";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -72,7 +76,17 @@ async function loadEvent(db, id, person) {
     );
   return { event, coach };
 }
-export default function Activity({ db, id, person, list, meeting }) {
+export default function Activity({
+  db,
+  id,
+  person,
+  list,
+  meeting,
+  sb,
+  documents,
+  transport,
+  booking,
+}) {
   const query = useQuery({
     queryKey: ["activity", person, id],
     queryFn: () => loadEvent(db, id, person),
@@ -81,16 +95,26 @@ export default function Activity({ db, id, person, list, meeting }) {
   const { event: e, coach } = query.data;
   const suffix = "?id=" + encodeURIComponent(id);
   const links = [
-    ["Tilmelding", "registration"],
-    ["Transport", "event-transport"],
-    ["Praktisk information", "event-practical"],
-    ["Dokumenter", "event-documents"],
+    ["Tilmelding", "tilmelding"],
+    ["Transport", "transport"],
+    ["Praktisk information", "praktisk"],
+    ["Dokumenter", "dokumenter"],
   ];
   if (coach)
     links.push(
-      ["Administrér aktivitet", "event-manage"],
-      ["Bestillingsoversigt", "event-overnight"],
+      ["Administrér aktivitet", "administrer"],
+      ["Deltagere på aktivitetspas", "hold"],
+      ["Aktivitetshjælpere", "hjaelpere"],
+      ["Bestillingsoversigt", "bestilling"],
     );
+  if (booking)
+    return coach ? (
+      <Booking db={db} event={e} person={person} />
+    ) : (
+      <p>Du har ikke adgang til bestillingsoversigten.</p>
+    );
+  if (transport) return <Transport db={db} event={e} person={person} />;
+  if (documents) return <Documents {...{ db, sb, id, person, coach }} />;
   if (list)
     return <Participants {...{ db, id, person, coach }} title={e.title} />;
   return (
@@ -139,14 +163,18 @@ export default function Activity({ db, id, person, list, meeting }) {
           <ChevronRight />
         </Link>
         {links.map(([name, url]) => (
-          <a
+          <Link
             key={url}
             className="event"
-            href={"https://performio.dk/" + url + ".html" + suffix}
+            to={
+              url === "dokumenter"
+                ? "/aktiviteter" + suffix + "&vis=dokumenter"
+                : moduleLink(url, { id })
+            }
           >
             {name}
-            <ArrowUpRight size={17} />
-          </a>
+            <ChevronRight size={17} />
+          </Link>
         ))}
       </aside>
     </div>
@@ -283,14 +311,9 @@ function Participants({ db, id, person, coach, title }) {
             : "Ingen synlige deltagere endnu."}
         </p>
       )}
-      <a
-        href={
-          "https://performio.dk/event-participants.html?id=" +
-          encodeURIComponent(id)
-        }
-      >
-        Åbn fuld deltagerliste ↗
-      </a>
+      <Link className="more" to={moduleLink("deltagerliste", { id })}>
+        Fuld deltagerliste og eksport <ChevronRight />
+      </Link>
     </section>
   );
 }

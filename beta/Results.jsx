@@ -1,3 +1,6 @@
+import Progress from "./Progress";
+import { Link } from "react-router-dom";
+import { moduleLink } from "./modules.mjs";
 import React, { useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { formatDate } from "../display-dates";
@@ -238,7 +241,9 @@ function History({ db, athlete, code }) {
       read(
         db
           .from("results")
-          .select("id,shot_date,shot_time,result_series(score)")
+          .select(
+            "id,shot_date,shot_time,result_series(segment_id,series_number,score)",
+          )
           .eq("athlete_person_id", athlete)
           .eq("discipline_code", code)
           .eq("status", "final")
@@ -273,6 +278,8 @@ function History({ db, athlete, code }) {
           </div>
         ))}
       </div>
+      <Progress rows={q.data} totals={totals} />
+      <h2>Resultathistorik</h2>
       <div>
         {q.data.map((r, i) => (
           <div key={r.id} className="event">
@@ -283,9 +290,9 @@ function History({ db, athlete, code }) {
           </div>
         ))}
       </div>
-      <a href="https://performio.dk/statistics.html">
-        Åbn fuld statistik og filtre ↗
-      </a>
+      <Link className="more" to={moduleLink("analyse")}>
+        Fuld statistik og filtre →
+      </Link>
     </>
   );
 }

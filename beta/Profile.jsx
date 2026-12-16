@@ -1,3 +1,7 @@
+import { Avatar, Clubs } from "./Personal";
+import Contact, { Access } from "./Contact";
+import { Link } from "react-router-dom";
+import { moduleLink } from "./modules.mjs";
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { formatDate } from "../display-dates";
@@ -6,7 +10,7 @@ async function read(request) {
   if (error) throw error;
   return data;
 }
-export default function Profile({ db, person }) {
+export default function Profile({ db, person, sb, user }) {
   const client = useQueryClient();
   const q = useQuery({
     queryKey: ["identity", person.id],
@@ -66,6 +70,7 @@ export default function Profile({ db, person }) {
     <div className="grid gap-5 md:grid-cols-2">
       <section className="panel grid gap-4">
         <h1>Min profil</h1>
+        <Avatar sb={sb} user={user} name={person.full_name} edit />
         {edit || data.required ? (
           <form className="grid gap-4 w-full" onSubmit={submit}>
             <label>
@@ -146,6 +151,9 @@ export default function Profile({ db, person }) {
           </p>
         )}
         {save.isSuccess && <p role="status">Oplysninger gemt.</p>}
+        <Contact db={db} id={person.id} />
+        <Contact db={db} id={person.id} share />
+        <Access db={db} id={person.id} />
         <details>
           <summary>Performio-id</summary>
           <p className="break-all">{person.id}</p>
@@ -167,10 +175,11 @@ export default function Profile({ db, person }) {
       <section className="panel grid gap-4">
         <h2>Grupper og klubber</h2>
         <p>{person.names || "Ingen aktive tilknytninger"}</p>
+        <Clubs db={db} person={person} />
         <Disciplines db={db} id={person.id} />
-        <a href="https://performio.dk/index.html">
-          Klubber, kontaktoplysninger og deling ↗
-        </a>
+        <Link className="more" to={moduleLink("profilvalg")}>
+          Flere indstillinger og adgang →
+        </Link>
       </section>
     </div>
   );
