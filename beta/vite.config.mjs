@@ -7,7 +7,19 @@ import { modules } from "./modules.mjs";
 mkdirSync("moduler", { recursive: true });
 const input = ["index.html"];
 for (const [key, [source, title]] of Object.entries(modules)) {
-  if (["transport", "bestilling"].includes(key)) continue;
+  if (
+    [
+      "hold",
+      "deltagerliste",
+      "transport",
+      "bestilling",
+      "tilmelding",
+      "opret",
+      "interaktioner",
+      "aftaler",
+    ].includes(key)
+  )
+    continue;
   const path = "moduler/" + key + ".html";
   const html = readFileSync("../" + source + ".html", "utf8")
     .replace(/<script[^>]+src="navigation.js"[^>]*><\/script>/g, "")
@@ -31,11 +43,6 @@ export default {
           return code.replace(
             "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm",
             "@supabase/supabase-js",
-          );
-        if (id.endsWith("/event-create.js"))
-          return code.replace(
-            "location.href='event-manage.html?id='+encodeURIComponent(id)",
-            "window.parent.postMessage({type:'performio-created',id},location.origin)",
           );
       },
     },

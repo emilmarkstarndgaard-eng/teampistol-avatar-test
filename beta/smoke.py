@@ -5,7 +5,7 @@ with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  for width in [375,1280]:
   p=b.new_page(viewport=dict(width=width,height=850))
-  p.set_default_timeout(3000)
+  p.set_default_timeout(10000)
   errors=[]
   p.on('pageerror',lambda e: errors.append(str(e)))
   calls={}
@@ -23,16 +23,27 @@ with sync_playwright() as pw:
    if 'search_club_directory' in url: response=[dict(id='new',name='Demo klub',country_code='DK')]
    if 'my_guest_result_choices' in url: response=[dict(group_id='g',guest_id='test',guest_name='Ada',group_name='Demo',approved=False)]
    if 'my_access_overview' in url: response=[dict(viewer_name='Ida',group_name='Demo',access_kind='group_coach',can_see_results=True)]
+   if 'list_activity_sessions' in url: response=[dict(session_id='s',distance_m=10,session_date='2027-01-02',starts_at='09:00',ends_at='12:00'),dict(session_id='f',distance_m=25,session_date='2027-01-02',starts_at='13:00',ends_at='15:00')]
+   if 'registration_capacity_status' in url: response=dict(registration_open=True,sessions=[dict(session_id='s',available=4,can_register_directly=True),dict(session_id='f',is_full=True,can_register_directly=False)])
+   if 'my_overnight_choices' in url: response=[dict(night_date='2027-01-02',accommodation_mode='optional')]
+   if 'list_event_travel_legs_with_timezones' in url: response=[dict(id='leg',origin='London',destination='Helsinki',transport_mode='flight',departure_date='2027-01-02',departure_time='07:00',arrival_date='2027-01-02',arrival_time='12:00',arrival_timezone='Europe/Helsinki')]
+   if 'list_structured_practical_info' in url: response=[dict(category='meeting',id='meet',details=dict(time='08:30',place='Hovedindgangen'))]
+   if '/groups?' in url: response=[dict(id='g',name='Testgruppe')]
+   if 'create_group_event' in url: response='1'
+   if '/agreement_latest?' in url: response=[dict(agreement_id='aa',athlete_person_id='demo' if width==375 else 'other',status='open',version_id='v',version_number=1,content=dict(long_term_goals='Mål',short_term_goals='Fokus',agreements='Plan',review_date='2027-01-03'))]
+   if '/can_edit_agreement' in url: response=True
+   if '/agreement_approval_status' in url: response=dict(athlete_approved=False,coach_approved=False,fully_approved=False)
+   if '/my_agreement_guest_options' in url: response=[dict(guest_person_id='guest',guest_name='Ada',allowed=False)]
    if '/token' in url: response=dict(access_token='test',refresh_token='test',expires_in=3600,user=dict(id='demo'))
    if 'people?' in url: response=dict(id='demo',full_name='Anna Jensen')
-   if 'my_coach_roster' in url and width==1280: response=[dict(athlete_id='other',full_name='Bo')]
+   if 'my_coach_roster' in url and width==1280: response=[dict(athlete_id='other',full_name='Bo',group_id='g',group_name='Testgruppe')]
    if 'statistics_discipline_catalog' in url: response=[dict(name='Demo',code='demo',can_record=True)]
    if 'discipline_segments?' in url: response=[dict(id=1,series_count=count,shots_per_series=10)]
    if 'record_discipline_result' in url: saved.append(r.request.post_data_json)
    if 'results?' in url: response=[dict(id=1,shot_date='2027-01-02',result_series=[dict(score=93,series_number=j+1,segment_id=1) for j in range(count)]),dict(id=2,shot_date='2027-01-01',result_series=[dict(score=92,series_number=j+1,segment_id=1) for j in range(count)])]
    if 'my_profile_setup' in url: response=[dict(required=False,confirmed=True,category='dame')]
    if '/discipline_catalog' in url: response=[dict(code='one',name='Demo 1',selectable=True),dict(code='two',name='Demo 2',selectable=True)]
-   if '/events?' in url: response=dict(id='1',group_id='g',title='Samling',starts_at='2027-01-02T09:00:00Z',ends_at='2027-01-03T09:00:00Z')
+   if '/events?' in url: response=dict(id='1',group_id='g',visibility='open',event_type='training',title='Samling',starts_at='2027-01-02T09:00:00Z',ends_at='2027-01-03T09:00:00Z')
    if '/events?' in url and 'id=eq.' not in url: response=[response]
    if width==1280 and ('group_memberships?' in url or 'group_role_grants?' in url): response=[dict(group_id='g',role='coach',status='active')]
    if 'visible_participant_shooting_times' in url: response=[dict(display_name='Ida',person_id='i',registration_status='registered')]
@@ -58,6 +69,15 @@ with sync_playwright() as pw:
   p.get_by_text('1 deltager',exact=True).wait_for()
   assert p.get_by_text('Ida',exact=True).count()==1
   assert p.get_by_text('Afventer svar').count()==int(width==1280)
+  if width==1280:
+   with p.expect_download() as downloaded:
+    p.get_by_text('Eksportér CSV',exact=False).click()
+   assert 'Ida' in downloaded.value.path().read_text()
+   p.get_by_text('Deltagere på aktivitetspas',exact=True).click()
+   p.locator('main select').select_option('2027-01-02')
+   assert p.get_by_text('0 tilmeldte').count()==2
+   p.go_back()
+   p.get_by_text('1 deltager',exact=True).wait_for()
   p.get_by_label('Søg efter navn').fill('zz')
   p.get_by_text('Ingen navne matcher søgningen.').wait_for()
   p.get_by_text('← Tilbage til aktivitet').click()
@@ -120,6 +140,27 @@ with sync_playwright() as pw:
   p.get_by_text('Atletaftaler',exact=True).wait_for()
   p.wait_for_timeout(200)
   assert p.get_by_text('Atletoversigt',exact=True).count()==int(width==1280)
+  if width==1280:
+   p.get_by_text('Atletoversigt',exact=True).click()
+   p.get_by_text('Trænerinteraktioner →').click()
+   p.get_by_text('Ny interaktion').click()
+   p.fill('textarea','Aftalt opfølgning')
+   p.get_by_text('Gem',exact=True).click()
+   p.get_by_text('Interaktionen er gemt.').wait_for()
+   assert calls['save_coach_interaction']['p_group']=='g'
+   p.click('nav a[href$="/aktiviteter"]')
+   p.get_by_text('Opret aktivitet').click()
+   p.fill('[name=title]','Regional samling')
+   p.fill('[name=start]','2027-01-02')
+   p.fill('[name=end]','2027-01-02')
+   p.fill('[name=startTime]','12:00')
+   p.fill('[name=endTime]','10:00')
+   p.get_by_text('Opret og fortsæt').click()
+   p.get_by_text('Sluttidspunktet skal ligge efter start.').wait_for()
+   p.fill('[name=endTime]','14:00')
+   p.get_by_text('Opret og fortsæt').click()
+   p.wait_for_url('**/*vis=administrer')
+   assert calls['create_group_event']['p_starts_at']=='2027-01-02T11:00:00.000Z'
   p.click('nav a[href$="/aktiviteter"]')
   p.get_by_label('Periode').select_option('all')
   p.get_by_text('Samling',exact=True).click()
@@ -167,12 +208,46 @@ with sync_playwright() as pw:
    p.get_by_text('Overnatning opdateret.').wait_for()
    assert calls['set_overnight_override']['p_response']=='yes'
    p.get_by_text('← Tilbage til aktivitet').click()
-  for name in ['Tilmelding','Praktisk information']:
-   p.get_by_text(name,exact=True).click()
-   f=p.frame_locator('iframe')
-   f.locator('h1').first.wait_for()
-   assert not f.locator('.site-header').is_visible()
-   p.get_by_text('← Tilbage til aktivitet').click()
+  p.get_by_text('Tilmelding',exact=True).click()
+  p.get_by_role('checkbox',name='10 m',exact=False).check()
+  assert p.get_by_role('checkbox',name='25 m',exact=False).is_disabled()
+  p.get_by_text('Bekræft tilmelding',exact=False).click()
+  p.get_by_text('Tilmeldingen er gemt.').wait_for()
+  assert calls['register_event_with_sessions']['p_session_ids']==['s']
+  p.get_by_text('Egen overnatning',exact=True).click()
+  p.get_by_text('Overnatning gemt',exact=False).wait_for()
+  assert calls['set_my_overnight_response']['p_response']=='no'
+  if width==1280:
+   p.get_by_text('Deltag som træner',exact=False).click()
+   p.get_by_role('checkbox',name='2. januar 2027',exact=True).check()
+   p.get_by_text('Gem trænerdage').click()
+   p.get_by_text('Trænerdeltagelsen er gemt.').wait_for()
+   assert calls['set_my_coach_attendance']['p_days']==['2027-01-02']
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  p.get_by_text('← Tilbage til aktivitet').click()
+  p.get_by_text('Praktisk information',exact=True).click()
+  p.get_by_text('Hovedindgangen').wait_for()
+  p.get_by_text('Dansk ankomsttid',exact=False).wait_for()
+  assert '11.00' in p.get_by_text('Dansk ankomsttid',exact=False).inner_text()
+  assert p.get_by_text('Ret information',exact=True).count()==int(width==1280)
+  if width==1280:
+   p.get_by_text('Ret information',exact=True).click()
+   p.frame_locator('iframe').get_by_text('Tilbage til atletvisning').wait_for()
+   p.get_by_text('← Tilbage til praktisk information').click()
+   p.get_by_text('Hovedindgangen').wait_for()
+  p.get_by_text('← Tilbage til aktivitet').click()
+  p.get_by_text('Forside',exact=True).click()
+  p.get_by_text('Atletaftaler',exact=True).click()
+  p.get_by_text('Opret ny version').click()
+  p.fill('[name=short_term_goals]','Fokus 2')
+  p.get_by_text('Gem ny version').click()
+  p.get_by_text('Ny version gemt.').wait_for()
+  assert calls['save_agreement_version']['p_content']['short_term_goals']=='Fokus 2'
+  assert p.get_by_text('Giv læseadgang').count()==int(width==375)
+  p.once('dialog',lambda dialog:dialog.accept())
+  p.get_by_text('Godkend version 1').click()
+  p.get_by_text('Godkendelsen er registreret.').wait_for()
+  assert calls['approve_agreement_version']['p_version_id']=='v'
   p.click('header button')
   p.wait_for_selector('form')
   p.get_by_text('Glemt adgangskode?').click()

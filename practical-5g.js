@@ -380,8 +380,11 @@ editToggle.addEventListener('click', async () => {
 async function start() {
  activity = await eventDetail();
  $('back').href = 'event.html?id=' + encodeURIComponent(eid);
+ const canEdit = await coachGroups().then(groups=>groups.has(activity.group_id)).catch(()=>false);
+ editing = canEdit && new URLSearchParams(location.search).get('ret') === '1';
+ editToggle.hidden = !canEdit;
+ editToggle.textContent = editing ? 'Tilbage til atletvisning' : 'Ret information';
  await load();
- editToggle.hidden = !(await coachGroups()).has(activity.group_id);
 }
 
 start().catch(error => status(error.message));

@@ -1,3 +1,5 @@
+import Agreements from "./Agreements";
+import { Create, Roster, Interactions } from "./Coach";
 import { Avatar } from "./Personal";
 import { FormPage, More, Inbox, Catalog } from "./Tools";
 import { modules, moduleLink, eventTools } from "./modules.mjs";
@@ -237,45 +239,55 @@ function Shell({ id, path }) {
     queryKey: ["upcoming", id],
     queryFn: () => read(db.rpc("my_upcoming_activities")),
   });
-  const { search } = useLocation();
+  const { search, hash } = useLocation();
   const params = new URLSearchParams(search);
   const view = params.get("vis");
   const tool =
-    !["transport", "bestilling"].includes(view) &&
+    ![
+      "transport",
+      "bestilling",
+      "tilmelding",
+      "hold",
+      "deltagerliste",
+    ].includes(view) &&
+    (view !== "praktisk" || params.get("ret") === "1") &&
     Object.hasOwn(modules, view) &&
     moduleLink(view).split("?")[0] === path &&
     (!eventTools.includes(view) || params.get("id"))
       ? view
       : null;
   const back =
-    tool === "interaktioner"
-      ? moduleLink("atleter")
-      : tool === "deltagerliste"
-        ? "/aktiviteter?id=" +
-          encodeURIComponent(params.get("id")) +
-          "&vis=deltagere"
-        : eventTools.includes(tool)
-          ? "/aktiviteter?id=" + encodeURIComponent(params.get("id"))
-          : path;
+    tool === "praktisk"
+      ? moduleLink("praktisk", { id: params.get("id") })
+      : tool === "interaktioner" ||
+          (tool === "atleter" &&
+            (params.has("krav") ||
+              params.has("qualificationGroup") ||
+              hash === "#qualificationPanel"))
+        ? moduleLink("atleter")
+        : tool === "deltagerliste"
+          ? "/aktiviteter?id=" +
+            encodeURIComponent(params.get("id")) +
+            "&vis=deltagere"
+          : eventTools.includes(tool)
+            ? "/aktiviteter?id=" + encodeURIComponent(params.get("id"))
+            : path;
   useEffect(() => {
     document.title =
-      (tool
-        ? modules[tool][1]
-        : view === "bestilling"
-          ? "Bestillingsoversigt"
-          : view === "transport"
-            ? "Transport"
-            : view === "dokumenter"
-              ? "Dokumenter"
-              : view === "deltagere"
-                ? "Deltagere"
-                : params.get("id")
-                  ? "Aktivitet"
-                  : pages.find((p) => p[0] === path)?.[1]) + " – Performio";
+      (Object.hasOwn(modules, view)
+        ? modules[view][1]
+        : view === "dokumenter"
+          ? "Dokumenter"
+          : view === "deltagere"
+            ? "Deltagere"
+            : params.get("id")
+              ? "Aktivitet"
+              : pages.find((p) => p[0] === path)?.[1]) + " – Performio";
     window.scrollTo(0, 0);
   }, [search, path]);
   const activity = path === "/aktiviteter" && params.get("id");
-  const list = params.get("vis") === "deltagere";
+  const list = view === "deltagere" || view === "deltagerliste";
+  const subpage = list || view === "dokumenter" || eventTools.includes(view);
 
   const home = path === "/";
   const [failed, setFailed] = useState(false);
@@ -357,25 +369,59 @@ function Shell({ id, path }) {
           </section>
         ) : tool ? (
           <Link to={back}>
-            ← {eventTools.includes(tool) ? "Tilbage til aktivitet" : "Tilbage"}
+            ←{" "}
+            {tool === "praktisk"
+              ? "Tilbage til praktisk information"
+              : eventTools.includes(tool)
+                ? "Tilbage til aktivitet"
+                : "Tilbage"}
           </Link>
         ) : activity ? (
           <Link
             to={
-              list || ["bestilling", "transport", "dokumenter"].includes(view)
+              subpage
                 ? "/aktiviteter?id=" + encodeURIComponent(activity)
                 : "/aktiviteter"
             }
           >
-            {list || ["bestilling", "transport", "dokumenter"].includes(view)
-              ? "← Tilbage til aktivitet"
-              : "← Alle kommende aktiviteter"}
+            {subpage ? "← Tilbage til aktivitet" : "← Alle aktiviteter"}
           </Link>
         ) : (
           <Link to="/">← Tilbage til forsiden</Link>
         )}
         {tool ? (
-          <FormPage key={path + search} tool={tool} />
+          tool === "aftaler" ||
+          tool === "opret" ||
+          tool === "interaktioner" ||
+          (tool === "atleter" &&
+            !(
+              params.has("krav") ||
+              params.has("qualificationGroup") ||
+              hash === "#qualificationPanel"
+            )) ? (
+            me.data ? (
+              tool === "aftaler" ? (
+                <Agreements db={db} person={me.data.id} />
+              ) : tool === "opret" ? (
+                <Create db={db} person={me.data.id} />
+              ) : tool === "interaktioner" ? (
+                <Interactions
+                  key={search}
+                  params={params}
+                  db={db}
+                  person={me.data.id}
+                />
+              ) : (
+                <Roster db={db} person={me.data.id} />
+              )
+            ) : me.isError ? (
+              <button onClick={() => me.refetch()}>Hent profil igen</button>
+            ) : (
+              <p>Henter profil…</p>
+            )
+          ) : (
+            <FormPage key={path + search + hash} tool={tool} />
+          )
         ) : path === "/mere" ? (
           <More db={db} id={me.data?.id} />
         ) : path === "/notifikationer" ? (
@@ -389,6 +435,7 @@ function Shell({ id, path }) {
               person={me.data.id}
               list={list}
               sb={sb}
+              view={view}
               booking={view === "bestilling"}
               transport={view === "transport"}
               documents={view === "dokumenter"}

@@ -1,3 +1,6 @@
+import { downloadCSV } from "./csv";
+import Registration from "./Registration";
+import Practical from "./Practical";
 import Booking from "./Booking";
 import Transport from "./Transport";
 import Documents from "./Documents";
@@ -47,7 +50,7 @@ async function loadEvent(db, id, person) {
       db
         .from("events")
         .select(
-          "id,title,location,description,starts_at,ends_at,registration_deadline,group_id",
+          "id,title,location,description,starts_at,ends_at,registration_deadline,group_id,event_type,visibility",
         )
         .eq("id", id)
         .single(),
@@ -86,6 +89,7 @@ export default function Activity({
   documents,
   transport,
   booking,
+  view,
 }) {
   const query = useQuery({
     queryKey: ["activity", person, id],
@@ -107,6 +111,16 @@ export default function Activity({
       ["Aktivitetshjælpere", "hjaelpere"],
       ["Bestillingsoversigt", "bestilling"],
     );
+  if (view === "hold")
+    return coach ? (
+      <Sessions {...{ db, id, person }} />
+    ) : (
+      <p>Kun gruppens trænere har adgang til holdoversigten.</p>
+    );
+  if (view === "tilmelding")
+    return <Registration event={e} {...{ db, person, coach }} />;
+  if (view === "praktisk")
+    return <Practical event={e} {...{ db, person, coach, sb }} />;
   if (booking)
     return coach ? (
       <Booking db={db} event={e} person={person} />
@@ -204,6 +218,13 @@ async function loadPeople(db, id, coach) {
 }
 function Participants({ db, id, person, coach, title }) {
   const [search, setSearch] = useState("");
+  const [filter, choose] = useState("all");
+  const waiting = useQuery({
+    queryKey: ["waiting", person, id],
+    enabled: coach,
+    staleTime: 0,
+    queryFn: () => read(db.rpc("coach_shooting_waitlist", { p_event_id: id })),
+  });
   const q = useQuery({
     queryKey: ["participants", person, id, coach],
     queryFn: () => loadPeople(db, id, coach),
@@ -220,8 +241,44 @@ function Participants({ db, id, person, coach, title }) {
   const confirmed = new Set(
     pre.filter((r) => r.status === "confirmed").map((r) => r.person_id),
   );
-  const others = rows.filter((r) => !confirmed.has(r.id) && match(r.name));
-  const reserved = pre.filter((r) => match(r.full_name));
+  const filtered = rows.filter(
+    (r) =>
+      match(r.name) &&
+      (filter === "all" ||
+        (filter === "waitlisted" ? r.status === filter : r[filter])),
+  );
+  const others = filtered.filter((r) => !confirmed.has(r.id));
+  const reserved = pre.filter(
+    (r) =>
+      match(r.full_name) &&
+      (filter === "all" || filtered.some((x) => x.id === r.person_id)),
+  );
+  function download() {
+    downloadCSV(
+      [
+        ["Navn", "Træner", "Skytte", "Status", "Dage", "Tider"],
+        ...filtered.map((r) => [
+          r.name,
+          r.coach ? "Ja" : "Nej",
+          r.shooter ? "Ja" : "Nej",
+          labels[r.status] || "",
+          r.days.map(formatDate).join(", "),
+          r.times
+            .map((t) =>
+              [
+                t.discipline_name,
+                formatDate(t.session_date),
+                t.starts_at?.slice(0, 5),
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            )
+            .join(", "),
+        ]),
+      ],
+      "aktivitetsdeltagere.csv",
+    );
+  }
   function card(r, name, status, deadline) {
     return (
       <article className="person" key={r?.id || name}>
@@ -285,6 +342,50 @@ function Participants({ db, id, person, coach, title }) {
           onChange={(e) => setSearch(e.target.value)}
         />
       )}
+      {coach && (
+        <>
+          <div className="flex flex-wrap gap-3 items-center">
+            <label className="flex-auto">
+              Deltagere
+              <select value={filter} onChange={(e) => choose(e.target.value)}>
+                <option value="all">Alle</option>
+                <option value="shooter">Skytter</option>
+                <option value="coach">Trænere</option>
+                <option value="waitlisted">Venteliste</option>
+              </select>
+            </label>
+            <button disabled={!filtered.length} onClick={download}>
+              Eksportér CSV ({filtered.length})
+            </button>
+          </div>
+          <small>
+            Eksporten indeholder de filtrerede deltagere. Ubesvarede
+            invitationer medtages ikke.
+          </small>
+          {waiting.isError ? (
+            <Loading query={waiting} />
+          ) : (
+            !!waiting.data?.length && (
+              <details>
+                <summary>
+                  Venteliste til aktivitetspas · {waiting.data.length}
+                </summary>
+                {waiting.data.map((w, i) => (
+                  <div className="person" key={i}>
+                    <b>
+                      {w.queue_position}. {w.athlete_name}
+                    </b>
+                    <small>
+                      {w.discipline_name || w.distance_m + " m"} ·{" "}
+                      {formatDate(w.session_date)}
+                    </small>
+                  </div>
+                ))}
+              </details>
+            )
+          )}
+        </>
+      )}
       {!!reserved.length && (
         <div>
           <h2>Forhåndstilmeldte skytter</h2>
@@ -311,9 +412,77 @@ function Participants({ db, id, person, coach, title }) {
             : "Ingen synlige deltagere endnu."}
         </p>
       )}
-      <Link className="more" to={moduleLink("deltagerliste", { id })}>
-        Fuld deltagerliste og eksport <ChevronRight />
-      </Link>
+      {coach && (
+        <Link className="more" to={moduleLink("hold", { id })}>
+          Deltagere på aktivitetspas <ChevronRight />
+        </Link>
+      )}
     </section>
+  );
+}
+function Sessions({ db, id, person }) {
+  const [day, select] = useState("");
+  const q = useQuery({
+    queryKey: ["sessionRoster", id, person],
+    staleTime: 0,
+    queryFn: () =>
+      Promise.all(
+        ["list_activity_sessions", "activity_session_participants"].map(
+          (name) => read(db.rpc(name, { p_event_id: id })),
+        ),
+      ),
+  });
+  if (!q.data || q.isError) return <Loading query={q} />;
+  const [sessions, people] = q.data;
+  const dates = [...new Set(sessions.map((s) => s.session_date))].sort();
+  return (
+    <div className="grid gap-4">
+      <section className="panel">
+        <h1>Deltagere på aktivitetspas</h1>
+        {!dates.length ? (
+          <p>Ingen aktivitetspas endnu.</p>
+        ) : (
+          <label>
+            Dato
+            <select value={day} onChange={(e) => select(e.target.value)}>
+              <option value="">Alle dage</option>
+              {dates.map((d) => (
+                <option key={d} value={d}>
+                  {formatDate(d)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </section>
+      {sessions
+        .filter((s) => !day || day === s.session_date)
+        .map((s) => {
+          const rows = people.filter((p) => p.session_id === s.session_id);
+          return (
+            <section className="panel" key={s.session_id}>
+              <small>
+                {formatDate(s.session_date)} ·{" "}
+                {s.starts_at?.slice(0, 5) || "Tid ikke fastlagt"}
+                {s.ends_at && "–" + s.ends_at.slice(0, 5)}
+              </small>
+              <h2>
+                {s.discipline_name ||
+                  (s.distance_m ? s.distance_m + " m træning" : "Træning")}
+              </h2>
+              <p>
+                {rows.length} {rows.length === 1 ? "tilmeldt" : "tilmeldte"}
+              </p>
+              <ul>
+                {rows.map((r, i) => (
+                  <li className="person" key={i}>
+                    {r.athlete_name}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+    </div>
   );
 }

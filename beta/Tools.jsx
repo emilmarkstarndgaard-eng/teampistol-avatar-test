@@ -41,24 +41,11 @@ export function FormPage({ tool }) {
   params.delete("vis");
   const [source, title] = modules[tool];
   useEffect(() => {
-    function created(e) {
-      if (
-        tool === "opret" &&
-        e.origin === location.origin &&
-        e.source === frame.current?.contentWindow &&
-        e.data?.type === "performio-created" &&
-        e.data.id
-      ) {
-        navigate(moduleLink("administrer", { id: e.data.id }), {
-          replace: true,
-        });
-      }
-    }
-    window.addEventListener("message", created);
     return () => {
-      window.removeEventListener("message", created);
       observer.current?.disconnect();
       for (const key of [
+        "practical",
+        "registration",
         "upcoming",
         "participants",
         "activity",
@@ -76,6 +63,8 @@ export function FormPage({ tool }) {
         "disciplines",
         "inbox",
         "permissions",
+        "coachRoster",
+        "organizers",
       ])
         client.invalidateQueries({ queryKey: [key] });
     };

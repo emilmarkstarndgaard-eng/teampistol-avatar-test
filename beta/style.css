@@ -330,3 +330,33 @@ button.booking-count[aria-pressed="true"] {
   background: #08736f;
   color: white;
 }
+.choice-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 54px;
+  border-top: 1px solid #e3ebf1;
+  padding: 12px 0;
+  cursor: pointer;
+}
+.choice-row input[type="checkbox"] {
+  flex-shrink: 0;
+  accent-color: #08736f;
+  margin: 0;
+}
+.choice-row:has(:checked) {
+  color: #08736f;
+  font-weight: 650;
+}
+.night + .night {
+  border-top: 1px solid #e3ebf1;
+  padding-top: 16px;
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid #aac2d0;
+  border-radius: 9px;
+  padding: 12px;
+}
