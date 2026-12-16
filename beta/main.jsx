@@ -1,3 +1,4 @@
+import Profile from "./Profile";
 import Results from "./Results";
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -16,6 +17,7 @@ import {
 import { createClient } from "@supabase/supabase-js";
 import {
   Home,
+  User,
   CalendarDays,
   ListChecks,
   LogOut,
@@ -41,6 +43,7 @@ const pages = [
   ["/", "Forside", Home],
   ["/aktiviteter", "Aktiviteter", ListChecks],
   ["/statistik", "Statistik", ChartNoAxesColumn],
+  ["/min-profil", "Min profil", User],
   ["/indberet", "Indberet resultat", Plus],
   ["/kalender", "Kalender", CalendarDays],
 ];
@@ -179,6 +182,20 @@ function Shell({ id, path }) {
   });
   const home = path === "/";
   const [failed, setFailed] = useState(false);
+  const setup = useQuery({
+    queryKey: ["setup", id],
+    queryFn: () => read(db.rpc("my_profile_setup")),
+  });
+  if (setup.isPending) return <main role="status">Henter profil…</main>;
+  if (setup.isError)
+    return (
+      <main>
+        <button onClick={() => setup.refetch()}>Hent profil igen</button>
+        <a href={live}>Åbn Performio</a>
+      </main>
+    );
+  if (setup.data?.[0]?.required && path !== "/min-profil")
+    return <Navigate replace to="/min-profil" />;
   return (
     <>
       <header>
@@ -208,6 +225,7 @@ function Shell({ id, path }) {
         </div>
       </header>
       <main className="wrap" key={path}>
+        <div className="notice">Beta · Ændringer gemmes også i Performio.</div>
         {failed && <p role="alert">Kunne ikke logge ud. Prøv igen.</p>}
         {home ? (
           <section className="hero">
@@ -226,9 +244,13 @@ function Shell({ id, path }) {
         ) : (
           <Link to="/">← Tilbage til forsiden</Link>
         )}
-        {["/statistik", "/indberet"].includes(path) ? (
+        {["/statistik", "/indberet", "/min-profil"].includes(path) ? (
           me.data ? (
-            <Results db={db} person={me.data} report={path === "/indberet"} />
+            path === "/min-profil" ? (
+              <Profile db={db} person={me.data} />
+            ) : (
+              <Results db={db} person={me.data} report={path === "/indberet"} />
+            )
           ) : me.isError ? (
             <button onClick={() => me.refetch()}>Hent profil igen</button>
           ) : (
@@ -281,7 +303,7 @@ function Shell({ id, path }) {
 }
 function App() {
   const [id, setId] = useState(undefined);
-  const { pathname } = useLocation();
+  const pathname = useLocation().pathname.replace(/\/$/, "") || "/";
   const page = pages.find(([url]) => url === pathname);
   useEffect(() => {
     const { data } = sb.auth.onAuthStateChange((event, session) => {
@@ -305,7 +327,7 @@ function App() {
 }
 createRoot(document.getElementById("root")).render(
   <QueryClientProvider client={client}>
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <App />
     </BrowserRouter>
   </QueryClientProvider>,

@@ -16,6 +16,8 @@ with sync_playwright() as pw:
    if 'discipline_segments?' in url: response=[dict(id=1,series_count=count,shots_per_series=10)]
    if 'record_discipline_result' in url: saved.append(r.request.post_data_json)
    if 'results?' in url: response=[dict(id=1,shot_date='2027-01-02',result_series=[dict(score=93)]*count)]
+   if 'my_profile_setup' in url: response=[dict(required=False,confirmed=True,category='dame')]
+   if '/discipline_catalog' in url: response=[dict(code='one',name='Demo 1',selectable=True),dict(code='two',name='Demo 2',selectable=True)]
    if 'my_upcoming' in url:
     hits.append(url)
     if width==375: response=[dict(event_id='1',title='Regional samling',starts_at='2027-01-02T09:00:00Z')]
@@ -40,6 +42,18 @@ with sync_playwright() as pw:
   p.click('nav a[href="/statistik"]')
   p.wait_for_selector('.metric')
   assert p.locator('.metric strong').first.inner_text()==str(93*count)
+  p.click('nav a[href="/min-profil"]')
+  p.get_by_text('Ret oplysninger').click()
+  p.get_by_label('Fødselsdato').fill('1999-03-03')
+  p.get_by_text('Gem oplysninger').click()
+  p.get_by_text('Oplysninger gemt.').wait_for()
+  p.get_by_text('Vælg discipliner').click()
+  p.get_by_label('Demo 1').check()
+  p.get_by_label('Søg i discipliner').fill('2')
+  p.get_by_text('Gem discipliner').click()
+  p.get_by_text('Discipliner gemt.').wait_for()
+  assert p.locator('li').first.inner_text()=='Demo 1'
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
   for path in ['/aktiviteter','/kalender','/']:
    p.click(f'nav a[href="{path}"]')
    assert p.evaluate('window.marker===1 && document.documentElement.scrollWidth<=innerWidth')
