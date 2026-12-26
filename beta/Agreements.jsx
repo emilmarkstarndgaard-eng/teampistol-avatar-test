@@ -1,3 +1,4 @@
+import { useRoster, athleteId } from "./Coach";
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDate, formatDateTime } from "../display-dates";
@@ -18,6 +19,7 @@ const goals = {
 };
 const states = {
   draft: "Kladde",
+  active: "Aktiv",
   open: "Åben",
   closed: "Afsluttet",
   archived: "Arkiveret",
@@ -132,14 +134,15 @@ function Sharing({ db, id, person }) {
     </section>
   );
 }
-function Agreement({ db, person, row, busy, onEdit }) {
+function Agreement({ db, person, row, busy, onEdit, creating, onCreated }) {
   const id = row.agreement_id,
     version = row.version_id;
-  const [editing, edit] = useState(false);
+  const [editing, edit] = useState(!!creating);
   const [error, setError] = useState("");
   const client = useQueryClient();
   const rights = useQuery({
     queryKey: ["canEdit", person, id],
+    enabled: !creating,
     staleTime: 0,
     queryFn: () => read(db.rpc("can_edit_agreement", { p_agreement_id: id })),
   });
@@ -151,22 +154,33 @@ function Agreement({ db, person, row, busy, onEdit }) {
   });
   const save = useMutation({
     mutationFn: (content) =>
-      content
+      creating
         ? read(
-            db.rpc("save_agreement_version", {
-              p_agreement_id: id,
+            db.rpc("create_athlete_agreement", {
+              p_group: row.group_id,
+              p_athlete: row.athlete_person_id,
               p_content: content,
             }),
           )
-        : read(db.rpc("approve_agreement_version", { p_version_id: version })),
-    onSuccess: async () => {
-      edit(false);
+        : content
+          ? read(
+              db.rpc("save_agreement_version", {
+                p_agreement_id: id,
+                p_content: content,
+              }),
+            )
+          : read(
+              db.rpc("approve_agreement_version", { p_version_id: version }),
+            ),
+    onSuccess: async (created) => {
+      if (!creating) edit(false);
       onEdit(false);
       await Promise.all(
         ["agreements", "agreementHistory", "approval"].map((key) =>
           client.invalidateQueries({ queryKey: [key, person] }),
         ),
       );
+      if (creating) onCreated(created);
     },
   });
   function submit(e) {
@@ -181,13 +195,14 @@ function Agreement({ db, person, row, busy, onEdit }) {
   }
   const status = approval.data;
   const canEdit =
-    rights.data === true && !rights.isError && row.status !== "archived";
-  const own = row.athlete_person_id === person;
+    creating ||
+    (rights.data === true && !rights.isError && row.status !== "archived");
+  const own = !creating && row.athlete_person_id === person;
   return (
     <>
       <section className="panel">
         <h2>
-          {states[row.status] || "Atletaftale"}{" "}
+          {creating ? row.label : states[row.status] || "Atletaftale"}{" "}
           {version && "· Version " + row.version_number}
         </h2>
         {version &&
@@ -261,7 +276,7 @@ function Agreement({ db, person, row, busy, onEdit }) {
               </p>
               {error && <p role="alert">{error}</p>}
               <div className="flex flex-wrap gap-3">
-                <button>Gem ny version</button>
+                <button>{creating ? "Opret aftale" : "Gem ny version"}</button>
                 <button
                   type="button"
                   className="outline-action"
@@ -334,6 +349,9 @@ function Agreement({ db, person, row, busy, onEdit }) {
 }
 export default function Agreements({ db, person }) {
   const [choice, choose] = useState("");
+  const roster = useRoster(db, person);
+  const [newRow, start] = useState(null);
+  const [created, notice] = useState(false);
   const [editing, set] = useState(false);
   const q = useQuery({
     queryKey: ["agreements", person],
@@ -365,11 +383,83 @@ export default function Agreements({ db, person }) {
     },
   });
   if (!q.data || q.isError) return <Feedback query={q} />;
+  const available = (roster.data || []).filter(
+    (r) =>
+      !q.data.some(
+        (a) =>
+          a.athlete_person_id === athleteId(r) && a.group_id === r.group_id,
+      ),
+  );
+  if (newRow)
+    return (
+      <Agreement
+        key="new"
+        {...{ db, person }}
+        creating
+        row={newRow}
+        onEdit={(active) => {
+          if (!active) start(null);
+        }}
+        onCreated={(id) => {
+          choose(id);
+          notice(true);
+        }}
+      />
+    );
   const row = q.data.find((x) => x.agreement_id === choice) || q.data[0];
   return (
     <div className="grid gap-4">
       <section className="panel">
         <h1>Atletaftaler</h1>
+        {created && (
+          <p role="status">Aftalen er oprettet og afventer godkendelse.</p>
+        )}
+        {roster.isError ? (
+          <Feedback query={roster} />
+        ) : (
+          !!available.length && (
+            <details open={!row}>
+              <summary>Ny atletaftale</summary>
+              <form
+                className="grid gap-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const r = available.find(
+                    (x) =>
+                      x.group_id + ":" + athleteId(x) ===
+                      e.currentTarget.elements.pair.value,
+                  );
+                  if (r) {
+                    notice(false);
+                    start({
+                      group_id: r.group_id,
+                      athlete_person_id: athleteId(r),
+                      label: r.full_name + " · " + r.group_name,
+                    });
+                  }
+                }}
+              >
+                <label>
+                  Skytte og gruppe
+                  <select name="pair" required disabled={editing}>
+                    <option value="">Vælg skytte</option>
+                    {available.map((r) => (
+                      <option
+                        key={r.group_id + ":" + athleteId(r)}
+                        value={r.group_id + ":" + athleteId(r)}
+                      >
+                        {r.full_name} · {r.group_name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button disabled={editing || roster.isFetching}>
+                  Skriv første version
+                </button>
+              </form>
+            </details>
+          )
+        )}
         {!row ? (
           <p>Du har ingen tilgængelige aftaler.</p>
         ) : (

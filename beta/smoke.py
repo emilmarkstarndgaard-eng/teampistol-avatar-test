@@ -25,7 +25,7 @@ with sync_playwright() as pw:
    if 'coach_overnight_booking_details' in url: response=[dict(night_date='2027-01-02',athlete_name='Ida',person_id='i')]
    if 'search_club_directory' in url: response=[dict(id='new',name='Demo klub',country_code='DK')]
    if 'my_guest_result_choices' in url: response=[dict(group_id='g',guest_id='test',guest_name='Ada',group_name='Demo',approved=False)]
-   if 'my_access_overview' in url: response=[dict(viewer_name='Ida',group_name='Demo',access_kind='group_coach',can_see_results=True)]
+   if 'my_access_overview' in url: response=[dict(viewer_person_id='i',viewer_name='Ida',group_name='Demo',access_kind='group_coach',can_see_results=True)]
    if 'list_activity_sessions' in url: response=[dict(session_id='s',distance_m=10,session_date='2027-01-02',starts_at='09:00',ends_at='12:00'),dict(session_id='f',distance_m=25,session_date='2027-01-02',starts_at='13:00',ends_at='15:00')]
    if 'registration_capacity_status' in url: response=dict(registration_open=True,sessions=[dict(session_id='s',available=4,can_register_directly=True),dict(session_id='f',is_full=True,can_register_directly=False)])
    if 'my_overnight_choices' in url: response=[dict(night_date='2027-01-02',accommodation_mode='optional')]
@@ -157,6 +157,7 @@ with sync_playwright() as pw:
    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
    p.set_viewport_size(dict(width=width,height=850))
    p.get_by_text('← Tilbage',exact=True).click()
+   p.locator('.roster-line summary').first.click()
    p.get_by_text('Trænerinteraktioner →').click()
    p.get_by_text('Ny interaktion').click()
    p.fill('textarea','Aftalt opfølgning')

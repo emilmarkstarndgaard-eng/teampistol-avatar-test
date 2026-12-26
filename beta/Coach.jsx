@@ -155,14 +155,14 @@ const kinds = {
   coaching: "Coaching",
   conversation: "Samtale",
 };
-function useRoster(db, person) {
+export function useRoster(db, person) {
   return useQuery({
     queryKey: ["coachRoster", person],
     queryFn: () => read(db.rpc("my_coach_roster")),
     staleTime: 0,
   });
 }
-const athleteId = (r) => r.athlete_id || r.person_id || r.id;
+export const athleteId = (r) => r.athlete_id || r.person_id || r.id;
 const key = (r) => r.group_id + "-" + athleteId(r);
 export function Roster({ db, person }) {
   const roster = useRoster(db, person);
@@ -290,10 +290,10 @@ export function Roster({ db, person }) {
         </details>
       </section>
       {!visible.length && <p>Ingen atleter matcher dit valg.</p>}
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="panel">
         {visible.map((r) => (
-          <article key={key(r)} className="panel">
-            <label>
+          <article key={key(r)} className="roster-line">
+            <label aria-label={"Vælg " + r.full_name}>
               <input
                 type="checkbox"
                 checked={picked.includes(key(r))}
@@ -305,27 +305,29 @@ export function Roster({ db, person }) {
                   )
                 }
               />{" "}
-              <b>{r.full_name}</b>
             </label>
-            <small>
-              {r.group_name}
-              {r.is_junior == null
-                ? ""
-                : r.is_junior
-                  ? " · Junior"
-                  : " · Senior"}
-            </small>
-            <Link
-              className="more"
-              to={moduleLink("interaktioner", {
-                group: r.group_id,
-                athlete: athleteId(r),
-              })}
-            >
-              Trænerinteraktioner →
-            </Link>
             <details>
-              <summary>Flere oplysninger</summary>
+              <summary>
+                <b>{r.full_name}</b>
+                <small>
+                  {r.group_name}
+                  {r.is_junior == null
+                    ? ""
+                    : r.is_junior
+                      ? " · Junior"
+                      : " · Senior"}
+                </small>
+              </summary>
+              <Link
+                className="more"
+                to={moduleLink("interaktioner", {
+                  group: r.group_id,
+                  athlete: athleteId(r),
+                })}
+              >
+                Trænerinteraktioner →
+              </Link>
+
               {r.first_senior_year && (
                 <p>Første seniorår · {r.first_senior_year}</p>
               )}
@@ -363,10 +365,16 @@ export function Interactions({ db, person, params }) {
       await q.refetch();
     },
   });
+  const remove = useMutation({
+    mutationFn: (id) =>
+      read(db.rpc("delete_coach_interaction", { ...scope, p_id: id })),
+    onSuccess: () => q.refetch(),
+  });
   if (!roster.data || roster.isError) return <Feedback query={roster} />;
   if (!row) return <p>Du har ikke adgang til atleten i denne gruppe.</p>;
   function edit(r) {
     save.reset();
+    remove.reset();
     set(r);
     window.scrollTo(0, 0);
   }
@@ -450,6 +458,10 @@ export function Interactions({ db, person, params }) {
           </form>
         )}
         {save.isError && <p role="alert">Interaktionen kunne ikke gemmes.</p>}
+        {remove.isError && (
+          <p role="alert">Interaktionen kunne ikke slettes.</p>
+        )}
+        {remove.isSuccess && <p role="status">Interaktionen er slettet.</p>}
         {save.isSuccess && <p role="status">Interaktionen er gemt.</p>}
       </section>
       {q.isError || !q.data ? (
@@ -465,9 +477,33 @@ export function Interactions({ db, person, params }) {
             </small>
             <p className="whitespace-pre-line">{r.description}</p>
             {r.can_edit && !draft && (
-              <button className="outline-action mt-3" onClick={() => edit(r)}>
-                Ret
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  disabled={remove.isPending}
+                  className="outline-action"
+                  onClick={() => edit(r)}
+                >
+                  Ret
+                </button>
+                <button
+                  className="danger-action"
+                  disabled={remove.isPending}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        "Slet interaktionen fra " +
+                          formatDate(r.interaction_date) +
+                          " permanent?",
+                      )
+                    ) {
+                      save.reset();
+                      remove.mutate(r.id);
+                    }
+                  }}
+                >
+                  Slet
+                </button>
+              </div>
             )}
           </article>
         ))

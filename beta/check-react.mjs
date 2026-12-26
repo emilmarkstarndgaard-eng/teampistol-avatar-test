@@ -74,12 +74,12 @@ for (const [d, filter] of [
 assert(!matches({ duration_minutes: null }, { duration: "short" }));
 assert(!matches({ shot_date: "2026-01-02" }, { to: "2026-01-01" }));
 assert.deepEqual(trend([3, 5, 7]), [3, 7]);
-const modules = ["Admin", "Activity", "Results"];
+const modules = ["Admin", "Activity", "Results", "Agreements"];
 const entry =
   modules
     .map((n) => "export {default as " + n + '} from "./' + n + '.jsx"')
     .join("\n") +
-  '\nexport * from "../activity-dates.js";export * from "./AdminSettings.jsx"';
+  '\nexport * from "../activity-dates.js";export * from "./AdminSettings.jsx";export * from "./Contact.jsx";export * from "./Coach.jsx"';
 const temp = "./.test-" + randomUUID() + ".mjs";
 let m;
 try {
@@ -212,6 +212,7 @@ seed(
   ["disciplines", "p"],
   [{ code: "STD15", name: "Test", can_record: false }],
 );
+seed(["seasons", "p", "STD15"], [{ season: 2026 }]);
 seed(["national-context", "p"], [{ season: 2026, country_code: "DK" }]);
 seed(
   ["lines", "p", "STD15", 2026],
@@ -240,5 +241,46 @@ assert.match(stats, /VM/);
 assert(!stats.includes("Indberet resultat"));
 assert.match(stats, /Serie 3/);
 assert(!stats.includes("Serie 4"));
+import { byPerson, distances, requirementRows } from "./acceptance.mjs";
+assert.deepEqual(
+  distances([
+    { name: "25 m Test", selectable: true },
+    { name: "Test", distance_m: 10, selectable: true },
+    { name: "15 m" },
+  ]).map((x) => x[0]),
+  ["10 m", "25 m"],
+);
+assert.deepEqual(
+  byPerson([{ id: 1 }, { id: 2 }, { id: 1 }], "id").map((x) => x.length),
+  [2, 1],
+);
+const rows = requirementRows([
+  { id: 1, name: "EM", group_name: "A", reference_rank: 15 },
+  { id: 2, name: "EM", group_name: "B", reference_rank: 8 },
+]);
+assert.deepEqual(
+  rows.map((x) => [x.detail, x.color]),
+  [
+    ["A", "#259b63"],
+    ["B", "#c83d42"],
+  ],
+);
+seed(["seasons", "p", "STD15"], []);
+assert.match(
+  render(m.Results, { person: { id: "p" } }),
+  /Ingen tilgængelige krav/,
+);
+seed(["agreements", "p"], []);
+seed(
+  ["coachRoster", "p"],
+  [{ group_id: "g", athlete_id: "a", full_name: "Demo", group_name: "Test" }],
+);
+assert.match(render(m.Agreements), /Ny atletaftale/);
+assert.match(render(m.Roster), /roster-line/);
+seed(["coachRoster", "p"], []);
+assert(!render(m.Agreements).includes("Ny atletaftale"));
+const contact = { person_id: "a", display_name: "Demo" };
+seed(["contacts", "e"], [contact, contact]);
+assert.equal(render(m.Contacts).match(/Demo/g).length, 1);
 client.clear();
 console.log("Node checks passed");

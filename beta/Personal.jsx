@@ -179,9 +179,6 @@ export function Clubs({ db, person }) {
             ))}
           </select>
         </label>
-        <small>
-          Din primære klub afgør, hvilke nationale udtagelseskrav du ser.
-        </small>
         <button disabled={!draft} onClick={() => save.mutate(draft)}>
           Gem klubber
         </button>

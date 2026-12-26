@@ -1,3 +1,4 @@
+import { byPerson } from "./acceptance.mjs";
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { read, Feedback } from "./Tools";
@@ -148,25 +149,29 @@ export function Access({ db, id }) {
           <>
             <p>Trænere og gæstetrænere med adgang via dine grupper</p>
             {!q.data.rows.length && <p>Ingen registrerede træneradgange.</p>}
-            {q.data.rows.map((r, i) => (
-              <div className="person" key={i}>
+            {byPerson(q.data.rows, "viewer_person_id").map((group) => (
+              <div className="person" key={group[0].viewer_person_id}>
                 <div>
-                  <b>{r.viewer_name}</b>
-                  <small>
-                    {r.group_name} ·{" "}
-                    {{ group_coach: "Træner", guest_coach: "Gæstetræner" }[
-                      r.access_kind
-                    ] || "Anden rolle"}
-                  </small>
-                  <small>
-                    {[
-                      r.can_see_results && "Resultater",
-                      r.can_see_contact && "Kontaktoplysninger",
-                      r.can_see_agreement && "Atletaftale",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ") || "Ingen delte oplysninger"}
-                  </small>
+                  <b>{group[0].viewer_name}</b>
+                  {group.map((r, i) => (
+                    <div key={i}>
+                      <small>
+                        {r.group_name} ·{" "}
+                        {{ group_coach: "Træner", guest_coach: "Gæstetræner" }[
+                          r.access_kind
+                        ] || "Anden rolle"}
+                      </small>
+                      <small>
+                        {[
+                          r.can_see_results && "Resultater",
+                          r.can_see_contact && "Kontaktoplysninger",
+                          r.can_see_agreement && "Atletaftale",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ") || "Ingen delte oplysninger"}
+                      </small>
+                    </div>
+                  ))}
                 </div>
               </div>
             ))}
@@ -199,5 +204,70 @@ export function Access({ db, id }) {
           </>
         ))}
     </details>
+  );
+}
+
+export function Contacts({ db, id }) {
+  const [search, set] = useState("");
+  const q = useQuery({
+    queryKey: ["contacts", id],
+    queryFn: () => read(db.rpc("shared_contact_book")),
+    staleTime: 0,
+    gcTime: 0,
+  });
+  if (!q.data || q.isError) return <Feedback query={q} />;
+  const rows = byPerson(q.data, "person_id")
+    .map(([r]) => r)
+    .filter(
+      (r) =>
+        r.person_id !== id &&
+        [r.display_name, r.email, r.phone, ...(r.clubs || [])]
+          .join(" ")
+          .toLowerCase()
+          .includes(search.trim().toLowerCase()),
+    )
+    .sort((a, b) => a.display_name.localeCompare(b.display_name, "da"));
+  return (
+    <section className="panel">
+      <h1>Kontakter</h1>
+      <label>
+        Søg i dine grupper
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => set(e.target.value)}
+          placeholder="Navn, klub, telefon eller e-mail"
+        />
+      </label>
+      {!rows.length && (
+        <p>
+          {search
+            ? "Ingen kontakter matcher søgningen."
+            : "Ingen delte kontakter i dine grupper."}
+        </p>
+      )}
+      <ul>
+        {rows.map((r) => (
+          <li className="compact-row" key={r.person_id}>
+            <div>
+              <b>{r.display_name}</b>
+              <small>{r.clubs?.join(" · ")}</small>
+            </div>
+            <div>
+              {r.email && (
+                <a className="block more" href={"mailto:" + r.email}>
+                  {r.email}
+                </a>
+              )}
+              {r.phone && (
+                <a className="block more" href={"tel:" + r.phone}>
+                  {r.phone}
+                </a>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -1,3 +1,4 @@
+import { requirementRows } from "./acceptance.mjs";
 import Progress from "./Progress";
 import { Link } from "react-router-dom";
 import { Field, rpc } from "./Controls";
@@ -22,6 +23,7 @@ function Status({ q }) {
   );
 }
 export default function Results({ db, person, report }) {
+  const [chosenYear, season] = useState(null);
   const roster = useQuery({
     queryKey: ["roster", person.id, report],
     queryFn: () =>
@@ -50,11 +52,11 @@ export default function Results({ db, person, report }) {
           </select>
         </label>
       )}
-      <Catalog key={athlete} {...{ db, athlete, report }} />
+      <Catalog key={athlete} {...{ db, athlete, report, chosenYear, season }} />
     </section>
   );
 }
-function Catalog({ db, athlete, report }) {
+function Catalog({ db, athlete, report, chosenYear, season }) {
   const [selected, choose] = useState("");
   const q = useQuery({
     queryKey: ["disciplines", athlete],
@@ -86,6 +88,8 @@ function Catalog({ db, athlete, report }) {
         <Entry key={code} {...{ db, athlete, code }} />
       ) : (
         <History
+          chosenYear={chosenYear}
+          season={season}
           key={code}
           record={items.find((x) => x.code === code).can_record}
           {...{ db, athlete, code }}
@@ -305,16 +309,9 @@ function Entry({ db, athlete, code, edit, close }) {
     </form>
   );
 }
-function History({ db, athlete, code, record }) {
+function History({ db, athlete, code, record, chosenYear, season }) {
   const [edit, setEdit] = useState(null),
     [f, set] = useState({}),
-    [chosenYear, season] = useState(null),
-    [fallback] = useState(
-      +new Date().toLocaleDateString("da-DK", {
-        year: "numeric",
-        timeZone: "Europe/Copenhagen",
-      }),
-    ),
     [selected, pick] = useState([]),
     [trend, toggle] = useState(false);
   const national = useQuery({
@@ -324,9 +321,19 @@ function History({ db, athlete, code, record }) {
         p_person_id: athlete,
       }).catch(() => []),
   });
-  const year = chosenYear ?? national.data?.[0]?.season ?? fallback;
+  const available = useQuery({
+    queryKey: ["seasons", athlete, code],
+    staleTime: 0,
+    queryFn: () =>
+      rpc(db, "available_qualification_seasons", {
+        p_person_id: athlete,
+        p_code: code,
+      }),
+  });
+  const years = (available.data || []).map((r) => r.season);
+  const year = years.includes(chosenYear) ? chosenYear : years[0];
   const target = useQuery({
-    enabled: !national.isPending,
+    enabled: !!year,
     queryKey: ["lines", athlete, code, year],
     queryFn: () =>
       Promise.all([
@@ -342,16 +349,12 @@ function History({ db, athlete, code, record }) {
         national.data || [],
       ]),
   });
-  const [targets, category, context] = target.data || [[], null, []];
+  const [raw, category] = target.data || [[], null];
+  const context = national.data;
+  const targets = requirementRows(raw);
   const keyOf = (r) => r.reference_competition || r.id;
-  const name = (r) => r.reference_competition || r.group_name + " · " + r.name;
-  const lines = targets
-    .filter((x) => selected.includes(keyOf(x)))
-    .map((r, i) => ({
-      ...r,
-      color: ["#087483", "#b33951", "#7248bd", "#90621b"][i % 4],
-    }));
-
+  const name = (r) => r.reference_competition || r.name;
+  const lines = targets.filter((x) => selected.includes(keyOf(x)));
   const segments = useQuery({
     queryKey: ["history-format", code],
     queryFn: () =>
@@ -431,7 +434,8 @@ function History({ db, athlete, code, record }) {
           className="outline-action"
           onClick={() => {
             q.refetch();
-            target.refetch();
+            available.refetch();
+            if (year) target.refetch();
             national.refetch();
           }}
         >
@@ -526,66 +530,68 @@ function History({ db, athlete, code, record }) {
           />
           Trend
         </label>
-        <Field
-          label="Sæson"
-          key={year}
-          value={year}
-          choices={Array.from({ length: 101 }, (_, i) => [
-            2000 + i,
-            2000 + i + "/" + (2001 + i),
-          ])}
-          onChange={(e) => {
-            season(+e.target.value);
-            pick([]);
-          }}
-        />
-        {target.isError || target.isPending ? (
-          <Status q={target} />
+        {context?.[0] && !context[0].country_code && (
+          <p>
+            Primær klub mangler land. <Link to="/min-profil">Min profil</Link>
+          </p>
+        )}
+        {available.isError || available.isPending ? (
+          <Status q={available} />
+        ) : !year ? (
+          <p>Ingen tilgængelige krav for denne skytte og disciplin.</p>
         ) : (
           <>
-            <p>
-              {{
-                dame: "Dame",
-                herre: "Herre",
-                dame_junior: "Dame junior",
-                herre_junior: "Herre junior",
-              }[category] || "Konkurrenceklasse mangler"}
-            </p>
-            {context?.[0] && !context[0].country_code && (
-              <p>
-                Primær klub mangler land.{" "}
-                <Link to="/min-profil">Min profil</Link>
-              </p>
-            )}
-            {!targets.length && (
-              <p>
-                Ingen krav for det valgte år og den valgte klasse og disciplin.
-              </p>
-            )}
-            {[...new Map(targets.map((r) => [keyOf(r), name(r)]))].map(
-              ([n, label]) => (
-                <label key={n} className="choice-row">
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(n)}
-                    onChange={(e) =>
-                      pick(
-                        e.target.checked
-                          ? [...selected, n]
-                          : selected.filter((x) => x !== n),
-                      )
-                    }
-                  />
-                  {label}
-                </label>
-              ),
+            <Field
+              label="Sæson"
+              key={year}
+              value={year}
+              choices={years.map((y) => [y, y + "/" + (y + 1)])}
+              onChange={(e) => {
+                season(+e.target.value);
+                pick([]);
+              }}
+            />
+            {target.isError || target.isPending ? (
+              <Status q={target} />
+            ) : (
+              <>
+                <p>
+                  {{
+                    dame: "Dame",
+                    herre: "Herre",
+                    dame_junior: "Dame junior",
+                    herre_junior: "Herre junior",
+                  }[category] || "Konkurrenceklasse mangler"}
+                </p>
+                {[...new Map(targets.map((r) => [keyOf(r), r]))].map(
+                  ([n, item]) => (
+                    <label key={n} className="choice-row">
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(n)}
+                        onChange={(e) =>
+                          pick(
+                            e.target.checked
+                              ? [...selected, n]
+                              : selected.filter((x) => x !== n),
+                          )
+                        }
+                      />
+                      {name(item)}{" "}
+                      {!item.reference_competition && item.detail && (
+                        <small>({item.detail})</small>
+                      )}
+                    </label>
+                  ),
+                )}
+              </>
             )}
           </>
         )}
       </details>
       {lines.map((l, i) => (
         <b key={i} style={{ color: l.color }}>
-          {name(l)} {l.reference_competition && l.name} · {fmt(+l.points)}
+          {l.name} {l.detail && <small>({l.detail})</small>} · {fmt(+l.points)}
         </b>
       ))}
       {!rows.length ? (

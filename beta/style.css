@@ -390,3 +390,42 @@ details.panel > summary {
 .panel [role="alert"] {
   color: #9a2838;
 }
+.compact-row,
+.roster-line {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #dfe8ef;
+  overflow-wrap: anywhere;
+}
+.compact-row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.compact-row .more {
+  margin: 0;
+}
+.roster-line details {
+  flex: 1;
+}
+.roster-line summary small {
+  display: inline;
+  margin-left: 10px;
+}
+.roster-line > label {
+  padding: 5px;
+}
+@media (max-width: 640px) {
+  .roster-line summary small {
+    display: block;
+    margin-left: 16px;
+  }
+  .compact-row {
+    display: block;
+  }
+  header nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

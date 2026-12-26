@@ -1,3 +1,4 @@
+import { distances } from "./acceptance.mjs";
 import { Avatar, Clubs } from "./Personal";
 import Contact, { Access } from "./Contact";
 import React, { useState } from "react";
@@ -261,23 +262,39 @@ function Disciplines({ db, id }) {
             onChange={(e) => filter(e.target.value)}
           />
           {!options.length && <p>Ingen discipliner fundet.</p>}
-          {options.map((x) => (
-            <label key={x.code}>
-              <input
-                type="checkbox"
-                checked={chosen.includes(x.code)}
-                onChange={(e) => {
-                  save.reset();
-                  set(
-                    e.target.checked
-                      ? [...chosen, x.code]
-                      : chosen.filter((c) => c !== x.code),
-                  );
-                }}
-              />{" "}
-              {name(x)}
-            </label>
-          ))}
+          {distances(items).map(([title, items]) => {
+            const matching = items.filter((x) => options.includes(x));
+            return matching.length ? (
+              <details
+                key={title + Boolean(search.trim())}
+                open={search.trim() ? true : undefined}
+              >
+                <summary>
+                  {title} ·{" "}
+                  {items.filter((x) => chosen.includes(x.code)).length} valgt
+                </summary>
+                <div className="grid gap-2">
+                  {matching.map((x) => (
+                    <label key={x.code}>
+                      <input
+                        type="checkbox"
+                        checked={chosen.includes(x.code)}
+                        onChange={(e) => {
+                          save.reset();
+                          set(
+                            e.target.checked
+                              ? [...chosen, x.code]
+                              : chosen.filter((c) => c !== x.code),
+                          );
+                        }}
+                      />{" "}
+                      {name(x)}
+                    </label>
+                  ))}
+                </div>
+              </details>
+            ) : null;
+          })}
           <button disabled={!changes} onClick={() => save.mutate(chosen)}>
             Gem discipliner
           </button>

@@ -1,3 +1,5 @@
+import { Contacts } from "./Contact";
+import { Users } from "lucide-react";
 import Admin from "./Admin";
 import Qualifications from "./Qualifications";
 import Agreements from "./Agreements";
@@ -53,6 +55,7 @@ const pages = [
   ["/aktiviteter", "Aktiviteter", ListChecks],
   ["/statistik", "Statistik", ChartNoAxesColumn],
   ["/min-profil", "Min profil", User],
+  ["/kontakter", "Kontakter", Users],
   ["/mere", "Flere funktioner", LayoutGrid],
   ["/notifikationer", "Notifikationer", Bell],
   ["/indberet", "Indberet resultat", Plus],
@@ -399,6 +402,12 @@ function Shell({ id, path }) {
             )
           ) : me.isError ? (
             <button onClick={() => me.refetch()}>Hent profil igen</button>
+          ) : (
+            <p>Henter profil…</p>
+          )
+        ) : path === "/kontakter" ? (
+          me.data ? (
+            <Contacts db={db} id={me.data.id} />
           ) : (
             <p>Henter profil…</p>
           )
