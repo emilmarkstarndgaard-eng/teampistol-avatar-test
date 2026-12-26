@@ -15,7 +15,7 @@ Performio er i testfasen. Den oprindelige hjemmeside og React-betaen er tilgæng
 
 ### GitHub
 
-- [Repository](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test) · [main](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/tree/main) indeholder det oprindelige site og bygget beta. Seneste registrerede udgivelse er [974db65](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/commit/974db65).
+- [Repository](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test) · [main](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/tree/main) indeholder det oprindelige site og bygget beta. Seneste registrerede udgivelse er [2610445](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/commit/2610445).
 - [Betaens kildekode](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/tree/beta/navigation/beta) bruger også filer i roden. Ved særskilt aftalt betaudgivelse kopieres kun indholdet af beta/dist til beta/ på main. Bevar ældre versionsmærkede filer til åbne faner. Flet ikke udviklingsgrenen direkte ind i main.
 - [Historisk del 21](docs/del-21-skytteadministration.md) stammer fra codex/del-21-skytteadministration. Andre codex/* og fix/* er opgavegrene. Ingen separat releasegren er bekræftet.
 
@@ -30,6 +30,17 @@ Performio er i testfasen. Den oprindelige hjemmeside og React-betaen er tilgæng
 [Den oprindelige testvejledning](README_START_HER.md) beskriver avatartesten. Den er historisk. Projektindstillinger og aktive job er ikke genkontrolleret ved overdragelsen.
 
 ## Seneste implementering og tidligere kontrol
+
+### Accepttest · rettelsesrunde 1
+
+- Kilde 6bbb52f, betaudgivelse 2610445. Kun beta/ ændret på main. Alle 11 udgivne filer matchede buildet ved HTTP-kontrol. [Kontakter](https://performio.dk/beta/kontakter) har egen indgang. Se ROADMAP.md for alle 11 punkter.
+- Migration [20261227090000](supabase/migrations/20261227090000_acceptance_coaching_and_seasons.sql) anvendt i fælles tp_next. Den tidligere aftalevisning og React kunne arbejde med eksisterende versioner, men manglede oprettelse af første aftale. Ny create_athlete_agreement opretter aftale og første version samlet. delete_coach_interaction kræver forfatter og aktuel træneradgang. Begge handlinger logges. available_qualification_seasons genbruger adgangsreglerne for krav. Kontaktlisten bruger eksisterende shared_contact_book.
+- Build, git diff --check og node check-react.mjs bestod inkl. 107 tidligere kaldnavne, syntetisk React-rendering, kontaktgruppering, tom aftaleliste, afstande, farver og tom sæsonliste. [SQL-prøve](supabase/tests/acceptance_coaching.sql) bestod med rollback. Kontrollerede delte felter, direkte tabeladgang som skytte, udenforstående, træneradgang, forkert gruppe, version 1 og 2, afvisning af anden forfatter og audit.
+- [Maribo-demo](https://performio.dk/beta/aktiviteter?id=91d5bece-56f6-4eeb-b7b3-5ef59cdbe5d9) 29.–31. januar 2027 er efter ejerens præcisering synlig i Team Pistol på den fælles backend. Tilmelding lukket. Den oprindelige aktivitet blev kun læst. 18 syntetiske skytter og 3 trænere uden login eller kontaktdata. 13 tilmeldte, 3 udtagne og 3 trænere deltager. Af fem forhåndstilmeldinger er tre bekræftet, én afvist og én ubesvaret. Kontrolleret 6/6, 5/8 og 5/8 på holdene, 13 passagerer i fem biler, én mangler kørsel, 29 tildelinger over to nætter i fem trepersonersværelser, ingen overbelægning. Ingen beskeder i notifikationer eller aktivitetskø ved oprettelse.
+- Demoen er vedvarende. De 21 aktive profiler med præfikset [M27] kan også fremgå af gruppens øvrige lister. Før oprydning skal aktivitets-id, præfiks, deltager-, træner- og forhåndstilmeldingsrelationer sammenholdes. Stop ved nye relationer, login, virkelige data eller afvigende antal. Afprøv særskilt godkendt oprydning med rollback først. Slet aldrig alene efter navn.
+- Ingen browser eller visuel test i denne runde. Afprøv manuelt mobilvisning, eksport, sletningsdialog, aftalegodkendelser, delingsændringer, kravvalg og demoens deltager-, transport- og overnatningsoversigter med passende roller.
+
+### Tidligere udgivelser
 
 - 80f1a28 flyttede avanceret statistik, aktivitetsadministration, praktisk redigering og brugeradministration til React. Kun Google Kalender bruger stadig iframe. Ingen databaseændringer. [Statistik](https://performio.dk/beta/statistik?vis=analyse) og [brugeradministration](https://performio.dk/beta/mere?vis=brugere). Åbn administration og praktisk information fra den konkrete aktivitet.
 - 974db65 udgav otte indgange og to versionsmærkede filer under beta/. Alle ti filer matchede buildet ved HTTP-kontrol. De ældre filer er bevaret. Build, git diff --check og node check-react.mjs bestod. 107 direkte kaldnavne fra de tilhørende oprindelige scripts blev genfundet. Syntetiske Node-kontroller dækkede bl.a. synlighed, kladde, tilmelding, adgangsafvisning, datoer, filtre, serier og ruteindgange. Ingen browser, live-login, mails eller dataændringer i test.

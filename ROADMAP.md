@@ -52,3 +52,19 @@ Der findes [migrationsfiler](supabase/migrations), [offentlig politik](https://p
 - **Status A–D** – tekniske kontroller bestået, offentliggjort som 974db65. Ejerens praktiske accept og kontrol af reale rettigheder udestår. Se STATUS.md.
 - **Før bred lancering** – afklar miljøadskillelse, adgangsrevision, maillevering, retentionsjob, backup og privatliv. Planlæg afgrænsede acceptprøver. Browser og visuel kontrol kræver udtrykkelig godkendelse.
 - **Senere muligheder** – flere våbentyper, yderligere nationale krav og redigering af kalender. Ingen fast dato eller aftale om at erstatte hovedsiden endnu.
+
+## Accepttest · rettelsesrunde 1
+
+Implementeret i 6bbb52f og udgivet under beta/ i 2610445. Teknisk kontrol gennemført, praktisk accept udestår. Se STATUS.md for test og afgrænsning.
+
+1. Forfatteren kan slette en trænerinteraktion med bekræftelse, serverkontrol og audit.
+2. Kompakt atletliste med foldbare detaljer, markering, filtre, kopiering og eksport.
+3. Trænere kan vælge skytte og gruppe og oprette første aftale med eksisterende versions- og godkendelsesflow.
+4. Afstande i lukkede disciplinmenuer med antal valgte og automatisk åbning ved søgning.
+5. Søgbar kontaktliste i fælles navigation med delingsfiltre og én række pr. person.
+6. Hvem har adgang samler grupper og roller efter person-id.
+7. Overflødig klubforklaring fjernet. Fejl ved manglende land bevares.
+8. Krav vises uden gruppepræfiks. Gruppen kan skelne ens navne.
+9. Oprindelige kravfarver knyttes til rang eller placering i hele kravlisten før valg.
+10. Sæsoner filtreres efter tilgængelige krav. Gyldigt valg bevares, ellers vælges seneste sæson.
+11. Særskilt Maribo-demo med hold, program, møde, rejser, biler, overnatninger, bestilling og hjælpere. Ejeren valgte gruppesynlighed. Lukket for nye tilmeldinger. Testpersonerne er aktive i gruppen og skal gennemgås inden bred lancering.
