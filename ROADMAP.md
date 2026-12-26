@@ -12,18 +12,18 @@
 
 ## Kendte leverancer på tværs af delene
 
-**Beta** betyder at området har en React-visning. **Delvis** betyder at nogle funktioner stadig bruger den oprindelige formular eller mangler verifikation. **Aftalt** beskriver krav med uafklaret implementeringsgrad. Ingen af mærkerne garanterer fuld test.
+**Beta** betyder at området har en React-visning. **Delvis** betyder at verifikation udestår. **Aftalt** beskriver krav med uafklaret implementeringsgrad. Ingen af mærkerne garanterer fuld test.
 
 | Område | Status | Krav og beslutninger |
 |---|---|---|
 | Navigation og forside | Beta | Performio, ens navigation efter login, ingen menu ved login, undgå loginblink. Vis gruppe- og klubnavne, kommende aktiviteter med mødetid og sted, kalender, statistik og indberetning for alle. Min profil i menuen. Tilbageknapper og direkte links uden .html i beta. |
 | Profil og klubber | Beta | Kontrollér navn, kræv fødselsdato og konkurrencekategori ved oprettelse. Fold Performio-id og discipliner sammen. Søg i fælles klubkatalog og anmod om manglende klubber. Klub kan være registreret uden aktiv organisation. Helsingør og Helsingør Salon er forskellige. Kolding og Kolding-Bramdrup samles. Primær klub afgør nation. |
-| Brugere og roller | Delvis | Skeln mellem person, login og medlemskab. Invitér en eksisterende person uden dublet. Understøt kombinerede roller og skrivebeskyttet »Vis som«. Bevar adgangsgrænser ved direkte kald. Administration bruger ældre formular. |
+| Brugere og roller | Delvis | Skeln mellem person, login og medlemskab. Invitér en eksisterende person uden dublet. Understøt kombinerede roller og skrivebeskyttet »Vis som«. Bevar adgangsgrænser ved direkte kald. Administration bruger React. |
 | Discipliner og resultater | Beta / delvis | Gruppeadmin kan definere lokale discipliner, serieformat og version. Bevar historiske formater. Stort begyndelsesbogstav og Militær hurtigskydning. Skytte og autoriseret træner kan indberette med løbende total. Riffeludvidelse er en mulighed uden aftalt katalog. |
-| Statistik og krav | Delvis | Dynamisk antal seriegennemsnit uden gentaget skudantal. Periode, historik, seneste resultater, rekord, graf, trend og valgbare udtagelseskrav. Klasse fra fødselsdato og konkurrencekategori. Nationale krav pr. land, sæson, disciplin og klasse. Danske EM/VM-krav fra Skydesport Danmark for 2026/2027. Årlig vedligeholdelse. Trænere og gruppeadmin kan oprette gruppekrav eller kopiere nationale. Avanceret statistik mangler React. |
+| Statistik og krav | Delvis | Dynamisk antal seriegennemsnit uden gentaget skudantal. Periode, historik, seneste resultater, rekord, graf, trend og valgbare udtagelseskrav. Klasse fra fødselsdato og konkurrencekategori. Nationale krav pr. land, sæson, disciplin og klasse. Danske EM/VM-krav fra Skydesport Danmark for 2026/2027. Årlig vedligeholdelse. Trænere og gruppeadmin kan oprette gruppekrav eller kopiere nationale. Avanceret statistik er integreret i React. |
 | Aktiviteter og udtagelser | Delvis | Vis relevante aktiviteter på tværs af grupper efter adgang. Oprettelse, særskilt offentliggørelse og åbning af tilmelding. Gem hemmelige udtagelser indtil offentliggørelse, fjern og genvælg skytter uden dubletter. Kontrollér synlighed før frigivelse. |
 | Tilmelding og deltagere | Beta / delvis | Forhåndstilmelding reserverer plads, sender notifikation og kræver svar. Frist i dage før start. Vis forhåndstilmeldte separat med afventer, bekræftet eller deltager ikke. Frigiv plads ved afslag. Hold, venteliste, deltagertal, filtrering og CSV. Udelad inaktive profiler fra aktuelle lister. |
-| Praktisk information | Delvis | Atletvisning som standard. Træner vælger Ret information. Brug første dags start og sted, tillad særskilt mødetid. Program med valgbare eksisterende samlinger, dokumenter og hjælperrettigheder. Datoer fra aktivitetens periode, danske månedsnavne og 24-timers tider. Redigering mangler React. |
+| Praktisk information | Delvis | Atletvisning som standard. Træner vælger Ret information. Brug første dags start og sted, tillad særskilt mødetid. Program med valgbare eksisterende samlinger, dokumenter og hjælperrettigheder. Datoer fra aktivitetens periode, danske månedsnavne og 24-timers tider. Redigering er flyttet til React. |
 | Transport og overnatning | Beta / delvis | Vis altid transportbehov. Biler, passagerer og pladser. Rejsevalg Bil, Bus, Tog, Fly og Færge med tidszoner og omregning til dansk tid. Knyt værelser til sted og nat, kontrollér kapacitet. Bestillingsoversigt sidst med fælles, egen og manglende svar. Regional samling var et eksempel, ikke en fast dataskabelon. |
 | Trænerværktøjer | Beta | Atletoversigt med interaktioner pr. skytte. Instruktion, coaching eller samtale med dato, beskrivelse og rettelser. Interne noter til koordinering i trænerteamet. Versionsstyrede atletaftaler med fælles mål, arbejdspunkter og godkendelse. |
 | Kalender og beskeder | Beta / delvis | Delt Google-kalender på egen side og som genvej, månedsvisning og dansk tidszone. Direkte kalenderredigering er et ønske med uafklaret adgang og omfang. Notifikationer, invitation og nulstilling via Performio. Levering og afsender for alle mailtyper kræver særskilt kontrol. |
@@ -45,7 +45,10 @@ Der findes [migrationsfiler](supabase/migrations), [offentlig politik](https://p
 
 ## Videre udvikling
 
-- **Foreslået næste opgave** – ChatGPT beskriver funktioner og acceptkriterier for avanceret statistik ud fra den eksisterende formular. Codex implementerer efter bestilling.
-- **Resterende flytning** – aktivitetsadministration, praktisk redigering og brugeradministration. Bevar eksisterende links, rettigheder og data. Prioritering er åben.
+- **A · Avanceret statistik** – implementeret i beta med periode, filtre, trend, nationale krav, gruppekrav og begrundede rettelser.
+- **B · Aktivitetsadministration** – implementeret i beta med separate trin for kladde, udtagelser, publicering og tilmelding samt adgang til deltagere, hold, eksport og venteliste.
+- **C · Praktisk redigering** – implementeret i beta med mødetider, program, rejser, steder, værelsestildeling, dokumenter og adgang til hjælpere.
+- **D · Brugeradministration** – implementeret i beta med gruppe- og organisationsadgang, tilknytning, invitationer, roller, disciplinversioner, klubber, nationale krav og privatliv.
+- **Status A–D** – tekniske kontroller bestået, offentliggjort som 974db65. Ejerens praktiske accept og kontrol af reale rettigheder udestår. Se STATUS.md.
 - **Før bred lancering** – afklar miljøadskillelse, adgangsrevision, maillevering, retentionsjob, backup og privatliv. Planlæg afgrænsede acceptprøver. Browser og visuel kontrol kræver udtrykkelig godkendelse.
 - **Senere muligheder** – flere våbentyper, yderligere nationale krav og redigering af kalender. Ingen fast dato eller aftale om at erstatte hovedsiden endnu.

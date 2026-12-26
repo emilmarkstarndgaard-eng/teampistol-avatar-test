@@ -4,7 +4,7 @@ Læs fra [beta/navigation](https://github.com/emilmarkstarndgaard-eng/teampistol
 
 ## Aktuel version
 
-Performio er i testfasen. Den oprindelige hjemmeside og React-betaen er tilgængelige parallelt ifølge seneste udgivelseskontrol. Betaen har fælles navigation, direkte adresser uden .html og fire resterende indlejrede formularer. Der er ikke dokumenteret en endelig produktionsgodkendelse.
+Performio er i testfasen. Den oprindelige hjemmeside og React-betaen er tilgængelige parallelt ifølge seneste udgivelseskontrol. Betaen har fælles navigation, direkte adresser uden .html og React-komponenter til alle fire tidligere indlejrede formularområder. Der er ikke dokumenteret en endelig produktionsgodkendelse.
 
 | Miljø | Adresse og afgrænsning |
 |---|---|
@@ -15,7 +15,7 @@ Performio er i testfasen. Den oprindelige hjemmeside og React-betaen er tilgæng
 
 ### GitHub
 
-- [Repository](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test) · [main](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/tree/main) indeholder det oprindelige site og bygget beta. Seneste registrerede udgivelse er [ba4d92a](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/commit/ba4d92a).
+- [Repository](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test) · [main](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/tree/main) indeholder det oprindelige site og bygget beta. Seneste registrerede udgivelse er [974db65](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/commit/974db65).
 - [Betaens kildekode](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/tree/beta/navigation/beta) bruger også filer i roden. Ved særskilt aftalt betaudgivelse kopieres kun indholdet af beta/dist til beta/ på main. Bevar ældre versionsmærkede filer til åbne faner. Flet ikke udviklingsgrenen direkte ind i main.
 - [Historisk del 21](docs/del-21-skytteadministration.md) stammer fra codex/del-21-skytteadministration. Andre codex/* og fix/* er opgavegrene. Ingen separat releasegren er bekræftet.
 
@@ -31,15 +31,17 @@ Performio er i testfasen. Den oprindelige hjemmeside og React-betaen er tilgæng
 
 ## Seneste implementering og tidligere kontrol
 
+- 80f1a28 flyttede avanceret statistik, aktivitetsadministration, praktisk redigering og brugeradministration til React. Kun Google Kalender bruger stadig iframe. Ingen databaseændringer. [Statistik](https://performio.dk/beta/statistik?vis=analyse) og [brugeradministration](https://performio.dk/beta/mere?vis=brugere). Åbn administration og praktisk information fra den konkrete aktivitet.
+- 974db65 udgav otte indgange og to versionsmærkede filer under beta/. Alle ti filer matchede buildet ved HTTP-kontrol. De ældre filer er bevaret. Build, git diff --check og node check-react.mjs bestod. 107 direkte kaldnavne fra de tilhørende oprindelige scripts blev genfundet. Syntetiske Node-kontroller dækkede bl.a. synlighed, kladde, tilmelding, adgangsafvisning, datoer, filtre, serier og ruteindgange. Ingen browser, live-login, mails eller dataændringer i test.
 - 24b52bc flyttede gruppekrav, aktivitetshjælpere og de resterende profilindstillinger til React. Sletningsanmodning via mail er bevaret.
 - 5a7462f flyttede bl.a. tilmelding, praktisk læsevisning, atletoversigt, interaktioner, hold og atletaftaler. f173a6f udvidede bl.a. transport, bestillinger, profil og statistik.
-- Seneste historiske beta-build bestod. Simuleret browserforløb bestod ved 375 og 1280 px med forskellige roller. Der blev bl.a. kontrolleret disciplin og klasse ved lagring, hjælperrettigheder, validering og mail-link. Alle 27 byggede filer matchede udgivelsen. Det dokumenterer hverken live-adgangskontrol eller fuld rolletest på begge bredder.
+- Den forrige beta-build bestod. Simuleret browserforløb bestod ved 375 og 1280 px med forskellige roller. Der blev bl.a. kontrolleret disciplin og klasse ved lagring, hjælperrettigheder, validering og mail-link. Alle 27 byggede filer matchede udgivelsen. Det dokumenterer hverken live-adgangskontrol eller fuld rolletest på begge bredder.
 - Del 21 dokumenterer tilbagerullede databaseprøver, 17 simulerede handler-scenarier, fire mobilscenarier og afvisning uden login. Se delrapporten for afgrænsning. Brugeren bekræftede senere en invitation til en eksisterende profil efter gensendelse.
-- Overdragelsen omfatter kun Git- og dokumentkontrol. Ingen ny funktionstest, browser, migration eller udgivelse.
+
 
 ## Kendte problemer og næste skridt
 
-1. De resterende indlejrede sider kan give ujævne sideskift. Forslaget er først at specificere [avanceret statistik](https://performio.dk/beta/statistik?vis=analyse), herunder filtrering, krav, historik og redigering. Rækkefølgen kræver ejerens beslutning.
-2. Aktivitetsadministration, redigering af praktisk information og brugeradministration mangler tilsvarende flytning. Funktionerne findes i de gamle formularer.
+1. Ejerens praktiske og visuelle accept udestår. Brug syntetiske profiler. Kontrollér filtre, krav, historik og rettelser, kladde og publicering, hold, venteliste, eksport, frister, program, rejser, dokumenter og værelser samt adgang ved forskellige roller, medlemsændringer og invitation til en kontrolleret adresse.
+2. Kontrol af kaldnavne dækker ikke alle argumenter, RLS eller maillevering. Datoer, grunddata og sted gemmes fortsat via separate kald. Ved delvise fejl skal gemte værdier kontrolleres før gentagelse. Heller ingen garanti for fuld visuel funktion på alle skærmstørrelser.
 3. Tidligere fejl med loginblink, inaktive deltagere og invitationslevering er behandlet. Ingen ny bekræftet reproduktion foreligger. Del 21 efterlod en praktisk invitationstest med ren trænerrolle og en sikkerhedsrevision. Gæstetræneradgang har siden fået en brugerflade. Fuld live-kontrol udestår.
 4. Afklar driftsmiljø, backup, aktive slettejob, godkendelsesflow, mailopsætning og juridisk vurdering før bred lancering. Se [planen](ROADMAP.md). Der foreligger ingen samlet verificeret fejlliste.
