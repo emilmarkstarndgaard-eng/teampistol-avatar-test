@@ -17,6 +17,9 @@ for (const [key, [source, title]] of Object.entries(modules)) {
       "opret",
       "interaktioner",
       "aftaler",
+      "hjaelpere",
+      "profilvalg",
+      "atleter",
     ].includes(key)
   )
     continue;

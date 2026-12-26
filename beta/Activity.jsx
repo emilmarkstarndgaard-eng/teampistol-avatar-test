@@ -1,3 +1,4 @@
+import Helpers from "./Helpers";
 import { downloadCSV } from "./csv";
 import Registration from "./Registration";
 import Practical from "./Practical";
@@ -111,6 +112,8 @@ export default function Activity({
       ["Aktivitetshjælpere", "hjaelpere"],
       ["Bestillingsoversigt", "bestilling"],
     );
+  if (view === "hjaelpere")
+    return <Helpers key={id} event={e} {...{ db, person, coach }} />;
   if (view === "hold")
     return coach ? (
       <Sessions {...{ db, id, person }} />

@@ -1,3 +1,4 @@
+import Qualifications from "./Qualifications";
 import Agreements from "./Agreements";
 import { Create, Roster, Interactions } from "./Coach";
 import { Avatar } from "./Personal";
@@ -248,6 +249,8 @@ function Shell({ id, path }) {
       "bestilling",
       "tilmelding",
       "hold",
+      "hjaelpere",
+      "profilvalg",
       "deltagerliste",
     ].includes(view) &&
     (view !== "praktisk" || params.get("ret") === "1") &&
@@ -393,12 +396,7 @@ function Shell({ id, path }) {
           tool === "aftaler" ||
           tool === "opret" ||
           tool === "interaktioner" ||
-          (tool === "atleter" &&
-            !(
-              params.has("krav") ||
-              params.has("qualificationGroup") ||
-              hash === "#qualificationPanel"
-            )) ? (
+          tool === "atleter" ? (
             me.data ? (
               tool === "aftaler" ? (
                 <Agreements db={db} person={me.data.id} />
@@ -408,6 +406,15 @@ function Shell({ id, path }) {
                 <Interactions
                   key={search}
                   params={params}
+                  db={db}
+                  person={me.data.id}
+                />
+              ) : params.has("krav") ||
+                params.has("qualificationGroup") ||
+                hash === "#qualificationPanel" ? (
+                <Qualifications
+                  key={search}
+                  requested={params.get("qualificationGroup")}
                   db={db}
                   person={me.data.id}
                 />

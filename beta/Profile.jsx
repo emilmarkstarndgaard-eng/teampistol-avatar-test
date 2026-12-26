@@ -1,7 +1,5 @@
 import { Avatar, Clubs } from "./Personal";
 import Contact, { Access } from "./Contact";
-import { Link } from "react-router-dom";
-import { moduleLink } from "./modules.mjs";
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { formatDate } from "../display-dates";
@@ -171,15 +169,26 @@ export default function Profile({ db, person, sb, user }) {
           </button>
           <small role="status">{copy}</small>
         </details>
+        <details>
+          <summary>Sletning af min Performio-profil</summary>
+          <p>
+            Vil du have din profil slettet på tværs af grupper, kan du skrive
+            til Emil Strandgaard. Han kontakter dig direkte for at bekræfte din
+            anmodning.
+          </p>
+          <a
+            className="more"
+            href="mailto:emstrander@gmail.com?subject=Anmodning%20om%20sletning%20af%20Performio-profil"
+          >
+            Skriv til Emil
+          </a>
+        </details>
       </section>
       <section className="panel grid gap-4">
         <h2>Grupper og klubber</h2>
         <p>{person.names || "Ingen aktive tilknytninger"}</p>
         <Clubs db={db} person={person} />
         <Disciplines db={db} id={person.id} />
-        <Link className="more" to={moduleLink("profilvalg")}>
-          Flere indstillinger og adgang →
-        </Link>
       </section>
     </div>
   );

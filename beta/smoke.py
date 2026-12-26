@@ -13,6 +13,9 @@ with sync_playwright() as pw:
   def mock(r):
    url=r.request.url
    response=[]
+   if '/qualification_coach_groups' in url: response=[dict(group_id='g',group_name='Testgruppe')]
+   if '/event_helper_admin_list' in url: response=[dict(person_id='i',full_name='Ida')]
+   if '/save_group_qualification_target' in url: response='q'
    if '/auth/v1/user' in url: response=dict(id='demo')
    if '/my_notifications' in url: response=[dict(id='n',title='Besked',body='Hej',created_at='2027-01-01')]
    if '/rpc/' in url: calls[url.split('/rpc/')[1]]=r.request.post_data_json
@@ -42,7 +45,7 @@ with sync_playwright() as pw:
    if 'record_discipline_result' in url: saved.append(r.request.post_data_json)
    if 'results?' in url: response=[dict(id=1,shot_date='2027-01-02',result_series=[dict(score=93,series_number=j+1,segment_id=1) for j in range(count)]),dict(id=2,shot_date='2027-01-01',result_series=[dict(score=92,series_number=j+1,segment_id=1) for j in range(count)])]
    if 'my_profile_setup' in url: response=[dict(required=False,confirmed=True,category='dame')]
-   if '/discipline_catalog' in url: response=[dict(code='one',name='Demo 1',selectable=True),dict(code='two',name='Demo 2',selectable=True)]
+   if '/discipline_catalog' in url: response=[dict(code='one',active=True,name='Demo 1',selectable=True),dict(code='two',name='Demo 2',selectable=True)]
    if '/events?' in url: response=dict(id='1',group_id='g',visibility='open',event_type='training',title='Samling',starts_at='2027-01-02T09:00:00Z',ends_at='2027-01-03T09:00:00Z')
    if '/events?' in url and 'id=eq.' not in url: response=[response]
    if width==1280 and ('group_memberships?' in url or 'group_role_grants?' in url): response=[dict(group_id='g',role='coach',status='active')]
@@ -100,6 +103,8 @@ with sync_playwright() as pw:
   p.get_by_text('Gennemsnit pr. serie').click()
   assert p.locator('details .metric').count()==count
   p.click('nav a[href$="/min-profil"]')
+  p.get_by_text("Sletning af min Performio-profil").click()
+  assert p.get_by_text("Skriv til Emil").get_attribute("href").startswith("mailto:emstrander@gmail.com")
   p.get_by_text('Ret oplysninger').click()
   p.get_by_label('Fødselsdato').fill('1999-03-03')
   p.get_by_text('Gem oplysninger').click()
@@ -142,6 +147,16 @@ with sync_playwright() as pw:
   assert p.get_by_text('Atletoversigt',exact=True).count()==int(width==1280)
   if width==1280:
    p.get_by_text('Atletoversigt',exact=True).click()
+   p.get_by_text('Administrér udtagelseskrav →').click()
+   p.set_viewport_size(dict(width=375,height=850))
+   p.get_by_label('Navn på krav').fill('Landshold')
+   p.fill('[name=points]','540')
+   p.get_by_text('Gem krav',exact=True).click()
+   p.get_by_text('Kravet er gemt.').wait_for()
+   assert calls['save_group_qualification_target']['p_code']=='one' and calls['save_group_qualification_target']['p_class']=='dame'
+   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+   p.set_viewport_size(dict(width=width,height=850))
+   p.get_by_text('← Tilbage',exact=True).click()
    p.get_by_text('Trænerinteraktioner →').click()
    p.get_by_text('Ny interaktion').click()
    p.fill('textarea','Aftalt opfølgning')
@@ -188,6 +203,20 @@ with sync_playwright() as pw:
   p.get_by_text('Kørslen er gemt.').wait_for()
   assert calls['offer_event_ride']['p_departure']=='2027-01-02T07:30:00.000Z'
   p.get_by_text('← Tilbage til aktivitet').click()
+  assert p.get_by_text('Aktivitetshjælpere',exact=True).count()==int(width==1280)
+  if width==1280:
+   p.get_by_text('Aktivitetshjælpere',exact=True).click()
+   p.get_by_label('Vælg hjælper').select_option('i')
+   p.get_by_text('Gem adgang').click()
+   p.get_by_text('Vælg mindst én rettighed.').wait_for()
+   p.get_by_label('Værelser').check()
+   p.set_viewport_size(dict(width=375,height=850))
+   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+   p.get_by_text('Gem adgang').click()
+   p.get_by_text('Hjælperadgangen er gemt.').wait_for()
+   assert calls['set_event_helper_grant']['p_can_manage_rooms'] and not calls['set_event_helper_grant']['p_can_manage_transport']
+   p.set_viewport_size(dict(width=width,height=850))
+   p.get_by_text('← Tilbage til aktivitet').click()
   p.get_by_text('Dokumenter',exact=True).click()
   p.get_by_text('Ingen dokumenter endnu.').wait_for()
   assert p.get_by_text('Tilføj PDF').count()==int(width==1280)
