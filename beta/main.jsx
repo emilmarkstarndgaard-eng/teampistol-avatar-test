@@ -1,8 +1,9 @@
+import Admin from "./Admin";
 import Qualifications from "./Qualifications";
 import Agreements from "./Agreements";
 import { Create, Roster, Interactions } from "./Coach";
 import { Avatar } from "./Personal";
-import { FormPage, More, Inbox, Catalog } from "./Tools";
+import { More, Inbox, Catalog } from "./Tools";
 import { modules, moduleLink, eventTools } from "./modules.mjs";
 import { Bell, Notebook, LayoutGrid } from "lucide-react";
 import Activity from "./Activity";
@@ -244,37 +245,19 @@ function Shell({ id, path }) {
   const params = new URLSearchParams(search);
   const view = params.get("vis");
   const tool =
-    ![
-      "transport",
-      "bestilling",
-      "tilmelding",
-      "hold",
-      "hjaelpere",
-      "profilvalg",
-      "deltagerliste",
-    ].includes(view) &&
-    (view !== "praktisk" || params.get("ret") === "1") &&
-    Object.hasOwn(modules, view) &&
-    moduleLink(view).split("?")[0] === path &&
-    (!eventTools.includes(view) || params.get("id"))
+    ["opret", "aftaler", "interaktioner", "atleter", "brugere"].includes(
+      view,
+    ) && moduleLink(view).split("?")[0] === path
       ? view
       : null;
+  const qualification =
+    tool === "atleter" &&
+    (params.has("krav") ||
+      params.has("qualificationGroup") ||
+      hash === "#qualificationPanel");
+  const editInfo = view === "praktisk" && params.get("ret") === "1";
   const back =
-    tool === "praktisk"
-      ? moduleLink("praktisk", { id: params.get("id") })
-      : tool === "interaktioner" ||
-          (tool === "atleter" &&
-            (params.has("krav") ||
-              params.has("qualificationGroup") ||
-              hash === "#qualificationPanel"))
-        ? moduleLink("atleter")
-        : tool === "deltagerliste"
-          ? "/aktiviteter?id=" +
-            encodeURIComponent(params.get("id")) +
-            "&vis=deltagere"
-          : eventTools.includes(tool)
-            ? "/aktiviteter?id=" + encodeURIComponent(params.get("id"))
-            : path;
+    tool === "interaktioner" || qualification ? moduleLink("atleter") : path;
   useEffect(() => {
     document.title =
       (Object.hasOwn(modules, view)
@@ -371,13 +354,10 @@ function Shell({ id, path }) {
             </Link>
           </section>
         ) : tool ? (
-          <Link to={back}>
-            ←{" "}
-            {tool === "praktisk"
-              ? "Tilbage til praktisk information"
-              : eventTools.includes(tool)
-                ? "Tilbage til aktivitet"
-                : "Tilbage"}
+          <Link to={back}>← Tilbage</Link>
+        ) : activity && editInfo ? (
+          <Link to={moduleLink("praktisk", { id: activity })}>
+            ← Tilbage til praktisk information
           </Link>
         ) : activity ? (
           <Link
@@ -393,41 +373,34 @@ function Shell({ id, path }) {
           <Link to="/">← Tilbage til forsiden</Link>
         )}
         {tool ? (
-          tool === "aftaler" ||
-          tool === "opret" ||
-          tool === "interaktioner" ||
-          tool === "atleter" ? (
-            me.data ? (
-              tool === "aftaler" ? (
-                <Agreements db={db} person={me.data.id} />
-              ) : tool === "opret" ? (
-                <Create db={db} person={me.data.id} />
-              ) : tool === "interaktioner" ? (
-                <Interactions
-                  key={search}
-                  params={params}
-                  db={db}
-                  person={me.data.id}
-                />
-              ) : params.has("krav") ||
-                params.has("qualificationGroup") ||
-                hash === "#qualificationPanel" ? (
-                <Qualifications
-                  key={search}
-                  requested={params.get("qualificationGroup")}
-                  db={db}
-                  person={me.data.id}
-                />
-              ) : (
-                <Roster db={db} person={me.data.id} />
-              )
-            ) : me.isError ? (
-              <button onClick={() => me.refetch()}>Hent profil igen</button>
+          me.data ? (
+            tool === "brugere" ? (
+              <Admin db={db} sb={sb} person={me.data.id} />
+            ) : tool === "aftaler" ? (
+              <Agreements db={db} person={me.data.id} />
+            ) : tool === "opret" ? (
+              <Create db={db} person={me.data.id} />
+            ) : tool === "interaktioner" ? (
+              <Interactions
+                key={search}
+                params={params}
+                db={db}
+                person={me.data.id}
+              />
+            ) : qualification ? (
+              <Qualifications
+                key={search}
+                requested={params.get("qualificationGroup")}
+                db={db}
+                person={me.data.id}
+              />
             ) : (
-              <p>Henter profil…</p>
+              <Roster db={db} person={me.data.id} />
             )
+          ) : me.isError ? (
+            <button onClick={() => me.refetch()}>Hent profil igen</button>
           ) : (
-            <FormPage key={path + search + hash} tool={tool} />
+            <p>Henter profil…</p>
           )
         ) : path === "/mere" ? (
           <More db={db} id={me.data?.id} />
@@ -443,6 +416,7 @@ function Shell({ id, path }) {
               list={list}
               sb={sb}
               view={view}
+              editInfo={editInfo}
               booking={view === "bestilling"}
               transport={view === "transport"}
               documents={view === "dokumenter"}
@@ -461,7 +435,14 @@ function Shell({ id, path }) {
             path === "/min-profil" ? (
               <Profile db={db} sb={sb} user={id} person={me.data} />
             ) : (
-              <Results db={db} person={me.data} report={path === "/indberet"} />
+              <Results
+                db={db}
+                person={me.data}
+                report={
+                  path === "/indberet" ||
+                  (view === "analyse" && params.get("report") === "1")
+                }
+              />
             )
           ) : me.isError ? (
             <button onClick={() => me.refetch()}>Hent profil igen</button>
@@ -527,8 +508,10 @@ function App() {
   const pathname = useLocation().pathname.replace(/\/$/, "") || "/";
   const page = pages.find(([url]) => url === pathname);
   useEffect(() => {
+    let previous;
     const { data } = sb.auth.onAuthStateChange((event, session) => {
-      if (!session) client.clear();
+      if (!session || previous !== session.user.id) client.clear();
+      previous = session?.user.id;
       setId(session?.user.id ?? null);
     });
     return () => data.subscription.unsubscribe();

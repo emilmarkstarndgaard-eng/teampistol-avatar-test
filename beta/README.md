@@ -9,10 +9,11 @@ Kør i beta med Node 24 og npm.
 ```sh
 npm ci
 sh build-pages.sh
+node check-react.mjs
 npm run preview -- --port 4173
 ```
 
-Kør i en anden terminal med Python, Playwright og Chromium installeret.
+Kun efter særskilt godkendelse af browsertest kan du køre i en anden terminal med Python, Playwright og Chromium installeret.
 
 ```sh
 BETA_URL=http://localhost:4173/beta/ python smoke.py
@@ -22,6 +23,8 @@ Testen forudsætter Chromium på /usr/bin/chromium. Den simulerer Supabase og ka
 
 ## Sider og formularer
 
-React håndterer navigation, aktivitetsoversigt, deltagere, dokumenter, transport, bestillingsoversigt, indbakke, profil og resultatoversigt. `modules.mjs` indeholder også de formularer, der genbruges fra rodmappen. Vite genererer en separat HTML-indgang pr. indlejret formular, så hvert dokument har sine egne element-id'er og hændelser. `Tools.jsx` håndterer størrelse og interne links. Tilmelding, transport, bestilling, oprettelse af aktiviteter, deltagerlister, læsevisningen af praktisk information, atletoversigt, trænerinteraktioner og atletaftaler bruger React. Hjælpere, gruppekrav og alle profilindstillinger bruger også React. Redigering af praktisk information, avanceret statistik, aktivitetsadministration og brugeradministration genbruger de oprindelige formularer.
+Alle interne sider bruger React. Google Kalender er fortsat ekstern. Statistik bruger Results og Progress, aktivitetsadministration bruger Manage, praktisk redigering bruger EditPractical og Documents, og brugeradministration bruger Admin og AdminSettings. Controls indeholder fælles felter, forespørgsler og handlinger. modules.mjs bevarer eksisterende links. Der genereres ingen HTML-formularer fra rodmappen.
 
-Ved ændringer i rodmappens formularer skal de pågældende kilder også opdateres på udviklingsgrenen, før betaen bygges igen. Ved nye ruter skal `build-pages.sh` opdateres til direkte links på GitHub Pages. Udgiv kun filerne fra dist under beta/ på main. Bevar tidligere versionsmærkede filer, så eksisterende browserfaner fortsat virker.
+Node-kontrollen bruger syntetiske forespørgselsresultater og Reacts serverfunktioner uden browser eller netværk. Den sammenholder også kaldnavne med det oprindelige site. Det beviser ikke, at alle argumenter eller rettigheder fungerer i drift.
+
+Ved nye ruter skal `build-pages.sh` opdateres til direkte links på GitHub Pages. Udgiv kun filerne fra dist under beta/ på main. Bevar tidligere versionsmærkede filer, så eksisterende browserfaner fortsat virker.

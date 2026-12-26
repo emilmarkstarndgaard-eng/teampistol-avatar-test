@@ -1,3 +1,5 @@
+import Manage from "./Manage";
+import EditPractical from "./EditPractical";
 import Helpers from "./Helpers";
 import { downloadCSV } from "./csv";
 import Registration from "./Registration";
@@ -90,6 +92,7 @@ export default function Activity({
   documents,
   transport,
   booking,
+  editInfo,
   view,
 }) {
   const query = useQuery({
@@ -114,6 +117,15 @@ export default function Activity({
     );
   if (view === "hjaelpere")
     return <Helpers key={id} event={e} {...{ db, person, coach }} />;
+  if (view === "administrer" || editInfo) {
+    if (!coach)
+      return <p>Du har ikke adgang til at redigere denne aktivitet.</p>;
+    return editInfo ? (
+      <EditPractical event={e} {...{ db, sb, person }} />
+    ) : (
+      <Manage event={e} {...{ db, person }} />
+    );
+  }
   if (view === "hold")
     return coach ? (
       <Sessions {...{ db, id, person }} />

@@ -1,12 +1,21 @@
+import { trend as fit } from "./stats.mjs";
 import React, { useState } from "react";
 import { formatDate } from "../display-dates";
 const fmt = (n) => n.toLocaleString("da-DK", { maximumFractionDigits: 2 });
-export default function Progress({ rows, totals }) {
+export default function Progress({
+  rows,
+  totals,
+  lines = [],
+  trend = false,
+  segments,
+}) {
   const [point, setPoint] = useState(null);
   const active = rows.findIndex((r) => r.id === point);
   const index = active < 0 ? 0 : active;
-  const min = Math.min(...totals),
-    max = Math.max(...totals);
+  const ends = trend && totals.length > 1 ? fit(totals) : [];
+  const scale = [...totals, ...ends, ...lines.map((l) => +l.points)];
+  const min = Math.min(...scale),
+    max = Math.max(...scale);
   const x = (i) =>
     totals.length === 1 ? 260 : 470 - (420 * i) / (totals.length - 1);
   const y = (v) => (min === max ? 90 : 154 - (128 * (v - min)) / (max - min));
@@ -23,12 +32,19 @@ export default function Progress({ rows, totals }) {
         });
       series.get(key).values.push(Number(item.score));
     }
-  const sorted = [...series.values()].sort(
-    (a, b) => a.segment - b.segment || a.num - b.num,
-  );
+  const sorted = segments?.length
+    ? segments.flatMap((s) =>
+        Array.from(
+          { length: s.series_count },
+          (_, i) => series.get(s.id + "-" + (i + 1)) || { values: [] },
+        ),
+      )
+    : [...series.values()].sort(
+        (a, b) => a.segment - b.segment || a.num - b.num,
+      );
   return (
     <>
-      {totals.length > 1 && (
+      {totals.length > 0 && (
         <div>
           <h2>Resultatudvikling</h2>
           <svg
@@ -66,6 +82,29 @@ export default function Progress({ rows, totals }) {
                 <circle cx={x(i)} cy={y(v)} r="11" fill="transparent" />
               </g>
             ))}
+            {lines.map((l, i) => (
+              <line
+                key={i}
+                x1={50}
+                x2={470}
+                y1={y(+l.points)}
+                y2={y(+l.points)}
+                stroke={l.color}
+                strokeWidth={2}
+                strokeDasharray="6 4"
+              />
+            ))}
+            {ends.length > 0 && (
+              <line
+                x1={470}
+                x2={50}
+                y1={y(ends[0])}
+                y2={y(ends[1])}
+                stroke="#243754"
+                strokeWidth={2}
+                strokeDasharray="3 3"
+              />
+            )}
           </svg>
           <div className="flex items-center justify-between gap-2">
             <button
@@ -98,7 +137,11 @@ export default function Progress({ rows, totals }) {
               <div className="metric" key={i}>
                 Serie {i + 1}
                 <strong>
-                  {fmt(s.values.reduce((a, b) => a + b, 0) / s.values.length)}
+                  {!s.values.length
+                    ? "–"
+                    : fmt(
+                        s.values.reduce((a, b) => a + b, 0) / s.values.length,
+                      )}
                 </strong>
               </div>
             ))}

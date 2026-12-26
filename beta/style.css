@@ -360,3 +360,33 @@ textarea {
   border-radius: 9px;
   padding: 12px;
 }
+
+/* Fælles administrationsformularer */
+.panel details,
+details.panel,
+.panel form {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.panel details > summary,
+details.panel > summary {
+  padding-block: 0.7rem;
+  line-height: 1.45;
+}
+.panel details + details {
+  border-top: 1px solid #dfe8ef;
+}
+.panel summary small {
+  display: block;
+  color: #50697c;
+  font-weight: 400;
+}
+.panel select,
+.panel input,
+.panel textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.panel [role="alert"] {
+  color: #9a2838;
+}

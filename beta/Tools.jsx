@@ -1,6 +1,6 @@
 import Preview from "./Preview";
-import React, { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
@@ -11,7 +11,7 @@ import {
   ChevronRight,
   ClipboardList,
 } from "lucide-react";
-import { modules, moduleLink } from "./modules.mjs";
+import { moduleLink } from "./modules.mjs";
 import { formatDateTime } from "../display-dates";
 
 export async function read(request) {
@@ -29,137 +29,6 @@ export function Feedback({ query }) {
     <p role="status">Henter oplysninger…</p>
   );
 }
-export function FormPage({ tool }) {
-  const frame = useRef(null);
-  const observer = useRef(null);
-  const { search, hash } = useLocation();
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const navigate = useNavigate();
-  const client = useQueryClient();
-  const params = new URLSearchParams(search);
-  params.delete("vis");
-  const [source, title] = modules[tool];
-  useEffect(() => {
-    return () => {
-      observer.current?.disconnect();
-      for (const key of [
-        "practical",
-        "registration",
-        "upcoming",
-        "participants",
-        "activity",
-        "catalog",
-        "history",
-        "profile",
-        "identity",
-        "settings",
-        "photo",
-        "access",
-        "documents",
-        "booking",
-        "rides",
-        "choices",
-        "disciplines",
-        "inbox",
-        "permissions",
-        "coachRoster",
-        "organizers",
-      ])
-        client.invalidateQueries({ queryKey: [key] });
-    };
-  }, [tool, client, navigate]);
-  function loaded() {
-    const el = frame.current;
-    const doc = el.contentDocument;
-    if (!doc?.querySelector("main")) {
-      setFailed(true);
-      return;
-    }
-    observer.current?.disconnect();
-    const resize = () => {
-      el.style.height =
-        Math.ceil(doc.body.getBoundingClientRect().height + 8) + "px";
-    };
-    observer.current = new ResizeObserver(resize);
-    observer.current.observe(doc.body);
-    resize();
-    doc.addEventListener("click", (e) => {
-      const a = e.target.closest("a[href]");
-      if (
-        !a ||
-        a.target ||
-        a.download ||
-        e.defaultPrevented ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.shiftKey
-      )
-        return;
-      const url = new URL(a.href);
-      if (!a.getAttribute("href") || a.getAttribute("href").startsWith("#"))
-        return;
-      if (url.origin !== location.origin) return;
-      const name = url.pathname
-        .split("/")
-        .pop()
-        .replace(/\.html$/, "");
-      if (name === "privacy") {
-        e.preventDefault();
-        window.open(
-          "https://performio.dk/privacy.html",
-          "_blank",
-          "noopener,noreferrer",
-        );
-        return;
-      }
-      const key = Object.keys(modules).find((k) => modules[k][0] === name);
-      const route = {
-        event: "/aktiviteter",
-        events: "/aktiviteter",
-        dashboard: "/",
-        notifications: "/notifikationer",
-        calendar: "/kalender",
-        "event-documents": "/aktiviteter",
-      }[name];
-      if (!key && !route) return;
-      e.preventDefault();
-      if (name === "event-documents") url.searchParams.set("vis", "dokumenter");
-      navigate(
-        (key ? moduleLink(key, url.search) : route + url.search) + url.hash,
-      );
-    });
-    setReady(true);
-  }
-  return (
-    <div className="mt-4">
-      {!ready && !failed && <p role="status">Henter {title.toLowerCase()}…</p>}
-      {failed && <p role="alert">Visningen kunne ikke åbnes.</p>}
-      <iframe
-        className="w-full border-0"
-        style={{ visibility: ready ? "visible" : "hidden" }}
-        title={title}
-        ref={frame}
-        onLoad={loaded}
-        src={
-          import.meta.env.BASE_URL +
-          "moduler/" +
-          tool +
-          ".html?" +
-          params +
-          hash
-        }
-      />
-      <a
-        className="more"
-        href={"https://performio.dk/" + source + ".html?" + params + hash}
-      >
-        Åbn i den oprindelige visning ↗
-      </a>
-    </div>
-  );
-}
-
 export function Permissions({ db, id, compact = false }) {
   const q = useQuery({
     queryKey: ["permissions", id],

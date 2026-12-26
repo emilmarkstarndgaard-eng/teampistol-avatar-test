@@ -261,7 +261,7 @@ with sync_playwright() as pw:
   assert p.get_by_text('Ret information',exact=True).count()==int(width==1280)
   if width==1280:
    p.get_by_text('Ret information',exact=True).click()
-   p.frame_locator('iframe').get_by_text('Tilbage til atletvisning').wait_for()
+   p.get_by_text('Ret praktisk information',exact=True).wait_for()
    p.get_by_text('← Tilbage til praktisk information').click()
    p.get_by_text('Hovedindgangen').wait_for()
   p.get_by_text('← Tilbage til aktivitet').click()

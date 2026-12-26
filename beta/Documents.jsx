@@ -1,3 +1,4 @@
+import { Action, Field, rpc } from "./Controls";
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
@@ -7,14 +8,27 @@ const audiences = {
   group: "Gruppen",
   coaches: "Trænere",
 };
-export default function Documents({ db, sb, id, person, coach }) {
+export default function Documents({
+  db,
+  sb,
+  id,
+  person,
+  coach,
+  practical = false,
+}) {
   const storage = sb.storage.from("tp-event-documents-dev");
   const client = useQueryClient();
-  const queryKey = ["documents", person, id];
+  const queryKey = ["documents", person, id, practical];
   const q = useQuery({
     queryKey,
-    queryFn: () => read(db.rpc("event_document_list", { p_event_id: id })),
+    queryFn: () =>
+      read(
+        db.rpc(practical ? "list_practical_documents" : "event_document_list", {
+          p_event_id: id,
+        }),
+      ),
   });
+  const [preview, setPreview] = useState(null);
   const [message, setMessage] = useState("");
   const upload = useMutation({
     mutationFn: async (form) => {
@@ -42,13 +56,21 @@ export default function Documents({ db, sb, id, person, coach }) {
             p_visibility: form.get("visibility"),
           }),
         );
+        if (practical)
+          await rpc(db, "update_event_document_details", {
+            p_document_id: doc,
+            p_title: form.get("title").trim(),
+            p_visibility: "participants",
+            p_category: form.get("category"),
+            p_description: null,
+          });
       } catch {
         throw Error(
           "Filen blev uploadet, men registreringen fejlede. Kontakt administratoren.",
         );
       }
     },
-    onSuccess: () => client.invalidateQueries({ queryKey }),
+    onSuccess: () => client.invalidateQueries(),
   });
   async function download(row) {
     setMessage("");
@@ -83,16 +105,33 @@ export default function Documents({ db, sb, id, person, coach }) {
               Titel
               <input name="title" required pattern=".*\S.*" />
             </label>
-            <label>
-              Hvem må se filen?
-              <select name="visibility">
-                {Object.entries(audiences).map(([v, n]) => (
-                  <option key={v} value={v}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {practical ? (
+              <>
+                <input type="hidden" name="visibility" value="participants" />
+                <Field
+                  label="Kategori"
+                  name="category"
+                  choices={Object.entries({
+                    competition: "Stævneinformation",
+                    program: "Program",
+                    travel: "Rejse",
+                    accommodation: "Overnatning",
+                    other: "Andet",
+                  })}
+                />
+              </>
+            ) : (
+              <label>
+                Hvem må se filen?
+                <select name="visibility">
+                  {Object.entries(audiences).map(([v, n]) => (
+                    <option key={v} value={v}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
               PDF · højst 5 MB
               <input
@@ -122,6 +161,49 @@ export default function Documents({ db, sb, id, person, coach }) {
               <b>{row.title}</b>
               <small>{audiences[row.visibility]}</small>
             </div>
+            {practical && coach && (
+              <Action
+                ask="Fjern dokumentet?"
+                label="Fjern"
+                run={() =>
+                  rpc(db, "remove_event_document", {
+                    p_document_id: row.document_id,
+                  })
+                }
+              />
+            )}
+            {practical && (
+              <>
+                <button
+                  className="outline-action"
+                  onClick={async () => {
+                    try {
+                      const data = await read(
+                        storage.createSignedUrl(row.storage_path, 60),
+                      );
+                      setPreview({
+                        path: row.storage_path,
+                        url: data.signedUrl,
+                      });
+                    } catch {
+                      setMessage("Filen kunne ikke åbnes.");
+                    }
+                  }}
+                >
+                  Åbn PDF
+                </button>
+                {preview?.path === row.storage_path && (
+                  <a
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="more"
+                    href={preview.url}
+                  >
+                    Åbn i ny fane ↗
+                  </a>
+                )}
+              </>
+            )}
             <button onClick={() => download(row)}>
               <FileText size={17} />
               Hent PDF
