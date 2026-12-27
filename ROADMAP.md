@@ -73,7 +73,7 @@ Implementeret i 6bbb52f og udgivet under beta/ i 2610445. Teknisk kontrol gennem
 
 Kilde 103ebad, udgivelse ccebcfb. Se STATUS.md for test og udestående praktisk accept.
 
-1. Maribo undersøgt med læseadgang. Ændringsforslag fremlagt. Overførsel afventer særskilt godkendelse. Bevar originalens synlighed, tilmeldinger og data samt demo og testprofiler.
+1. Maribo-overførsel godkendt og gennemført med 18 aktive deltagere, fredag og lørdag samt én nat. Eksisterende data, demo og testprofiler bevaret. Se STATUS.md for kontrol og afgrænsning.
 2. Faste farver for Top 8 (#EF0000), Top 15 (#00B050) og Top 30 (#000000) i graf og forklaring. Resultater forbliver petrol.
 3. Bekræftede skytter vises og eksporteres med almindelige deltagere. Afventende og relevante afslag har egen sektion. Historik bevares.
 4. Fælles statusmærker med tekst til deltagere, tilmelding, transport og overnatning. Én ledig plads markeres som begrænset kapacitet.
