@@ -22,7 +22,7 @@
 | Discipliner og resultater | Beta / delvis | Gruppeadmin kan definere lokale discipliner, serieformat og version. Bevar historiske formater. Stort begyndelsesbogstav og Militær hurtigskydning. Skytte og autoriseret træner kan indberette med løbende total. Riffeludvidelse er en mulighed uden aftalt katalog. |
 | Statistik og krav | Delvis | Dynamisk antal seriegennemsnit uden gentaget skudantal. Periode, historik, seneste resultater, rekord, graf, trend og valgbare udtagelseskrav. Klasse fra fødselsdato og konkurrencekategori. Nationale krav pr. land, sæson, disciplin og klasse. Danske EM/VM-krav fra Skydesport Danmark for 2026/2027. Årlig vedligeholdelse. Trænere og gruppeadmin kan oprette gruppekrav eller kopiere nationale. Avanceret statistik er integreret i React. |
 | Aktiviteter og udtagelser | Delvis | Vis relevante aktiviteter på tværs af grupper efter adgang. Oprettelse, særskilt offentliggørelse og åbning af tilmelding. Gem hemmelige udtagelser indtil offentliggørelse, fjern og genvælg skytter uden dubletter. Kontrollér synlighed før frigivelse. |
-| Tilmelding og deltagere | Beta / delvis | Forhåndstilmelding reserverer plads, sender notifikation og kræver svar. Frist i dage før start. Vis forhåndstilmeldte separat med afventer, bekræftet eller deltager ikke. Frigiv plads ved afslag. Hold, venteliste, deltagertal, filtrering og CSV. Udelad inaktive profiler fra aktuelle lister. |
+| Tilmelding og deltagere | Beta / delvis | Forhåndstilmelding reserverer plads, sender notifikation og kræver svar. Frist i dage før start. Vis afventende svar og relevante afslag separat. Bekræftede indgår i den almindelige deltagerliste. Frigiv plads ved afslag. Hold, venteliste, deltagertal, filtrering og CSV. Udelad inaktive profiler fra aktuelle lister. |
 | Praktisk information | Delvis | Atletvisning som standard. Træner vælger Ret information. Brug første dags start og sted, tillad særskilt mødetid. Program med valgbare eksisterende samlinger, dokumenter og hjælperrettigheder. Datoer fra aktivitetens periode, danske månedsnavne og 24-timers tider. Redigering er flyttet til React. |
 | Transport og overnatning | Beta / delvis | Vis altid transportbehov. Biler, passagerer og pladser. Rejsevalg Bil, Bus, Tog, Fly og Færge med tidszoner og omregning til dansk tid. Knyt værelser til sted og nat, kontrollér kapacitet. Bestillingsoversigt sidst med fælles, egen og manglende svar. Regional samling var et eksempel, ikke en fast dataskabelon. |
 | Trænerværktøjer | Beta | Atletoversigt med interaktioner pr. skytte. Instruktion, coaching eller samtale med dato, beskrivelse og rettelser. Interne noter til koordinering i trænerteamet. Versionsstyrede atletaftaler med fælles mål, arbejdspunkter og godkendelse. |
@@ -68,3 +68,16 @@ Implementeret i 6bbb52f og udgivet under beta/ i 2610445. Teknisk kontrol gennem
 9. Oprindelige kravfarver knyttes til rang eller placering i hele kravlisten før valg.
 10. Sæsoner filtreres efter tilgængelige krav. Gyldigt valg bevares, ellers vælges seneste sæson.
 11. Særskilt Maribo-demo med hold, program, møde, rejser, biler, overnatninger, bestilling og hjælpere. Ejeren valgte gruppesynlighed. Lukket for nye tilmeldinger. Testpersonerne er aktive i gruppen og skal gennemgås inden bred lancering.
+
+## Accepttest · rettelsesrunde 2
+
+Kilde 103ebad, udgivelse ccebcfb. Se STATUS.md for test og udestående praktisk accept.
+
+1. Maribo undersøgt med læseadgang. Ændringsforslag fremlagt. Overførsel afventer særskilt godkendelse. Bevar originalens synlighed, tilmeldinger og data samt demo og testprofiler.
+2. Faste farver for Top 8 (#EF0000), Top 15 (#00B050) og Top 30 (#000000) i graf og forklaring. Resultater forbliver petrol.
+3. Bekræftede skytter vises og eksporteres med almindelige deltagere. Afventende og relevante afslag har egen sektion. Historik bevares.
+4. Fælles statusmærker med tekst til deltagere, tilmelding, transport og overnatning. Én ledig plads markeres som begrænset kapacitet.
+5. Kronologisk dagsprogram med én datooverskrift og separat tidskolonne, også ved redigering.
+6. Rejser sammenlignes med Performios danske visningstidszone efter tidszoneidentitet. Andre zoner og dansk ankomsttid bevares. Ingen ændring af tidsdata.
+7. Atletoversigt med tabel og mobilvisning, én række pr. person, gruppespecifikke links og kun kontaktfelter fra my_coach_roster.
+8. Administrative niveauer med eksplicit organisations- og gruppevalg, tilbageveje, person- og medlemstabeller og bevaret skytteadministration. Eksisterende adgangsmodel er uændret.

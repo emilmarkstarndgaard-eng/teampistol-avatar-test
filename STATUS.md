@@ -15,7 +15,7 @@ Performio er i testfasen. Den oprindelige hjemmeside og React-betaen er tilgæng
 
 ### GitHub
 
-- [Repository](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test) · [main](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/tree/main) indeholder det oprindelige site og bygget beta. Seneste registrerede udgivelse er [2610445](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/commit/2610445).
+- [Repository](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test) · [main](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/tree/main) indeholder det oprindelige site og bygget beta. Seneste registrerede udgivelse er [ccebcfb](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/commit/ccebcfb).
 - [Betaens kildekode](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/tree/beta/navigation/beta) bruger også filer i roden. Ved særskilt aftalt betaudgivelse kopieres kun indholdet af beta/dist til beta/ på main. Bevar ældre versionsmærkede filer til åbne faner. Flet ikke udviklingsgrenen direkte ind i main.
 - [Historisk del 21](docs/del-21-skytteadministration.md) stammer fra codex/del-21-skytteadministration. Andre codex/* og fix/* er opgavegrene. Ingen separat releasegren er bekræftet.
 
@@ -30,6 +30,18 @@ Performio er i testfasen. Den oprindelige hjemmeside og React-betaen er tilgæng
 [Den oprindelige testvejledning](README_START_HER.md) beskriver avatartesten. Den er historisk. Projektindstillinger og aktive job er ikke genkontrolleret ved overdragelsen.
 
 ## Seneste implementering og tidligere kontrol
+
+### Accepttest · rettelsesrunde 2
+
+- Kilde 103ebad, betaudgivelse ccebcfb. Kun beta/ på main. Alle 11 filer matchede buildet ved HTTP-kontrol. [Administration](https://performio.dk/beta/mere?vis=brugere) bruger niveau og valg i adressen. Hver visning kontrollerer valget mod de tilladte organisationer og grupper. Systemrollen vises for den aktuelle systemadministrator. Der findes ingen eksisterende tilladelse i denne grænseflade til at tildele systemroller. Den særskilte skytteadministration gælder trænergrupper uden gruppeadministration.
+- Build, git diff --check og node check-react.mjs bestod. 107 oprindelige kaldnavne genfundet. Node-prøver omfattede bl.a. svarstatus, unikke deltagere, eksportantal, rollevisninger og ugyldigt gruppevalg, administratorhandlinger, navnesammenfald, kontaktfelter fra træneroversigten, tidszoner, sommertid, datogruppering og kravfarver. Kun læseadgang i Supabase. Ingen migrationer eller nye rettigheder. reply_to_event_preregistration registrerer allerede bekræftede i event_participants. pending_event_seats tæller kun ubesvarede gyldige reservationer. Holdvalg følger fortsat den normale arbejdsgang.
+- Ingen browser, visuel test, loginprøve, mails eller notifikationer. Praktisk accept udestår for mobil og desktop, især skift mellem roller og grupper, medlemsredigering, tilmelding gennem hold, transport og overnatning, eksportens indhold samt grafens læsbarhed.
+
+#### Maribo · afventer særskilt godkendelse
+
+[Original](https://performio.dk/beta/aktiviteter?id=322ac607-b6c0-4671-b887-398bd94dbb63) og [demo](https://performio.dk/beta/aktiviteter?id=91d5bece-56f6-4eeb-b7b3-5ef59cdbe5d9) er urørte. Originalen har åben synlighed og tilmelding, frist 22. januar 2027 kl. 01.59, periode 29.–31. januar kl. 01.59 dansk tid. Bevar to tilmeldinger for profiler på pause, tilhørende dage og discipliner, tre AIR10-hold med to eksisterende pladstildelinger samt Maribo B&B med værelser 12, 237 og 238 og to eksisterende værelsestilknytninger. Lørdag kl. 09.00 er fyldt (1/1). Ændring af slutdato eller tid aktiverer log_event_date_change og opretter notifikationer.
+
+Forslag til ejeren i samtalen, uden personliste i Git. Tilføj lørdag som aktivitetsdag og 15 aktive skytter på fredagens to hold samt tre trænere. Bevar hold og kapaciteter. Tilpas programmet til fredag og lørdag med én nat, fem ekstra trepersonersværelser, tre større biler og ét åbent transportbehov. Ingen opdigtede personlige bekræftelser, udtagelser eller hjælperrettigheder. Kontrollér før en eventuel gennemførelse alle relationer, adgang, kapaciteter, datointervaller og notifikationskø igen. Stop ved forskelle. Overførslen kræver særskilt godkendelse. Oprydning kræver efterfølgende kontrol og godkendelse.
 
 ### Accepttest · rettelsesrunde 1
 
