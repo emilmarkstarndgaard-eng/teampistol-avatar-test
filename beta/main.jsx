@@ -260,7 +260,16 @@ function Shell({ id, path }) {
       hash === "#qualificationPanel");
   const editInfo = view === "praktisk" && params.get("ret") === "1";
   const back =
-    tool === "interaktioner" || qualification ? moduleLink("atleter") : path;
+    qualification && params.get("fra") === "gruppe"
+      ? moduleLink("brugere", {
+          niveau: "group",
+          valg: params.get("qualificationGroup"),
+        })
+      : tool === "interaktioner" ||
+          qualification ||
+          (tool === "aftaler" && params.has("athlete"))
+        ? moduleLink("atleter")
+        : path;
   useEffect(() => {
     document.title =
       (Object.hasOwn(modules, view)
@@ -380,7 +389,13 @@ function Shell({ id, path }) {
             tool === "brugere" ? (
               <Admin db={db} sb={sb} person={me.data.id} />
             ) : tool === "aftaler" ? (
-              <Agreements db={db} person={me.data.id} />
+              <Agreements
+                key={search}
+                requestedGroup={params.get("group")}
+                requestedAthlete={params.get("athlete")}
+                db={db}
+                person={me.data.id}
+              />
             ) : tool === "opret" ? (
               <Create db={db} person={me.data.id} />
             ) : tool === "interaktioner" ? (

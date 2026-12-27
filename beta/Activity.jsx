@@ -1,3 +1,5 @@
+import { Mark } from "./Marks";
+import { participants } from "./acceptance.mjs";
 import Manage from "./Manage";
 import EditPractical from "./EditPractical";
 import Helpers from "./Helpers";
@@ -247,26 +249,19 @@ function Participants({ db, id, person, coach, title }) {
   });
   if (!q.data || q.isError) return <Loading query={q} />;
   const { rows, anonymous, pre } = q.data;
-  const active = rows.filter(
-    (r) => r.coach || !["waitlisted", "cancelled"].includes(r.status),
-  );
+  const { active, ordinary, unresolved } = participants(rows, pre);
   const total = active.length + anonymous;
   const match = (name) =>
     String(name).toLowerCase().includes(search.trim().toLowerCase());
-  const confirmed = new Set(
-    pre.filter((r) => r.status === "confirmed").map((r) => r.person_id),
-  );
-  const filtered = rows.filter(
+  const filtered = ordinary.filter(
     (r) =>
       match(r.name) &&
       (filter === "all" ||
         (filter === "waitlisted" ? r.status === filter : r[filter])),
   );
-  const others = filtered.filter((r) => !confirmed.has(r.id));
-  const reserved = pre.filter(
-    (r) =>
-      match(r.full_name) &&
-      (filter === "all" || filtered.some((x) => x.id === r.person_id)),
+  const others = filtered;
+  const reserved = unresolved.filter(
+    (r) => match(r.full_name) && ["all", "shooter"].includes(filter),
   );
   function download() {
     downloadCSV(
@@ -294,9 +289,9 @@ function Participants({ db, id, person, coach, title }) {
       "aktivitetsdeltagere.csv",
     );
   }
-  function card(r, name, status, deadline) {
+  function card(r, name, status, deadline, id) {
     return (
-      <article className="person" key={r?.id || name}>
+      <article className="person" key={id || r.id}>
         <div>
           <b>{name}</b>
           {coach && r && (
@@ -318,9 +313,7 @@ function Participants({ db, id, person, coach, title }) {
           ))}
         </div>
         {status && (
-          <span className={status === "pending" ? "pending" : ""}>
-            {labels[status] || "Ukendt status"}
-          </span>
+          <Mark status={status}>{labels[status] || "Ukendt status"}</Mark>
         )}
       </article>
     );
@@ -406,17 +399,18 @@ function Participants({ db, id, person, coach, title }) {
           <h2>Forhåndstilmeldte skytter</h2>
           {reserved.map((r) =>
             card(
-              rows.find((x) => x.id === r.person_id),
+              null,
               r.full_name,
               r.status,
               r.status === "pending" && r.reply_by,
+              r.person_id,
             ),
           )}
         </div>
       )}
       {!!others.length && (
         <div>
-          {!!pre.length && <h2>Øvrige deltagere</h2>}
+          {!!reserved.length && <h2>Deltagere</h2>}
           {others.map((r) => card(r, r.name, r.status))}
         </div>
       )}

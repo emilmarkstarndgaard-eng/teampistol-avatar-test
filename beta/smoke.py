@@ -157,7 +157,7 @@ with sync_playwright() as pw:
    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
    p.set_viewport_size(dict(width=width,height=850))
    p.get_by_text('← Tilbage',exact=True).click()
-   p.locator('.roster-line summary').first.click()
+   p.locator('.directory button[aria-expanded]').first.click()
    p.get_by_text('Trænerinteraktioner →').click()
    p.get_by_text('Ny interaktion').click()
    p.fill('textarea','Aftalt opfølgning')

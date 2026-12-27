@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import Directory from "./Directory";
+import { Link, useSearchParams } from "react-router-dom";
 import { Field, Load, Action, rpc, options, Search } from "./Controls";
 import { formatDate } from "../display-dates";
 import { National, GroupSettings } from "./AdminSettings";
@@ -227,108 +228,100 @@ function Add({ groupId, db, sb, people, coach }) {
     </details>
   );
 }
-function Members({ db, sb, person, people, rows, coaches }) {
-  const groups = new Map(rows.map((x) => [x.group_id, x.group_name]));
-  const all = new Map([
-    ...groups,
-    ...coaches.map((x) => [x.group_id, x.group_name]),
-  ]);
-  const [choice, set] = useState("");
-  const groupId = all.has(choice) ? choice : all.keys().next().value;
-  if (!groupId) return null;
-  const coach = !groups.has(groupId);
+function Members({ db, sb, person, people, rows, groupId, coach, name }) {
   const list = rows.filter((x) => x.group_id === groupId && x.person_id);
   return (
     <section className="panel grid gap-3">
-      <Field
-        label="Gruppe"
-        value={groupId}
-        choices={[...all]}
-        onChange={(e) => set(e.target.value)}
-      />
       <div className="grid gap-4" key={groupId + coach}>
         <Add {...{ db, sb, groupId, coach }} people={coach ? null : people} />
         {!coach && (
           <>
             <h2>Medlemmer ({list.length})</h2>
             <Search rows={list}>
-              {(filtered) =>
-                filtered.map((r) => {
-                  const args = {
-                    p_person_id: r.person_id,
-                    p_group_id: groupId,
-                  };
-                  const active = r.person_status === "active";
-                  return (
-                    <details key={r.person_id}>
-                      <summary>
-                        {r.full_name} · {membershipLabels[r.membership_status]}
-                        <small>
-                          {(r.roles || [])
-                            .map((k) => roleLabels[k])
-                            .join(" · ") || "Ingen roller"}
-                        </small>
-                      </summary>
-                      {active ? (
-                        <>
-                          <Action
-                            label="Gem medlemsstatus"
-                            ask={"Ændr medlemsstatus for " + r.full_name + "?"}
-                            run={({ values: v }) =>
-                              rpc(db, "admin_set_group_membership", {
-                                ...args,
-                                p_status: v.status,
-                              })
-                            }
-                          >
-                            <Field
-                              name="status"
-                              label="Medlemsstatus"
-                              choices={Object.entries(membershipLabels)}
-                              value={r.membership_status}
-                            />
-                          </Action>
-                          <div className="grid gap-2 sm:grid-cols-2">
-                            {Object.entries(roleLabels).map(([role, label]) => {
-                              const has = r.roles?.includes(role),
-                                title =
-                                  (has ? "Fjern " : "Tilføj ") +
-                                  label.toLowerCase();
-                              return (
-                                <Action
-                                  key={title}
-                                  label={title}
-                                  disabled={
-                                    !has && r.membership_status !== "active"
-                                  }
-                                  ask={
-                                    title +
-                                    " for " +
-                                    r.full_name +
-                                    "?" +
-                                    (has && person === r.person_id
-                                      ? " Du kan miste din egen adgang."
-                                      : "")
-                                  }
-                                  run={() =>
-                                    rpc(db, "admin_set_group_role", {
-                                      ...args,
-                                      p_role: role,
-                                      p_allow: !has,
-                                    })
-                                  }
-                                />
-                              );
-                            })}
-                          </div>
-                        </>
-                      ) : (
-                        <p>Profilen er inaktiv.</p>
-                      )}
-                    </details>
-                  );
-                })
-              }
+              {(filtered) => (
+                <Directory
+                  rows={filtered}
+                  identify={(r) => r.person_id}
+                  columns={["Navn", "Status", "Roller"]}
+                  cells={(r) => [
+                    <b>{r.full_name}</b>,
+                    membershipLabels[r.membership_status],
+                    (r.roles || []).map((k) => roleLabels[k]).join(" · ") ||
+                      "Ingen roller",
+                  ]}
+                  details={(r) => {
+                    const args = {
+                      p_person_id: r.person_id,
+                      p_group_id: groupId,
+                    };
+                    const active = r.person_status === "active";
+                    return (
+                      <>
+                        {active ? (
+                          <>
+                            <Action
+                              label="Gem medlemsstatus"
+                              ask={
+                                "Ændr medlemsstatus for " + r.full_name + "?"
+                              }
+                              run={({ values: v }) =>
+                                rpc(db, "admin_set_group_membership", {
+                                  ...args,
+                                  p_status: v.status,
+                                })
+                              }
+                            >
+                              <Field
+                                name="status"
+                                label="Medlemsstatus"
+                                choices={Object.entries(membershipLabels)}
+                                value={r.membership_status}
+                              />
+                            </Action>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                              {Object.entries(roleLabels).map(
+                                ([role, label]) => {
+                                  const has = r.roles?.includes(role),
+                                    title =
+                                      (has ? "Fjern " : "Tilføj ") +
+                                      label.toLowerCase();
+                                  return (
+                                    <Action
+                                      key={title}
+                                      label={title}
+                                      disabled={
+                                        !has && r.membership_status !== "active"
+                                      }
+                                      ask={
+                                        title +
+                                        " for " +
+                                        r.full_name +
+                                        "?" +
+                                        (has && person === r.person_id
+                                          ? " Du kan miste din egen adgang."
+                                          : "")
+                                      }
+                                      run={() =>
+                                        rpc(db, "admin_set_group_role", {
+                                          ...args,
+                                          p_role: role,
+                                          p_allow: !has,
+                                        })
+                                      }
+                                    />
+                                  );
+                                },
+                              )}
+                            </div>
+                          </>
+                        ) : (
+                          <p>Profilen er inaktiv.</p>
+                        )}
+                      </>
+                    );
+                  }}
+                />
+              )}
             </Search>
             <Load
               keys={["admin-targets", person]}
@@ -338,29 +331,28 @@ function Members({ db, sb, person, people, rows, coaches }) {
                 allowed.some((x) => x.group_id === groupId) && (
                   <Link
                     className="more"
-                    to={"/mere?vis=atleter&qualificationGroup=" + groupId}
+                    to={
+                      "/mere?vis=atleter&fra=gruppe&qualificationGroup=" +
+                      groupId
+                    }
                   >
                     Gruppens udtagelseskrav →
                   </Link>
                 )
               }
             </Load>
-            <GroupSettings {...{ db, groupId }} name={all.get(groupId)} />
+            <GroupSettings {...{ db, groupId }} name={name} />
           </>
         )}
       </div>
     </section>
   );
 }
-function Organizations({ db, people, orgs, person }) {
-  const [choice, set] = useState("");
-  const id =
-    orgs.find((o) => o.organization_id === choice)?.organization_id ||
-    orgs[0]?.organization_id;
+function Organizations({ db, people, id, person }) {
   const args = { p_organization_id: id };
   return (
     <>
-      {people && (
+      {people && !id && (
         <details>
           <summary>Ny organisation</summary>
           <Action
@@ -389,12 +381,6 @@ function Organizations({ db, people, orgs, person }) {
       )}
       {id && (
         <>
-          <Field
-            label="Organisation"
-            choices={options(orgs, "organization_id", "organization_name")}
-            value={id}
-            onChange={(e) => set(e.target.value)}
-          />
           <div className="grid gap-3" key={id}>
             {people && (
               <details>
@@ -672,7 +658,8 @@ export default function Admin({ db, sb, person }) {
                     rpc(db, "admin_group_roster"),
                     rpc(db, "coach_athlete_groups"),
                   ]);
-                  let people = null;
+                  let people = null,
+                    register = [];
                   if (system) {
                     const { data, error } = await sb.functions.invoke(
                       "tp-admin-overview",
@@ -680,108 +667,262 @@ export default function Admin({ db, sb, person }) {
                     );
                     if (error || !data?.ok)
                       throw Error("Kunne ikke hente profiler.");
+                    register = data.people.map(({ id, fullName, status }) => ({
+                      id,
+                      fullName,
+                      status,
+                    }));
                     people = options(
                       data.people.filter((r) => r.status === "active"),
                       "id",
                       "fullName",
                     );
                   }
-                  return { rows, coaches, people };
+                  return { rows, coaches, people, register };
                 }}
               >
                 {(props) => (
-                  <>
-                    <Members {...{ db, sb, person }} {...props} />
-                    {org && (
-                      <Panel title="Organisationer og grupper">
-                        <Load
-                          keys={["orgs", person]}
-                          load={() => rpc(db, "admin_organizations")}
-                        >
-                          {(orgs) => (
-                            <Organizations
-                              {...{ db, person, orgs }}
-                              people={props.people}
-                            />
-                          )}
-                        </Load>
-                      </Panel>
-                    )}
-                  </>
+                  <Administration
+                    {...props}
+                    {...{ db, sb, person, c, system, org }}
+                  />
                 )}
-              </Load>
-              {(c.can_manage_groups || c.can_manage_coaches) && (
-                <Load
-                  keys={["link-targets", person]}
-                  load={() => rpc(db, "admin_athlete_link_targets")}
-                >
-                  {(targets) => <Links {...{ db, targets }} />}
-                </Load>
-              )}
-              {org && (
-                <Panel title="Klubber og nationale krav">
-                  <National {...{ db, system, person }} />
-                </Panel>
-              )}
-              <Load
-                keys={["retention", person]}
-                load={() => rpc(db, "can_review_group_retention")}
-              >
-                {(yes) =>
-                  yes === true && (
-                    <Panel
-                      initial={location.hash === "#retentionPanel"}
-                      title="Medlemskaber til gennemgang"
-                    >
-                      <Deletion {...{ db, sb, person }} />
-                      <Load
-                        keys={["cases", person]}
-                        load={() => rpc(db, "list_group_retention_cases")}
-                      >
-                        {(rows) => (
-                          <Search rows={rows}>
-                            {(list) =>
-                              list.map((r) => (
-                                <div key={r.id}>
-                                  {r.full_name} · {r.group_name} · På pause
-                                  siden {formatDate(r.paused_since)}
-                                  <Action
-                                    label="Afslut medlemskab"
-                                    ask={
-                                      "Afslut medlemskabet for " +
-                                      r.full_name +
-                                      " i " +
-                                      r.group_name +
-                                      " og slet gruppens atletaftale og interne noter?"
-                                    }
-                                    run={async () => {
-                                      if (
-                                        !(await rpc(
-                                          db,
-                                          "approve_group_retention_case",
-                                          { p_case_id: r.id },
-                                        ))
-                                      )
-                                        throw Error(
-                                          "Sagen er ikke længere aktuel.",
-                                        );
-                                    }}
-                                  />
-                                </div>
-                              ))
-                            }
-                          </Search>
-                        )}
-                      </Load>
-                    </Panel>
-                  )
-                }
               </Load>
             </>
           );
         }}
       </Load>
     </div>
+  );
+}
+function Administration({
+  db,
+  sb,
+  person,
+  c,
+  system,
+  org,
+  rows,
+  coaches,
+  people,
+  register = [],
+}) {
+  const [params, setParams] = useSearchParams();
+  const groups = new Map(rows.map((r) => [r.group_id, r.group_name]));
+  const training = new Map(
+    coaches
+      .filter((r) => !groups.has(r.group_id))
+      .map((r) => [r.group_id, r.group_name]),
+  );
+  const levels = new Map();
+  if (system) levels.set("system", "Systemadministration");
+  if (org) levels.set("org", "Organisationsadministration");
+  if (groups.size) levels.set("group", "Gruppeadministration");
+  if (training.size) levels.set("coach", "Skytteadministration");
+  const requested =
+    params.get("niveau") ||
+    (globalThis.location?.hash === "#retentionPanel" ? "system" : "");
+  const level = levels.has(requested) ? requested : "";
+  const selected = params.get("valg");
+  function go(next, id) {
+    const url = new URLSearchParams(params);
+    if (next) url.set("niveau", next);
+    else url.delete("niveau");
+    if (id) url.set("valg", id);
+    else url.delete("valg");
+    setParams(url);
+  }
+  if (!level)
+    return (
+      <section className="panel grid gap-3">
+        {[...levels].map(([key, label]) => (
+          <button key={key} className="outline-action" onClick={() => go(key)}>
+            {label} →
+          </button>
+        ))}
+        {!levels.size && <p>Ingen tilgængelige administrative områder.</p>}
+      </section>
+    );
+  const hierarchy = (name) => (
+    <div className="grid gap-2 justify-items-start">
+      <button
+        className="outline-action"
+        onClick={() => go(name ? level : null)}
+      >
+        ←{" "}
+        {name
+          ? "Vælg en anden " + (level === "org" ? "organisation" : "gruppe")
+          : "Alle niveauer"}
+      </button>
+      <small>Administration / {levels.get(level)}</small>
+      <h2>{name || levels.get(level)}</h2>
+    </div>
+  );
+  if (level === "system")
+    return (
+      <>
+        {hierarchy()}
+        <Panel title="Personregister">
+          <Search rows={register}>
+            {(list) => (
+              <Directory
+                columns={["Navn", "Profilstatus"]}
+                rows={list}
+                identify={(r) => r.id}
+                cells={(r) => [
+                  r.fullName,
+                  membershipLabels[r.status] || "Inaktiv",
+                ]}
+              />
+            )}
+          </Search>
+        </Panel>
+        <Panel title="Systemroller">
+          <p>Din systemrolle er systemadministrator.</p>
+        </Panel>
+        <Panel title="Organisationer">
+          <Organizations db={db} people={people} />
+          <button className="outline-action" onClick={() => go("org")}>
+            Administrér organisationer →
+          </button>
+        </Panel>
+        <Panel title="Fælles kataloger og udgivere">
+          <National {...{ db, system, person }} />
+        </Panel>
+        <Load
+          keys={["retention", person]}
+          load={() => rpc(db, "can_review_group_retention")}
+        >
+          {(yes) =>
+            yes === true && (
+              <Panel
+                initial={globalThis.location?.hash === "#retentionPanel"}
+                title="Medlemskaber til gennemgang"
+              >
+                <Deletion {...{ db, sb, person }} />
+                <Load
+                  keys={["cases", person]}
+                  load={() => rpc(db, "list_group_retention_cases")}
+                >
+                  {(rows) => (
+                    <Search rows={rows}>
+                      {(list) =>
+                        list.map((r) => (
+                          <div key={r.id}>
+                            {r.full_name} · {r.group_name} · På pause siden{" "}
+                            {formatDate(r.paused_since)}
+                            <Action
+                              label="Afslut medlemskab"
+                              ask={
+                                "Afslut medlemskabet for " +
+                                r.full_name +
+                                " i " +
+                                r.group_name +
+                                " og slet gruppens atletaftale og interne noter?"
+                              }
+                              run={async () => {
+                                if (
+                                  !(await rpc(
+                                    db,
+                                    "approve_group_retention_case",
+                                    { p_case_id: r.id },
+                                  ))
+                                )
+                                  throw Error("Sagen er ikke længere aktuel.");
+                              }}
+                            />
+                          </div>
+                        ))
+                      }
+                    </Search>
+                  )}
+                </Load>
+              </Panel>
+            )
+          }
+        </Load>
+      </>
+    );
+  const organization = level === "org";
+  function scope(choices, record) {
+    if (!choices.has(selected))
+      return (
+        <>
+          {hierarchy()}
+          <section className="panel">
+            {choices.size ? (
+              <Field
+                key={level}
+                label={organization ? "Organisation" : "Gruppe"}
+                choices={[["", "Vælg …"], ...choices]}
+                onChange={(e) => go(level, e.target.value)}
+              />
+            ) : (
+              <p>Ingen tilgængelige valg.</p>
+            )}
+          </section>
+        </>
+      );
+    const name = choices.get(selected);
+    return (
+      <React.Fragment key={level + selected}>
+        {hierarchy(name)}
+        {organization ? (
+          <>
+            <section className="panel grid gap-3">
+              <p>
+                {
+                  {
+                    federation: "Forbund",
+                    shooting_association: "Skytteforening",
+                    other: "Andet",
+                  }[record.organization_type]
+                }{" "}
+                · {record.is_active ? "Aktiv" : "Inaktiv"}
+              </p>
+              <Organizations {...{ db, people, person }} id={selected} />
+            </section>
+            <National {...{ db, system, person }} organization={selected} />
+          </>
+        ) : (
+          <Members
+            {...{ db, sb, person, people, rows, name }}
+            groupId={selected}
+            coach={level === "coach"}
+          />
+        )}
+        {level !== "coach" && (c.can_manage_groups || c.can_manage_coaches) && (
+          <Load
+            keys={["link-targets", person]}
+            load={() => rpc(db, "admin_athlete_link_targets")}
+          >
+            {(targets) => (
+              <Links
+                db={db}
+                targets={targets.filter(
+                  (t) =>
+                    t.target_type ===
+                      (organization ? "organization" : "group") &&
+                    t.target_id === selected,
+                )}
+              />
+            )}
+          </Load>
+        )}
+      </React.Fragment>
+    );
+  }
+  return organization ? (
+    <Load keys={["orgs", person]} load={() => rpc(db, "admin_organizations")}>
+      {(orgs) =>
+        scope(
+          new Map(options(orgs, "organization_id", "organization_name")),
+          orgs.find((r) => r.organization_id === selected),
+        )
+      }
+    </Load>
+  ) : (
+    scope(level === "coach" ? training : groups)
   );
 }
 function Deletion({ db, sb, person }) {

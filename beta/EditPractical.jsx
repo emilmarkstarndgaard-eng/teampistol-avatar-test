@@ -1,3 +1,6 @@
+import { Capacity } from "./Marks";
+import Schedule from "./Schedule";
+import { zoneLabel } from "./acceptance.mjs";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -82,7 +85,11 @@ function Travel({ call, dates }) {
         className="grid gap-3 sm:grid-cols-2"
         onChange={(e) => {
           const f = e.target.form.elements;
-          set(localTravelInstant(f.adate.value, f.atime.value, f.atz.value));
+          set(
+            zoneLabel(f.atz.value, DANISH_ZONE)
+              ? localTravelInstant(f.adate.value, f.atime.value, f.atz.value)
+              : null,
+          );
         }}
       >
         <Field name="date" label="Afgangsdato" choices={dates} />
@@ -212,7 +219,10 @@ function Room({ db, call, r, hotels, available, night }) {
   return (
     <details>
       <summary>
-        Værelse {r.room_number || "uden nummer"} · {r.occupied}/{r.capacity}
+        Værelse {r.room_number || "uden nummer"} ·{" "}
+        <Capacity free={r.capacity - r.occupied}>
+          {r.occupied}/{r.capacity} pladser
+        </Capacity>
       </summary>
       {r.is_my_room && (
         <>
@@ -488,8 +498,8 @@ export default function EditPractical({ db, sb, event: e, person }) {
                 {formatDate(r.departure_date)} · {r.origin} → {r.destination}
               </summary>
               <p>
-                {r.departure_time?.slice(0, 5)} · {r.departure_timezone} ·{" "}
-                {r.notes}
+                {r.departure_time?.slice(0, 5)}{" "}
+                {zoneLabel(r.departure_timezone, DANISH_ZONE)} {r.notes}
               </p>
               <Remove
                 run={() =>
@@ -519,29 +529,25 @@ export default function EditPractical({ db, sb, event: e, person }) {
           );
           return (
             <>
-              {rows.map((r) => (
-                <details key={r.item_id || r.session_id}>
-                  <summary>
-                    {formatDate(r.program_date)} {r.starts_at?.slice(0, 5)} ·{" "}
-                    {r.title}
-                  </summary>
-                  <p>
-                    {r.location} {r.description}
-                  </p>
-                  <Remove
-                    label="Fjern fra program"
-                    run={() =>
-                      r.source_type === "manual"
-                        ? rpc(db, "delete_event_program_item", {
-                            p_item_id: r.item_id,
-                          })
-                        : call("remove_session_from_program", {
-                            p_session_id: r.session_id,
-                          })
-                    }
-                  />
-                </details>
-              ))}
+              <Schedule rows={rows}>
+                {(r) => (
+                  <details>
+                    <summary>Handlinger</summary>
+                    <Remove
+                      label="Fjern fra program"
+                      run={() =>
+                        r.source_type === "manual"
+                          ? rpc(db, "delete_event_program_item", {
+                              p_item_id: r.item_id,
+                            })
+                          : call("remove_session_from_program", {
+                              p_session_id: r.session_id,
+                            })
+                      }
+                    />
+                  </details>
+                )}
+              </Schedule>
               {free.length > 0 && (
                 <Action
                   label="Tilføj til programmet"

@@ -1,3 +1,4 @@
+import { Mark, Capacity } from "./Marks";
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { activityDates } from "../activity-dates";
@@ -28,14 +29,16 @@ function Invitation(props) {
     <section className="panel grid gap-3">
       <h2>Forhåndstilmelding</h2>
       <p>
-        {
+        <Mark status={item.status}>
           {
-            pending: "Afventer dit svar",
-            confirmed: "Bekræftet",
-            declined: "Deltager ikke",
-            expired: "Svarfrist udløbet",
-          }[item.status]
-        }
+            {
+              pending: "Afventer dit svar",
+              confirmed: "Bekræftet",
+              declined: "Deltager ikke",
+              expired: "Svarfrist udløbet",
+            }[item.status]
+          }
+        </Mark>
         {pending &&
           item.reply_by &&
           " · Svar senest " + formatDateTime(item.reply_by)}
@@ -144,7 +147,13 @@ function Nights(props) {
             ) : (
               <>
                 <small>
-                  {!n.my_response ? "Mangler svar" : ""}{" "}
+                  <Mark status={n.my_response || "pending"}>
+                    {n.my_response === "yes"
+                      ? "Fælles overnatning"
+                      : n.my_response === "no"
+                        ? "Egen overnatning"
+                        : "Mangler svar"}
+                  </Mark>{" "}
                   {expired
                     ? "Svarfristen er udløbet"
                     : n.response_deadline
@@ -238,21 +247,33 @@ function Sessions(props) {
       <div>
         <h2>{competition ? "Skydetider" : "Træninger"}</h2>
         <div className="meeting">
-          {registered
-            ? "Du er tilmeldt som skytte. "
-            : current === "waitlisted"
-              ? "Du står på venteliste. "
-              : ""}
-          {!open
-            ? "Tilmeldingen er lukket."
-            : cap?.event_full
-              ? "Alle pladser er optaget."
-              : cap?.event_capacity != null
-                ? cap.event_occupied +
-                  " af " +
-                  cap.event_capacity +
-                  " pladser er optaget."
-                : "Åben for tilmelding"}
+          {registered || current === "selected" ? (
+            <Mark status={current}>
+              {current === "selected" ? "Udtaget" : "Tilmeldt som skytte"}
+            </Mark>
+          ) : current === "waitlisted" ? (
+            <Mark status={current}>Venteliste</Mark>
+          ) : (
+            ""
+          )}{" "}
+          <Capacity
+            free={
+              open && cap?.event_capacity != null
+                ? cap.event_capacity - cap.event_occupied
+                : null
+            }
+          >
+            {!open
+              ? "Tilmeldingen er lukket."
+              : cap?.event_full
+                ? "Alle pladser er optaget."
+                : cap?.event_capacity != null
+                  ? cap.event_occupied +
+                    " af " +
+                    cap.event_capacity +
+                    " pladser er optaget."
+                  : "Åben for tilmelding"}
+          </Capacity>
         </div>
       </div>
       {!sessions.length && <p>Der er endnu ingen tider at vælge.</p>}
@@ -289,16 +310,29 @@ function Sessions(props) {
                     {s.ends_at && "–" + s.ends_at.slice(0, 5)}
                     {s.label && <small>{s.label}</small>}
                     <small>
-                      {full
-                        ? "Fuldt booket"
-                        : live?.available != null
-                          ? live.available + " ledige pladser"
-                          : s.capacity != null
-                            ? s.registered +
-                              " af " +
-                              s.capacity +
-                              " pladser optaget"
-                            : ""}
+                      <Capacity
+                        free={
+                          full
+                            ? 0
+                            : (live?.available ??
+                              (s.capacity != null
+                                ? s.capacity - s.registered
+                                : null))
+                        }
+                      >
+                        {full
+                          ? "Fuldt booket"
+                          : live?.available != null
+                            ? live.available === 1
+                              ? "1 ledig plads"
+                              : live.available + " ledige pladser"
+                            : s.capacity != null
+                              ? s.registered +
+                                " af " +
+                                s.capacity +
+                                " pladser optaget"
+                              : ""}
+                      </Capacity>
                     </small>
                   </span>
                 </label>

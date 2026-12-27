@@ -1,3 +1,6 @@
+import { Capacity } from "./Marks";
+import Schedule from "./Schedule";
+import { zoneLabel } from "./acceptance.mjs";
 import React, { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -104,7 +107,10 @@ function Rooms({ ctx, nights }) {
           >
             <summary>
               {r.is_my_room ? "Mit værelse" : "Værelse"}{" "}
-              {r.room_number || "uden nummer"} · {r.occupied}/{r.capacity}
+              {r.room_number || "uden nummer"} ·{" "}
+              <Capacity free={r.capacity - r.occupied}>
+                {r.occupied}/{r.capacity} pladser
+              </Capacity>
             </summary>
             <p>{(r.athletes || []).map((a) => a.name).join(" · ")}</p>
             {r.is_my_room && (
@@ -169,7 +175,7 @@ function Travel({ row: r }) {
     arrival &&
     r.arrival_date &&
     r.arrival_timezone &&
-    r.arrival_timezone !== DANISH_ZONE
+    zoneLabel(r.arrival_timezone, DANISH_ZONE)
   ) {
     try {
       danish = localTravelInstant(r.arrival_date, arrival, r.arrival_timezone);
@@ -182,12 +188,13 @@ function Travel({ row: r }) {
       </b>
       <p>
         Afgang · {formatDate(r.departure_date)} kl.{" "}
-        {r.departure_time?.slice(0, 5)} {r.departure_timezone}
+        {r.departure_time?.slice(0, 5)}{" "}
+        {zoneLabel(r.departure_timezone, DANISH_ZONE)}
       </p>
       {arrival && r.arrival_date && (
         <p>
           Ankomst · {formatDate(r.arrival_date)} kl. {arrival}{" "}
-          {r.arrival_timezone}
+          {zoneLabel(r.arrival_timezone, DANISH_ZONE)}
         </p>
       )}
       {danish != null && <p>Dansk ankomsttid · {formatDateTime(danish)}</p>}
@@ -255,19 +262,7 @@ export default function Practical(ctx) {
         icon={CalendarDays}
         source="list_event_program_combined"
       >
-        {(rows) =>
-          rows.map((r, i) => (
-            <div key={i} className="night">
-              <small>
-                {formatDate(r.program_date)} {r.starts_at?.slice(0, 5)}
-                {r.ends_at && "–" + r.ends_at.slice(0, 5)}
-              </small>
-              <b>{r.title}</b>
-              <p>{r.location}</p>
-              <p>{r.description}</p>
-            </div>
-          ))
-        }
+        {(rows) => <Schedule rows={rows} />}
       </Block>
       <Block
         title="Rejse"

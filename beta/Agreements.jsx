@@ -347,7 +347,12 @@ function Agreement({ db, person, row, busy, onEdit, creating, onCreated }) {
     </>
   );
 }
-export default function Agreements({ db, person }) {
+export default function Agreements({
+  db,
+  person,
+  requestedGroup,
+  requestedAthlete,
+}) {
   const [choice, choose] = useState("");
   const roster = useRoster(db, person);
   const [newRow, start] = useState(null);
@@ -406,7 +411,19 @@ export default function Agreements({ db, person }) {
         }}
       />
     );
-  const row = q.data.find((x) => x.agreement_id === choice) || q.data[0];
+  const requested = requestedGroup && requestedAthlete;
+  const row =
+    q.data.find((x) => x.agreement_id === choice) ||
+    (requested
+      ? q.data.find(
+          (x) =>
+            x.group_id === requestedGroup &&
+            x.athlete_person_id === requestedAthlete,
+        )
+      : q.data[0]);
+  const pair = available.find(
+    (x) => x.group_id === requestedGroup && athleteId(x) === requestedAthlete,
+  );
   return (
     <div className="grid gap-4">
       <section className="panel">
@@ -441,7 +458,14 @@ export default function Agreements({ db, person }) {
               >
                 <label>
                   Skytte og gruppe
-                  <select name="pair" required disabled={editing}>
+                  <select
+                    defaultValue={
+                      pair ? requestedGroup + ":" + requestedAthlete : ""
+                    }
+                    name="pair"
+                    required
+                    disabled={editing}
+                  >
                     <option value="">Vælg skytte</option>
                     {available.map((r) => (
                       <option
@@ -461,7 +485,11 @@ export default function Agreements({ db, person }) {
           )
         )}
         {!row ? (
-          <p>Du har ingen tilgængelige aftaler.</p>
+          <p>
+            {requested
+              ? "Der er ingen tilgængelig aftale for denne skytte i gruppen."
+              : "Du har ingen tilgængelige aftaler."}
+          </p>
         ) : (
           <label>
             Vælg aftale

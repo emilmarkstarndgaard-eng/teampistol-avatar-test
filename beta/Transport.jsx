@@ -1,3 +1,4 @@
+import { Mark, Capacity } from "./Marks";
 import React, { useState } from "react";
 import { CarFront, MapPin } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -262,7 +263,12 @@ export default function Transport({ db, event, person }) {
       </div>
       <section className="panel">
         <h2>
-          Hvem mangler transport? {needs.data && "(" + needs.data.length + ")"}
+          Hvem mangler transport?{" "}
+          {needs.data && (
+            <Mark status={needs.data.length ? "pending" : "free"}>
+              {needs.data.length}
+            </Mark>
+          )}
         </h2>
         {!needs.data || needs.isError ? (
           <Feedback query={needs} />
@@ -342,13 +348,7 @@ export default function Transport({ db, event, person }) {
             <article className="panel" key={r.offer_id}>
               <div className="person">
                 <b>{r.driver_name}</b>
-                <span>
-                  {free === 1
-                    ? "1 ledig plads"
-                    : free > 0
-                      ? free + " ledige pladser"
-                      : "Fyldt"}
-                </span>
+                <Capacity free={free} />
               </div>
               <div className="flex gap-2">
                 <MapPin size={20} />

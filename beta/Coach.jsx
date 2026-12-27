@@ -1,3 +1,5 @@
+import Directory from "./Directory";
+import { rosterRows } from "./acceptance.mjs";
 import { downloadCSV } from "./csv";
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -163,7 +165,7 @@ export function useRoster(db, person) {
   });
 }
 export const athleteId = (r) => r.athlete_id || r.person_id || r.id;
-const key = (r) => r.group_id + "-" + athleteId(r);
+const key = athleteId;
 export function Roster({ db, person }) {
   const roster = useRoster(db, person);
   const [group, selectGroup] = useState("");
@@ -173,16 +175,18 @@ export function Roster({ db, person }) {
   const [message, say] = useState("");
   if (!roster.data || roster.isError) return <Feedback query={roster} />;
   const groups = new Map(roster.data.map((r) => [r.group_id, r.group_name]));
-  const visible = roster.data.filter(
-    (r) =>
-      (!group || r.group_id === group) &&
-      (!level || r.is_junior === (level === "junior")) &&
-      [r.full_name, r.group_name, r.contact_email]
-        .join(" ")
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()),
+  const visible = rosterRows(
+    roster.data.filter(
+      (r) =>
+        (!group || r.group_id === group) &&
+        (!level || r.is_junior === (level === "junior")) &&
+        [r.full_name, r.group_name, r.contact_email, r.contact_phone]
+          .join(" ")
+          .toLowerCase()
+          .includes(search.trim().toLowerCase()),
+    ),
   );
-  const chosen = roster.data.filter((r) => picked.includes(key(r)));
+  const chosen = rosterRows(roster.data).filter((r) => picked.includes(key(r)));
   const rows = chosen.length ? chosen : visible;
   async function copy() {
     const emails = [
@@ -291,54 +295,61 @@ export function Roster({ db, person }) {
       </section>
       {!visible.length && <p>Ingen atleter matcher dit valg.</p>}
       <div className="panel">
-        {visible.map((r) => (
-          <article key={key(r)} className="roster-line">
-            <label aria-label={"Vælg " + r.full_name}>
-              <input
-                type="checkbox"
-                checked={picked.includes(key(r))}
-                onChange={(e) =>
-                  select(
-                    e.target.checked
-                      ? [...picked, key(r)]
-                      : picked.filter((k) => k !== key(r)),
-                  )
-                }
-              />{" "}
-            </label>
-            <details>
-              <summary>
-                <b>{r.full_name}</b>
-                <small>
-                  {r.group_name}
-                  {r.is_junior == null
-                    ? ""
-                    : r.is_junior
-                      ? " · Junior"
-                      : " · Senior"}
-                </small>
-              </summary>
-              <Link
-                className="more"
-                to={moduleLink("interaktioner", {
-                  group: r.group_id,
-                  athlete: athleteId(r),
-                })}
-              >
-                Trænerinteraktioner →
-              </Link>
-
+        <Directory
+          columns={["Vælg", "Navn", "Grupper", "Klasse", "E-mail", "Telefon"]}
+          rows={visible}
+          identify={key}
+          cells={(r) => [
+            <input
+              aria-label={"Vælg " + r.full_name}
+              type="checkbox"
+              checked={picked.includes(key(r))}
+              onChange={(e) =>
+                select(
+                  e.target.checked
+                    ? [...picked, key(r)]
+                    : picked.filter((k) => k !== key(r)),
+                )
+              }
+            />,
+            <b>{r.full_name}</b>,
+            r.group_name,
+            r.is_junior == null ? "–" : r.is_junior ? "Junior" : "Senior",
+            r.contact_email && (
+              <a href={"mailto:" + r.contact_email}>{r.contact_email}</a>
+            ),
+            r.contact_phone && (
+              <a href={"tel:" + r.contact_phone}>{r.contact_phone}</a>
+            ),
+          ]}
+          details={(r) => (
+            <>
               {r.first_senior_year && (
                 <p>Første seniorår · {r.first_senior_year}</p>
               )}
-              {r.contact_email && <p>{r.contact_email}</p>}
-              {r.contact_phone && <p>{r.contact_phone}</p>}
-              {!r.contact_phone && !r.contact_email && (
-                <p>Ingen delte kontaktoplysninger.</p>
-              )}
-            </details>
-          </article>
-        ))}
+              {r.memberships.map((x) => {
+                const scope = { group: x.group_id, athlete: athleteId(x) };
+                return (
+                  <div
+                    key={x.group_id}
+                    className="flex flex-wrap gap-3 items-center"
+                  >
+                    <b>{x.group_name}</b>
+                    <Link
+                      className="more"
+                      to={moduleLink("interaktioner", scope)}
+                    >
+                      Trænerinteraktioner →
+                    </Link>
+                    <Link className="more" to={moduleLink("aftaler", scope)}>
+                      Atletaftale →
+                    </Link>
+                  </div>
+                );
+              })}
+            </>
+          )}
+        />
       </div>
     </div>
   );

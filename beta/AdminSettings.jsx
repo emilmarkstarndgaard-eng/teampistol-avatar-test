@@ -600,10 +600,10 @@ function Targets({ db, auth, disc }) {
     </details>
   );
 }
-export function National({ db, system, person }) {
+export function National({ db, system, person, organization }) {
   return (
     <Load
-      keys={["national-options", person]}
+      keys={["national-options", person, !!system]}
       load={() =>
         Promise.all(
           [
@@ -616,7 +616,15 @@ export function National({ db, system, person }) {
         )
       }
     >
-      {([orgs, auth, review, catalog, all = []]) => {
+      {([available, authorities, review, catalog, all = []]) => {
+        const orgs = available.filter(
+          (x) => organization && x.organization_id === organization,
+        );
+        const auth = organization
+          ? authorities.filter((x) => x.organization_id === organization)
+          : authorities;
+        if (organization) all = [];
+
         const eligible = all.filter(
             (o) =>
               o.is_active &&
@@ -630,7 +638,7 @@ export function National({ db, system, person }) {
         return (
           <>
             {orgs.length > 0 && <Clubs {...{ db, orgs, auth }} />}
-            {review && (
+            {review && (!organization || (!system && auth.length > 0)) && (
               <details>
                 <summary>Klubanmodninger</summary>
                 <Load
@@ -686,7 +694,7 @@ export function National({ db, system, person }) {
                 </Action>
               </details>
             )}
-            {auth.length > 0 && (
+            {organization && auth.length > 0 && (
               <Targets
                 {...{ db, auth }}
                 disc={catalog.filter((d) => d.active && !d.group_id)}

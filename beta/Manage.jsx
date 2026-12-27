@@ -1,3 +1,4 @@
+import { Mark, Capacity } from "./Marks";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -139,17 +140,23 @@ function Session({ db, e, disc, r = {}, call }) {
   return (
     <details>
       <summary>
-        {id
-          ? formatDate(r.session_date) +
-            " · " +
-            (r.discipline_name || r.discipline_code || r.distance_m + " m") +
-            " · " +
-            (r.starts_at?.slice(0, 5) || "Tid mangler") +
-            " · " +
-            r.registered +
-            "/" +
-            (r.capacity ?? "∞")
-          : "Tilføj aktivitetspas"}
+        {id ? (
+          <>
+            {formatDate(r.session_date) +
+              " · " +
+              (r.discipline_name || r.discipline_code || r.distance_m + " m") +
+              " · " +
+              (r.starts_at?.slice(0, 5) || "Tid mangler") +
+              " · "}
+            <Capacity
+              free={r.capacity == null ? null : r.capacity - r.registered}
+            >
+              {r.registered}/{r.capacity ?? "∞"}
+            </Capacity>
+          </>
+        ) : (
+          "Tilføj aktivitetspas"
+        )}
       </summary>
       <Action
         label="Gem aktivitetspas"
@@ -446,7 +453,9 @@ export default function Manage({ db, event, person }) {
                               >
                                 {r.full_name}
                                 {r.published ? (
-                                  " · Offentliggjort"
+                                  <Mark status="selected">
+                                    Udtaget · offentliggjort
+                                  </Mark>
                                 ) : (
                                   <Action
                                     label="Fjern fra kladde"

@@ -390,8 +390,7 @@ details.panel > summary {
 .panel [role="alert"] {
   color: #9a2838;
 }
-.compact-row,
-.roster-line {
+.compact-row {
   display: flex;
   align-items: baseline;
   gap: 12px;
@@ -406,26 +405,132 @@ details.panel > summary {
 .compact-row .more {
   margin: 0;
 }
-.roster-line details {
-  flex: 1;
-}
-.roster-line summary small {
-  display: inline;
-  margin-left: 10px;
-}
-.roster-line > label {
-  padding: 5px;
-}
 @media (max-width: 640px) {
-  .roster-line summary small {
-    display: block;
-    margin-left: 16px;
-  }
   .compact-row {
     display: block;
   }
   header nav {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
+  }
+}
+.status-mark.status-mark {
+  display: inline-block;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  font-weight: 600;
+  padding: 0.22rem 0.58rem;
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+}
+.status-mark.tone-green {
+  background: #e2f5e8;
+  color: #166336;
+}
+.status-mark.tone-blue {
+  background: #e3efff;
+  color: #174e94;
+}
+.status-mark.tone-amber {
+  background: #fff1cc;
+  color: #804900;
+}
+.status-mark.tone-red {
+  background: #ffe5e5;
+  color: #992039;
+}
+.status-mark.tone-grey {
+  background: #edf1f4;
+  color: #425568;
+}
+.agenda h3 {
+  margin: 1rem 0 0.45rem;
+  color: #075e5b;
+}
+.agenda article {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid #dfe8ef;
+  overflow-wrap: anywhere;
+}
+.agenda strong {
+  font-size: 1.17rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.directory {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.directory td,
+.directory th {
+  padding: 0.52rem 0.32rem;
+  border-bottom: 1px solid #dfe8ef;
+}
+.directory th {
+  color: #486175;
+  font-size: 0.85rem;
+}
+.directory td[data-label="Vælg"] input {
+  width: 1.2rem;
+  height: 1.2rem;
+  vertical-align: middle;
+}
+.directory button.outline-action {
+  padding: 0.42rem 0.65rem;
+}
+.directory .expanded {
+  background: #f5f9fc;
+  padding: 1rem;
+}
+.directory a {
+  color: #076b68;
+  text-decoration: underline;
+}
+@media (max-width: 800px) {
+  .directory,
+  .directory tbody,
+  .directory tr {
+    display: block;
+  }
+  .directory thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .directory tr {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #dfe8ef;
+  }
+  .directory td {
+    display: block;
+    border: 0;
+    padding: 0.16rem 0;
+  }
+  .directory td[data-label] {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+  .directory td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.84rem;
+    color: #50657b;
+  }
+  .directory td:last-child button {
+    min-height: 40px;
+  }
+}
+@media (max-width: 500px) {
+  .agenda article {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
   }
 }

@@ -1,3 +1,4 @@
+import { Mark } from "./Marks";
 import React, { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { activityDates } from "../activity-dates";
@@ -95,7 +96,9 @@ export default function Booking({ event, person, db }) {
               onClick={() => set(filter === key ? null : key)}
             >
               {title}
-              <b>{night[field] || 0}</b>
+              <b>
+                <Mark status={key}>{night[field] || 0}</Mark>
+              </b>
             </button>
           ))}
         </div>
