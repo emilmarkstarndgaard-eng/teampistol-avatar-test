@@ -15,7 +15,7 @@ Performio er i testfasen. Den oprindelige hjemmeside og React-betaen er tilgæng
 
 ### GitHub
 
-- [Repository](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test) · [main](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/tree/main) indeholder det oprindelige site og bygget beta. Seneste registrerede udgivelse er [ccebcfb](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/commit/ccebcfb).
+- [Repository](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test) · [main](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/tree/main) indeholder det oprindelige site og bygget beta. Seneste registrerede udgivelse er [8cd0188](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/commit/8cd0188).
 - [Betaens kildekode](https://github.com/emilmarkstarndgaard-eng/teampistol-avatar-test/tree/beta/navigation/beta) bruger også filer i roden. Ved særskilt aftalt betaudgivelse kopieres kun indholdet af beta/dist til beta/ på main. Bevar ældre versionsmærkede filer til åbne faner. Flet ikke udviklingsgrenen direkte ind i main.
 - [Historisk del 21](docs/del-21-skytteadministration.md) stammer fra codex/del-21-skytteadministration. Andre codex/* og fix/* er opgavegrene. Ingen separat releasegren er bekræftet.
 
@@ -30,6 +30,28 @@ Performio er i testfasen. Den oprindelige hjemmeside og React-betaen er tilgæng
 [Den oprindelige testvejledning](README_START_HER.md) beskriver avatartesten. Den er historisk. Projektindstillinger og aktive job er ikke genkontrolleret ved overdragelsen.
 
 ## Seneste implementering og tidligere kontrol
+
+### Kommunikation · beta
+
+Kilde e37ca2b på beta/navigation og udgivelse 8cd0188 på main. Kun beta/ blev opdateret på Pages. Alle 11 udgivne filer matchede buildet ved HTTP-kontrol. Supabase-projektet er fælles. Den [nye migration](supabase/migrations/20261228120000_communication.sql) er anvendt. Begge hjemmesiders fremtidige gemte handlinger kan udløse interne beskeder. Der blev ikke kørt en historisk indlæsning eller sendt testmails. Auth, de 13 skabeloner og SMTP blev ikke ændret.
+
+- [Profil](https://performio.dk/beta/min-profil/) gemmer otte valg. Fravalg gælder også ved vigtige ændringer. En træner kan i aktivitetsadministration markere egne seneste ændringer i program, kørsel og overnatning inden for 30 minutter. Uden eksplicit fravalg kan disse ændringer give mail. Aflysning er særskilt fra lukning for tilmelding og giver en intern besked. Afprøv kun på en aktivitet til test.
+- Eksisterende user_notifications og activity_notification_outbox genbruges. Interne beskeder, modtagerrelationer og køjob oprettes i samme transaktion. Nye ubesvarede forhåndstilmeldinger tjekkes hvert kvarter i sidste døgn, tidligst en time efter invitationen. Trænerinteraktioner og resultater giver ingen beskeder. Aftaletekst indgår aldrig i mailen.
+- [Systemadministration](https://performio.dk/beta/mere/?vis=brugere&niveau=system) → Kommunikation viser accepterede og leverede separat. Brugerens mailprogram og Supabase Auth er uden for loggen. Blokerede job frigives ikke automatisk senere. Udsendelse forsøges højst fem gange med voksende intervaller, tre minutters lås og samme Resend-idempotensnøgle. Serveren kontrollerer aktiv adgang, svarstatus og præferencer igen. Ændringer af samme type i én transaktion samles. Nærtliggende program-, transport-, overnatnings- og aktivitetsændringer samles også i mailkøen.
+- Udgivet tp-communication og tp-retention-digest med [fælles skabelon](supabase/functions/_shared/mail.ts). Sletningsoversigten bevarer særskilt godkendelse, tidsplan og idempotens. Modtager og mailto-kontakt til profilsletning ligger i performio_mail.config under admin. Kaldet til privacy_contact giver den aftalte kontakt til en bruger med profil. Sletningsanmodning starter stadig i eget mailprogram, efterfulgt af manuel verifikation. Gruppens politik er fortsat kun til kopiering. Ingen nye administrative udsendelser.
+
+**Drift og begrænsninger**
+
+1. Nye mails er spærret. Der er intet produktionsvalg i den nye worker. Begge cron-job er registreret, men minuttjekket laver ingen HTTP-kald uden et kvalificeret job og serveropsætning. Ingen tilladte testpersoner. Eksisterende aktiviteter fra før installation og demo-/testtitler er udelukket fra aktivitetsmail. Test altid med særskilt ny syntetisk aktivitet og kontrolleret konto.
+2. Kun efter særskilt godkendelse af en testmail kan driftsansvarlig opsætte COMMUNICATION_MODE=test, COMMUNICATION_TEST_ALLOWLIST med den godkendte adresse og COMMUNICATION_JOB_SECRET på Edge. Registrér præcis person og bekræftet Auth-adresse i den private performio_mail.test_recipients. Genbrug PRIVACY_NOTICE_RESEND_API_KEY med rettigheder til mail.performio.dk. Automatisk testkørsel kræver pg_net og samme hemmelighed på mindst 32 tegn under worker_secret i den private konfiguration. Ingen værdier i Git eller klienten. Fjern tilladelserne igen efter test.
+3. Resend-webhook kræver RESEND_WEBHOOK_SECRET og https://jclhpdsfyfdojeeptbfr.supabase.co/functions/v1/tp-communication/webhook med email.delivered, email.bounced, email.failed og email.suppressed. Ingen ekstern webhooklevering verificeret. En accept er ikke dokumentation for levering.
+4. Supabase Auth settings viste e-mail. Recovery peger på https://performio.dk/reset.html (HTTP 200). reset.js håndterer recovery og invite. Invitationer benytter INVITE_REDIRECT_URL eller Supabase-standard. Den faktiske værdi, redirect-tilladelsesliste, sikkerhedsmails, kliksporing, nøgler, afsendergodkendelse og planlagt digest-afvikling er ikke verificeret. DNS viste SPF på send.mail.performio.dk og DKIM på resend._domainkey.mail.performio.dk. Ingen DMARC TXT fundet på _dmarc.mail.performio.dk eller _dmarc.performio.dk. Kontrollér igen hos DNS-udbyderen.
+
+**Kontrol**
+
+Build, Node-komponentprøver inkl. 107 tidligere kaldnavne, Deno-typekontrol og simuleret Resend med skabeloner, escaping, signatur, tidsvindue, netværksfejl og 429 bestod. [SQL-prøver](supabase/tests/communication.sql) og tidligere adgangstest bestod med rollback, også to samtidige gennemløb med forskellige syntetiske profiler. Dækkede bl.a. rollegrænser, RLS, kladder, udtagelser, indstillinger, frister, aflysning, samkørsel, aftaler, samling, genforsøg og statusrækkefølge. Samme job blev forsøgt hentet to gange under lås. Samtidige eksterne leveringer er ikke testet. Uautoriserede HTTP-kald til begge funktioner og usigneret webhook gav 401. Tom kø og tom tilladelsesliste bekræftet. Vite advarer fortsat om en samlet JS-fil over 500 kB. Ingen browsertest.
+
+Emil kan ændre et mailvalg, genindlæse profilen og kontrollere valget. Brug en lukket testgruppe med egne testprofiler til kladde, udtagelse, svar og ændret program. Kontrollér indbakke, links, blokering i log og manglende logadgang som skytte. Brug ingen rigtige medlemmer. Undlad at aktivere udsendelser under denne prøve.
 
 ### Accepttest · rettelsesrunde 2
 

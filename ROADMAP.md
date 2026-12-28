@@ -81,3 +81,7 @@ Kilde 103ebad, udgivelse ccebcfb. Se STATUS.md for test og udestående praktisk 
 6. Rejser sammenlignes med Performios danske visningstidszone efter tidszoneidentitet. Andre zoner og dansk ankomsttid bevares. Ingen ændring af tidsdata.
 7. Atletoversigt med tabel og mobilvisning, én række pr. person, gruppespecifikke links og kun kontaktfelter fra my_coach_roster.
 8. Administrative niveauer med eksplicit organisations- og gruppevalg, tilbageveje, person- og medlemstabeller og bevaret skytteadministration. Eksisterende adgangsmodel er uændret.
+
+## Kommunikation
+
+Implementeret i e37ca2b og udgivet i beta som 8cd0188. Den fælles Supabase-backend har interne notifikationer, en afgrænset mailkø, otte personlige mailvalg, vigtig markering for praktiske ændringer og en systembeskyttet leveringslog. Resend bruges også til sletningsoversigten. Auth-skabeloner og sikkerhedsmails er uden for mailvalgene. Nye udsendelser er blokeret. Se STATUS.md for testresultater, begrænsninger og opsætning før en særskilt godkendt test. Produktion er ikke aktiveret.
