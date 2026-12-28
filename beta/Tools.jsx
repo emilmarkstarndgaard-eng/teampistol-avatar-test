@@ -121,13 +121,15 @@ export function Inbox({ db, id }) {
   const q = useQuery({
     queryKey: ["inbox", id],
     queryFn: async () => {
-      const [items, links] = await Promise.all([
+      const [items, links, messages] = await Promise.all([
         read(db.rpc("my_notifications")),
         read(db.rpc("my_preregistration_notification_links")).catch(() => []),
+        read(db.rpc("communication_links")).catch(() => []),
       ]);
       return items.map((x) => ({
         ...x,
         event: links.find((l) => l.id === x.id)?.event_id,
+        target: messages.find((m) => m.id === x.id),
       }));
     },
   });
@@ -172,6 +174,33 @@ export function Inbox({ db, id }) {
           <h2>{n.title}</h2>
           <p className="whitespace-pre-line">{n.body}</p>
           <div className="flex flex-wrap gap-3 mt-3">
+            {n.target?.agreement_id && (
+              <Link
+                className="more"
+                to={moduleLink("aftaler", { aftale: n.target.agreement_id })}
+              >
+                Se atletaftale →
+              </Link>
+            )}
+            {n.target?.event_id &&
+              !n.event &&
+              n.target.kind !== "cancelled" && (
+                <Link
+                  className="more"
+                  to={moduleLink(
+                    n.target.kind === "transport"
+                      ? "praktisk"
+                      : {
+                          program: "praktisk",
+                          overnight: "praktisk",
+                          transport: "transport",
+                        }[n.target.category] || "tilmelding",
+                    { id: n.target.event_id },
+                  )}
+                >
+                  Se aktivitet →
+                </Link>
+              )}
             {n.event && (
               <Link
                 className="more"

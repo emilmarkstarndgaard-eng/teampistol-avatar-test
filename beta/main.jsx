@@ -391,6 +391,7 @@ function Shell({ id, path }) {
             ) : tool === "aftaler" ? (
               <Agreements
                 key={search}
+                requestedAgreement={params.get("aftale")}
                 requestedGroup={params.get("group")}
                 requestedAthlete={params.get("athlete")}
                 db={db}

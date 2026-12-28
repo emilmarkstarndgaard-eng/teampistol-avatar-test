@@ -534,3 +534,41 @@ details.panel > summary {
     gap: 0.2rem;
   }
 }
+label.mail-switch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid #dfe8ef;
+}
+.panel .mail-switch input[role="switch"] {
+  appearance: none;
+  flex: none;
+  width: 46px;
+  height: 26px;
+  border-radius: 20px;
+  background: #627588;
+  padding: 3px;
+  margin: 0;
+  cursor: pointer;
+  border: none;
+}
+.mail-switch input::before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  background: white;
+  border-radius: 50%;
+}
+.panel .mail-switch input[role="switch"]:checked {
+  background: #087779;
+}
+.mail-switch input:checked::before {
+  transform: translateX(20px);
+}
+.mail-switch input:focus-visible {
+  outline: 3px solid #103047;
+  outline-offset: 3px;
+}

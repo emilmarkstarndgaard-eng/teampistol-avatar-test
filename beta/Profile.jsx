@@ -1,3 +1,4 @@
+import { Preferences, DeletionContact } from "./Communication";
 import { distances } from "./acceptance.mjs";
 import { Avatar, Clubs } from "./Personal";
 import Contact, { Access } from "./Contact";
@@ -153,6 +154,7 @@ export default function Profile({ db, person, sb, user }) {
         <Contact db={db} id={person.id} />
         <Contact db={db} id={person.id} share />
         <Access db={db} id={person.id} />
+        <Preferences db={db} id={person.id} />
         <details>
           <summary>Performio-id</summary>
           <p className="break-all">{person.id}</p>
@@ -177,12 +179,7 @@ export default function Profile({ db, person, sb, user }) {
             til Emil Strandgaard. Han kontakter dig direkte for at bekræfte din
             anmodning.
           </p>
-          <a
-            className="more"
-            href="mailto:emstrander@gmail.com?subject=Anmodning%20om%20sletning%20af%20Performio-profil"
-          >
-            Skriv til Emil
-          </a>
+          <DeletionContact db={db} id={person.id} />
         </details>
       </section>
       <section className="panel grid gap-4">

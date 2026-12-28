@@ -351,9 +351,10 @@ export default function Agreements({
   db,
   person,
   requestedGroup,
+  requestedAgreement,
   requestedAthlete,
 }) {
-  const [choice, choose] = useState("");
+  const [choice, choose] = useState(requestedAgreement || "");
   const roster = useRoster(db, person);
   const [newRow, start] = useState(null);
   const [created, notice] = useState(false);
@@ -411,7 +412,7 @@ export default function Agreements({
         }}
       />
     );
-  const requested = requestedGroup && requestedAthlete;
+  const requested = requestedAgreement || (requestedGroup && requestedAthlete);
   const row =
     q.data.find((x) => x.agreement_id === choice) ||
     (requested

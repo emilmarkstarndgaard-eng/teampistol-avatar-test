@@ -79,7 +79,7 @@ const entry =
   modules
     .map((n) => "export {default as " + n + '} from "./' + n + '.jsx"')
     .join("\n") +
-  '\nexport * from "../activity-dates.js";export * from "./AdminSettings.jsx";export * from "./Contact.jsx";export * from "./Coach.jsx"';
+  '\nexport * from "../activity-dates.js";export * from "./AdminSettings.jsx";export * from "./Contact.jsx";export * from "./Coach.jsx";export * from "./Communication.jsx"';
 const temp = "./.test-" + randomUUID() + ".mjs";
 let m;
 try {
@@ -490,6 +490,42 @@ assert.deepEqual(
     { name: "A", color: "#123456" },
   ]).map((x) => x.color),
   ["#000000", "#EF0000", "#00B050", "#123456"],
+);
+seed(["communication-settings", "e"], {
+  invites: true,
+  registrations: true,
+  changes: true,
+  reminders: true,
+  agreements: true,
+  program: false,
+  overnight: false,
+  transport: false,
+});
+const prefs = render(m.Preferences);
+assert.equal(prefs.match(/role="switch"/g).length, 8);
+assert.equal(prefs.match(/checked=""/g).length, 5);
+assert.doesNotMatch(coach, /Kommunikation/);
+assert.match(admin("niveau=system"), /Kommunikation/);
+seed(["communication-log", "p", "", "", 0], {
+  counts: { accepted: 1 },
+  rows: [
+    {
+      id: "sample",
+      created: "2027-01-01",
+      kind: "selected",
+      state: "accepted",
+      subject: "<script>",
+      recipient: "Test",
+    },
+  ],
+});
+const log = render(m.Communication);
+assert.match(log, /&lt;script&gt;/);
+assert.match(log, /Accepteret/);
+assert.match(log, /Leveret/);
+assert.match(
+  render(m.Activity, { view: "administrer" }),
+  /Besked om vigtig ændring/,
 );
 client.clear();
 console.log("Node checks passed");

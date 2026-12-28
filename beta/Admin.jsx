@@ -1,3 +1,4 @@
+import { Communication } from "./Communication";
 import React, { useState } from "react";
 import Directory from "./Directory";
 import { Link, useSearchParams } from "react-router-dom";
@@ -762,6 +763,9 @@ function Administration({
     return (
       <>
         {hierarchy()}
+        <Panel title="Kommunikation">
+          <Communication {...{ db, person }} />
+        </Panel>
         <Panel title="Personregister">
           <Search rows={register}>
             {(list) => (

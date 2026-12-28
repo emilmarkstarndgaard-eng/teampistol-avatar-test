@@ -1,3 +1,4 @@
+import { ActivityCommunication } from "./Communication";
 import { Mark, Capacity } from "./Marks";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
@@ -419,6 +420,28 @@ export default function Manage({ db, event, person }) {
                       })
                     }
                   />
+                )}
+                {(open || s.visibility === "selected") && (
+                  <>
+                    <ActivityCommunication call={call} />
+                    <details>
+                      <summary>Aflys aktivitet</summary>
+                      <p>
+                        Aflysning lukker aktiviteten og giver de berørte en
+                        intern besked. Brug Luk tilmelding, hvis aktiviteten
+                        stadig skal gennemføres.
+                      </p>
+                      <Action
+                        label="Aflys aktivitet"
+                        ask={
+                          "Aflys " +
+                          event.title +
+                          " og giv deltagerne besked? Dette kan ikke fortrydes."
+                        }
+                        run={() => call("communication_cancel")}
+                      />
+                    </details>
+                  </>
                 )}
                 {(draft || s.visibility === "selected") &&
                   load(
